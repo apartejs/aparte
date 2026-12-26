@@ -69,8 +69,11 @@ it.each([10, 50, 90, 110])('a tool of the page, %i ms after a server asked for i
     panel.unmount();
     const page = w.mount('page', id);
     await vi.waitFor(() => expect(page.row('c1')?.status).toBe('resolved'), { timeout: 3000 });
+    const now = () => ({ ran: w.ran, told: told.length, kept: w.disk.call(id, 'c1')?.status });
+    // The store takes its time, and the machine too; then a moment more, for a second run that would come.
+    await vi.waitFor(() => expect(now()).toEqual({ ran: ['c1'], told: 1, kept: 'resolved' }), { timeout: 3000 });
     await settle(100);
-    expect({ ran: w.ran, told: told.length, kept: w.disk.call(id, 'c1')?.status }).toEqual({ ran: ['c1'], told: 1, kept: 'resolved' });
+    expect(now()).toEqual({ ran: ['c1'], told: 1, kept: 'resolved' });
 });
 
 it('the client alone goes, and another comes, under a chat that stays: what waited is still a question, and is asked again', async () => {

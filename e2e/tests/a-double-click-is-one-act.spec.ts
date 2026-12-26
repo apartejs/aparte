@@ -167,6 +167,21 @@ test('a key held down on Allow answers the question that was read, and not the n
     await expect.poll(() => answers(page)).toEqual(['Read the mail? yes', 'Wire the money? yes']);
 });
 
+test('a space pressed to scroll the page approves nothing', async ({ page }) => {
+    await openChat(page);
+    // Nobody has the focus: the person is reading, and moves down the page with the space bar.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await ask(page, 'approval');
+    await expect(page.locator(ASKED)).toHaveText('Read the mail?');
+    await read(page);
+    await page.keyboard.press('Space');
+    await read(page);
+    expect(await answers(page)).toEqual([]);
+    // The keyboard is one Tab away from the options.
+    await page.keyboard.press('Escape');
+    await expect.poll(() => answers(page)).toEqual(['Read the mail? no']);
+});
+
 test('a double click on Skip does not skip the next question', async ({ page }) => {
     await askTwice(page, 'question');
     await read(page);

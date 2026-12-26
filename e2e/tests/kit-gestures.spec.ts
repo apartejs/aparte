@@ -1015,6 +1015,13 @@ async function expectAnswer(page: Page, answer: unknown): Promise<void> {
     await expect(panel(page)).toHaveCount(0);
 }
 const accepted = (content: unknown): object => ({ action: 'accept', content });
+/** An approval nobody was waiting for has the focus on its panel, where a space scrolls: Tab goes to its answers, past what is read. */
+async function toTheAnswers(page: Page): Promise<void> {
+    await expect(panel(page)).toBeFocused();
+    const first = option(page, /^Go on$/);
+    for (let i = 0; i < 4 && !await first.evaluate((el) => el === document.activeElement || el.contains(document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(first).toBeFocused();
+}
 const DECLINED = { action: 'decline' };
 /** The button that sends what is written: `null` while the panel has no use for it. */
 const sending = (page: Page): Promise<boolean | null> => page.locator('aparte-composer-send').evaluate((send) => {
@@ -1215,7 +1222,7 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'an approval of three answers: read, then given by a click, a number or Escape': async (page, kit) => {
         await open(page, kit);
         await put(page, REQUESTS.approval);
-        await expect(option(page, /^Go on$/)).toBeFocused();
+        await toTheAnswers(page);
         const read = panel(page).getByRole('group', { name: 'Arguments' });
         await expect.soft(read).toContainText('report-2026.md');
         await expect.soft(read, 'scrolled from the keyboard').toHaveAttribute('tabindex', '0');
@@ -1225,7 +1232,7 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('2');
         await expectAnswer(page, accepted({ option: 'always' }));
         await put(page, REQUESTS.approval);
-        await expect(option(page, /^Go on$/)).toBeFocused();
+        await expect(panel(page)).toBeFocused();
         await page.keyboard.press('Escape');
         await expectAnswer(page, accepted({ option: 'no' }));
         await put(page, REQUESTS.approval);
@@ -1238,7 +1245,9 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         // A call and what it would do, longer than the panel.
         const line = (what: string, n: number): string => Array.from({ length: n }, (_, i) => `${what} ${i + 1}`).join('\n');
         await put(page, { ...REQUESTS.approval, details: line('argument', 30), preview: `<pre>${line('+ line', 30)}</pre>` });
-        await expect(option(page, /^Go on$/)).toBeFocused();
+        await expect(panel(page)).toBeFocused();
+        await seen(panel(page).getByText('Allow delete_file?'), 'its question');
+        await toTheAnswers(page);
         await seen(option(page, /^Go on$/), 'the answer Enter would give');
         await seen(panel(page).getByText('Allow delete_file?'), 'and its question');
         await page.keyboard.press('Escape');

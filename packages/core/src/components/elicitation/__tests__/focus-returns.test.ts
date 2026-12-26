@@ -200,6 +200,16 @@ describe('elicitation focus — whose turn it is (#22)', () => {
         expect(document.querySelector('.aparte-elic-panel')?.contains(document.activeElement)).toBe(true);
     });
 
+    it('an approval nobody was waiting for takes it on the panel: a space pressed to scroll the page is not a yes', () => {
+        mountChat();
+        (document.activeElement as HTMLElement | null)?.blur();
+        const answer = requestUserInput({ kind: 'approval', message: 'Send the mail?', schema: { type: 'enum', options: [{ value: 'allow', approves: true }, { value: 'deny', approves: false }] } } as never);
+        const panel = document.querySelector('.aparte-elic-panel');
+        expect(panel?.contains(document.activeElement), 'the panel is announced').toBe(true);
+        expect(document.activeElement?.closest('button, aparte-button, [data-option]'), 'on none of its options').toBeNull();
+        void answer.catch(() => { /* the chat goes with the test */ });
+    });
+
     it("takes it from a button of the app's own chrome beside the chat — its click started the turn", () => {
         mountChat();
         const appButton = document.createElement('button');

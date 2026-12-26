@@ -125,3 +125,25 @@ describe('the manager is registered once the store has answered', () => {
         expect(read(p.container)).toEqual(['two', 'TWO']);
     });
 });
+
+it.each([['a new chat', undefined, []], ['another conversation', 'c2', ['two', 'TWO']]])('the page opened on a conversation, a message sent before the list came, then %s through the prop: that is what is shown', async (_what, next, shown) => {
+    const w = slowBench();
+    w.put('c1', 'one', 'ONE');
+    w.put('c2', 'two', 'TWO');
+    const answer = w.hold('list'), ready = w.manager.init();
+    w.config.setConversationManager(w.manager);
+    w.client.start();
+    undo.push(() => w.client.stop());
+    const { container, rerender } = render(<AparteChat config={w.config} conversationId="c1" />);
+    await wait();
+    const reply = await send(w, container, 'q1');
+    reply.say('r1');
+    reply.end();
+    await wait();
+    rerender(<AparteChat config={w.config} conversationId={next} />);
+    await wait();
+    answer();
+    await act(() => ready);
+    await wait();
+    expect(read(container)).toEqual(shown);
+});
