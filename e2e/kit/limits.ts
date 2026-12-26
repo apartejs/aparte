@@ -56,8 +56,13 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * ("a hint on its way when its reply leaves…"). This page has no shadow root: the words mean nothing else.
      */
     'kit-antd': { darkPart: null, ownColours: /ant-btn-color-primary/, noise: /trigger element and popup element should in same shadow root/ },
-    /** These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil. */
-    'kit-vuetify': { axeUnderneath: ['color-contrast'], darkPart: ['class', 'v-theme-provider v-theme--dark'] },
+    /**
+     * These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil.
+     *
+     * Vuetify measures a menu two frames after it opens, to draw where it comes from. One that has left the page by then,
+     * with its message, measures nothing: the browser is told `NaN` of an element nobody sees ("a menu that opens as its reply leaves…").
+     */
+    'kit-vuetify': { axeUnderneath: ['color-contrast'], darkPart: ['class', 'v-theme-provider v-theme--dark'], noise: /Invalid keyframe value for property transform: translate\(NaNpx, NaNpx\)/ },
     'kit-mantine': { axeUnderneath: ['color-contrast'], ownColours: /mantine-Button-root\[data-variant="filled"\]/, noIcons: true, darkPart: null },
 };
 
