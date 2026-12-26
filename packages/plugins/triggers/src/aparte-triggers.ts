@@ -2,6 +2,7 @@ import {
     chatIdOf, deferHydrationOf, dispatchChatEvent, placeFloating, resolveConfig, roleClass,
     type AparteComposer, type AparteComposerInput, type AparteComposerToken,
 } from '@aparte/core';
+import { answersEscape } from '@aparte/core/kit';
 import { collectCommands, commandItems } from './collect.js';
 import { detectTrigger, type TriggerHit } from './detect.js';
 import { groupRows, matchRows, mergeRows, type TriggerRow } from './match.js';
@@ -146,6 +147,8 @@ export class AparteTriggers extends HTMLElement {
         }
         this._composer = composer;
         composer.addEventListener('keydown', this._onKeydown, { capture: true });
+        // Before an app's dialog around the chat: some libraries hear the key first, and closed with the draft in it.
+        answersEscape(composer, () => this._escape());
         composer.addEventListener('input', this._refresh);
         composer.addEventListener('compositionstart', this._onCompositionStart);
         composer.addEventListener('compositionend', this._onCompositionEnd);
@@ -572,7 +575,7 @@ export class AparteTriggers extends HTMLElement {
             panel.hidden = compact && index < this._levels.length - 1;
             if (compact) {
                 panel.style.width = `${box.width}px`;
-                panel.style.maxWidth = 'none';
+                panel.style.maxWidth = 'calc(100vw - 16px)'; // the margins `placeFloating` keeps
                 placeFloating(box, panel, { side: 'above', gap: 8, rtl });
             } else if (index === 0) {
                 // Over the message box, which it leaves whole, and along it at the letter that was typed.
@@ -674,6 +677,14 @@ export class AparteTriggers extends HTMLElement {
 
     // ── Input ───────────────────────────────────────────────────────────
 
+    /** The list goes, and does not come back for the character that opened it. */
+    private _escape(): boolean {
+        if (!this.isOpen) return false;
+        this._dismissed = { start: this._hit!.start, char: this._hit!.trigger.char };
+        this.close();
+        return true;
+    }
+
     private readonly _onKeydown = (e: KeyboardEvent): void => {
         if (e.isComposing || e.keyCode === 229 || this._levels.length === 0) return;
         const index = this._levels.length - 1;
@@ -690,10 +701,6 @@ export class AparteTriggers extends HTMLElement {
                 if (e.shiftKey || (!active && level.status !== 'loading')) return;
                 // A list still on its way: the key waits for it rather than sending what was typed.
                 if (active) this._choose(index, level.active);
-                break;
-            case 'Escape':
-                this._dismissed = { start: this._hit!.start, char: this._hit!.trigger.char };
-                this.close();
                 break;
             case into: {
                 if (!active?.item.children || active.item.disabled) return;

@@ -19,7 +19,7 @@ export interface TerminalSetupOptions {
     /** The tool (or tools) that run a command: a name, a pattern, or a list. */
     tool: AparteToolMatcher | AparteToolMatcher[];
     /**
-     * Reads the command and what it wrote from the call. Left out: `command` or `cmd` in the input, both if they differ;
+     * Reads the command and what it wrote from the call. Left out: `command` or `cmd` in the input, then the words of `args`;
      * `output`, or `stdout` and `stderr`, and `exitCode` in the structured result, else the result as text.
      * Return `null` for a call that ran no command.
      */

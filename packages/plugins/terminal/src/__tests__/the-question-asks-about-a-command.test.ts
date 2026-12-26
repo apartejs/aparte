@@ -8,8 +8,10 @@ import { AparteClient, aparteGlobalConfig, type AparteStreamEvent } from '@apart
 import { setupTerminal } from '../index.js';
 
 let client: AparteClient;
+let input: Record<string, unknown>;
 beforeEach(() => {
-    const turns: AparteStreamEvent[][] = [[{ type: 'tool_use', id: 'c1', name: 'run_command', input: { command: 'npm test' } }]];
+    input = { command: 'npm test' };
+    const turns: AparteStreamEvent[][] = [[{ type: 'tool_use', id: 'c1', name: 'run_command', get input() { return input; } }]];
     aparteGlobalConfig.registerAIProvider({ id: 'p', getMetadata: () => ({ id: 'p', name: 'P' }), getModels: () => [{ id: 'm', name: 'M' }], chat: async () => '' } as never);
     aparteGlobalConfig.setModelConfig({ defaultProvider: 'p', defaultModel: 'm' });
     aparteGlobalConfig.setTransport({
@@ -35,6 +37,13 @@ it('with setupTerminal, about this command, in the language of the chat', async 
     expect(await asked()).toEqual(['Allow this command?', 'npm test']);
     aparteGlobalConfig.extendLocale({ tag: 'fr-FR', approvalAsk: 'Autoriser {tool} ?' });
     expect(document.querySelector('.aparte-elic-message')?.textContent).toBe('Autoriser cette commande ?');
+});
+
+it('everything that runs is under the question, and on the line above it', async () => {
+    setupTerminal({ tool: 'run_command' });
+    input = { command: 'git', args: ['push', '--force'], stdin: 'yes' };
+    expect(await asked()).toEqual(['Allow this command?', 'gitargs["push","--force"]stdinyes']);
+    expect(document.querySelector('.aparte-tool-target')?.textContent).toBe('command: git\nargs: ["push","--force"]\nstdin: yes');
 });
 
 it('without it, by the name of the tool', async () => {

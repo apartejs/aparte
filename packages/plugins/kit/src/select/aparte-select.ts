@@ -36,10 +36,13 @@ export interface AparteSelectChangeDetail {
  * `aria-activedescendant`, and the trigger is a `role="button"` — one combobox either
  * way, and always the focused one.
  *
- * The dropdown is `position: fixed` and placed from script so it escapes an
- * `overflow: hidden` ancestor — which is why its stacking order is a variable
- * (`--aparte-select-z`) rather than a fixed rule, and why an `open` dropdown does not
- * scroll with the trigger.
+ * Folded `<aparte-optgroup>`s are never out of a key's reach: opening the list opens the group of
+ * the selected option, and an arrow with nowhere left to go opens the others.
+ *
+ * The dropdown is at least as wide as its trigger, whole in the window, and in the browser's
+ * top layer (`popover`): neither a card that moves (`transform`) nor an `overflow: hidden`
+ * around the select displaces or cuts it. It is placed from script as it opens, so an `open`
+ * dropdown does not scroll with the trigger.
  *
  * @element aparte-select
  * @attr {string} value - The selected option's value.
@@ -60,7 +63,7 @@ export interface AparteSelectChangeDetail {
  * @cssprop [--aparte-select-chevron=var(--aparte-text-muted)] - Colour of the chevron, which rotates 180° while open.
  * @cssprop [--aparte-select-dropdown-bg=var(--aparte-surface-1)] - Dropdown panel background, in both themes (`--aparte-surface-1` is dark-aware), so a transparent trigger does not make the panel see-through.
  * @cssprop [--aparte-select-shadow=var(--aparte-shadow-float)] - Dropdown panel shadow.
- * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown. It is `position: fixed`, so this is the one knob that decides whether it lands above the rest of your page.
+ * @cssprop [--aparte-select-z=var(--aparte-z-dropdown)] - `z-index` of the dropdown, for a browser without `popover`: elsewhere it is above the page whatever this says.
  *
  * @example
  * <aparte-select placeholder="Pick a model" searchable value="gpt-6-luna">
@@ -81,7 +84,8 @@ export class AparteSelect extends HTMLElement {
 
     private _value = '';
     private _isOpen = false;
-    private _activeIndex = -1;
+    /** The value of the option the keys are on: its element goes when the list is written anew. */
+    private _activeValue: string | null = null;
     private _trigger: HTMLElement | null = null;
     private _dropdown: HTMLElement | null = null;
     private _searchInput: HTMLInputElement | null = null;
@@ -176,6 +180,8 @@ export class AparteSelect extends HTMLElement {
         this._setupEventListeners();
         this._setupMutationObserver();
         if (wantsOpen) this._openDropdown();
+        // Moved while open: leaving the page took the list out of the top layer.
+        else if (this._isOpen) this._showDropdown();
     }
 
     disconnectedCallback(): void {
@@ -363,6 +369,7 @@ export class AparteSelect extends HTMLElement {
         // critical). The listbox lives on the options container below.
         const dropdown = document.createElement('div');
         dropdown.className = 'aparte-select-dropdown';
+        dropdown.setAttribute('popover', 'manual');
         dropdown.hidden = !this._isOpen;
 
         const searchInput = searchable ? this._buildSearchInput(cfg) : null;
@@ -441,16 +448,15 @@ export class AparteSelect extends HTMLElement {
     /**
      * Put the roving highlight back after the options changed underneath it.
      *
-     * `data-active` lives on an option ELEMENT, so replacing the list throws it
-     * away while `_activeIndex` still claims a position: without this the highlight
-     * disappears, `aria-activedescendant` points at an id no longer in the document, and
-     * the next ArrowDown moves from the stale index — skipping an option. Only when
-     * open and only when a position was held, so a refresh never invents one.
+     * `data-active` lives on an option ELEMENT, so replacing the list throws it away: without
+     * this the highlight disappears and `aria-activedescendant` points at an id no longer in the
+     * document. Found again by its value, as models that arrive in a group above move it down.
+     * Only when open and only when a position was held, so a refresh never invents one.
      */
     private _restoreActive(): void {
-        if (!this._isOpen || this._activeIndex < 0) return;
+        if (!this._isOpen || this._activeValue === null) return;
         if (this.querySelector('aparte-option[data-active]')) return;
-        this._setActive(this._activeIndex);
+        this._setActive(this._visibleOptions().findIndex(o => o.getAttribute('value') === this._activeValue));
     }
 
     private _updateDropdownContent(): void {
@@ -542,7 +548,7 @@ export class AparteSelect extends HTMLElement {
         // consumer's shadow root saw the shadow HOST as the target — never itself — and
         // shut its own dropdown on the very click that opened it.
         const origin = eventOrigin(e) as Node | null;
-        if (!origin || !this.contains(origin)) {
+        if (this._isOpen && (!origin || !this.contains(origin))) {
             this._closeDropdown();
         }
     }
@@ -582,11 +588,11 @@ export class AparteSelect extends HTMLElement {
                 break;
             case 'ArrowDown':
                 e.preventDefault();
-                this._moveActive(1);
+                this._move(1);
                 break;
             case 'ArrowUp':
                 e.preventDefault();
-                this._moveActive(-1);
+                this._move(-1);
                 break;
             case 'Home':
                 if (inSearch) break;
@@ -599,7 +605,7 @@ export class AparteSelect extends HTMLElement {
                 this._setActive(this._visibleOptions().length - 1);
                 break;
             case 'Enter': {
-                const active = this._visibleOptions()[this._activeIndex];
+                const active = this._visibleOptions()[this._activeAt()];
                 if (active) {
                     e.preventDefault();
                     this._selectOption(active);
@@ -614,14 +620,6 @@ export class AparteSelect extends HTMLElement {
         return Array.from(this.querySelectorAll<HTMLElement>('aparte-option')).filter(
             opt => !opt.hasAttribute('disabled') && opt.style.display !== 'none',
         );
-    }
-
-    /** Move the active (keyboard-highlighted) option by `delta`, clamped. */
-    private _moveActive(delta: number): void {
-        const opts = this._visibleOptions();
-        if (opts.length === 0) return;
-        const base = this._activeIndex < 0 ? (delta > 0 ? -1 : 0) : this._activeIndex;
-        this._setActive(base + delta);
     }
 
     /**
@@ -640,6 +638,27 @@ export class AparteSelect extends HTMLElement {
         this._searchInput?.setAttribute('aria-expanded', flag);
     }
 
+    /** Where the highlight is among the options on show, -1 when there is none. */
+    private _activeAt(): number {
+        return this._visibleOptions().findIndex(o => o.hasAttribute('data-active'));
+    }
+
+    /**
+     * To the option `step` away. With nowhere left to go, the groups still folded open: a key
+     * reaches every option a press does. Not under a search, which already shows all it found.
+     */
+    private _move(step: 1 | -1): void {
+        if (!this._visibleOptions()[this._activeAt() + step] && !this._searchInput?.value) this._unfold(() => true);
+        this._setActive(this._activeAt() + step);
+    }
+
+    /** Open the folded groups that `which` keeps, by a press of their heading: whoever fetches what is in them is told. */
+    private _unfold(which: (group: Element) => boolean): void {
+        for (const group of this.querySelectorAll('aparte-optgroup[collapsed]')) {
+            if (which(group)) group.querySelector<HTMLElement>('.aparte-optgroup-header')?.click();
+        }
+    }
+
     /** Highlight the option at `index` (clamped) and point aria-activedescendant at it. */
     private _setActive(index: number): void {
         const all = this.querySelectorAll<HTMLElement>('aparte-option');
@@ -647,14 +666,14 @@ export class AparteSelect extends HTMLElement {
 
         const opts = this._visibleOptions();
         if (opts.length === 0) {
-            this._activeIndex = -1;
+            this._activeValue = null;
             this._activeHost()?.removeAttribute('aria-activedescendant');
             return;
         }
         const clamped = Math.max(0, Math.min(index, opts.length - 1));
-        this._activeIndex = clamped;
 
         const active = opts[clamped]!;
+        this._activeValue = active.getAttribute('value');
         if (!active.id) active.id = `aparte-option-${++AparteSelect._optIdSeq}`;
         active.setAttribute('data-active', '');
         this._activeHost()?.setAttribute('aria-activedescendant', active.id);
@@ -663,7 +682,7 @@ export class AparteSelect extends HTMLElement {
 
     /** Clear the keyboard highlight (on close). */
     private _clearActive(): void {
-        this._activeIndex = -1;
+        this._activeValue = null;
         this._activeHost()?.removeAttribute('aria-activedescendant');
         this.querySelectorAll('aparte-option').forEach(o => o.removeAttribute('data-active'));
     }
@@ -693,39 +712,32 @@ export class AparteSelect extends HTMLElement {
         if (this.hasAttribute('disabled')) return;
 
         this._isOpen = true;
-        this._dropdown?.removeAttribute('hidden');
         this._setExpanded(true);
         this.setAttribute('open', '');
-
-        // Smart Positioning
-        this._updatePosition();
+        // The option in use is on show, whatever group it is folded in: before the list is measured.
+        this._unfold(group => Array.from(group.querySelectorAll('aparte-option')).some(o => o.getAttribute('value') === this._value));
+        this._showDropdown();
 
         // Focus search if available
         this._searchInput?.focus();
 
         // Seed the keyboard highlight on the current selection (or the first
         // option) so ArrowUp/Down have an anchor and screen readers announce it.
-        const opts = this._visibleOptions();
-        const selectedIdx = opts.findIndex(o => o.getAttribute('value') === this._value);
-        this._setActive(selectedIdx >= 0 ? selectedIdx : 0);
+        this._setActive(this._visibleOptions().findIndex(o => o.getAttribute('value') === this._value));
 
         this.dispatchEvent(new CustomEvent('aparte-select-open', { bubbles: true }));
     }
 
     private _closeDropdown(): void {
+        const wasOpen = this._isOpen; // a click anywhere on the page comes here too
         this._isOpen = false;
         this._clearActive();
-        this._dropdown?.setAttribute('hidden', '');
         this._setExpanded(false);
         this.removeAttribute('open');
         this.removeAttribute('position'); // Reset position attribute
-
-        // Clear position styles set by _updatePosition
         if (this._dropdown) {
-            this._dropdown.style.top = '';
-            this._dropdown.style.bottom = '';
-            this._dropdown.style.left = '';
-            this._dropdown.style.width = '';
+            this._dropdown.hidden = true;
+            if (wasOpen) this._dropdown.hidePopover?.();
         }
 
         // Clear search
@@ -737,31 +749,28 @@ export class AparteSelect extends HTMLElement {
         this.dispatchEvent(new CustomEvent('aparte-select-close', { bubbles: true }));
     }
 
-    private _updatePosition(): void {
-        if (!this._dropdown || !this._trigger) return;
+    /** On the screen, then in its place: its size is known once it is drawn. */
+    private _showDropdown(): void {
+        const { _dropdown: list, _trigger: trigger } = this;
+        if (!list || !trigger) return;
+        list.hidden = false;
+        if (this.isConnected) list.showPopover?.();
 
-        const rect = this._trigger.getBoundingClientRect();
-        const dropdownHeight = this._dropdown.offsetHeight || 300;
-        const viewportHeight = window.innerHeight;
-        const spaceBelow = viewportHeight - rect.bottom;
-        const GAP = 4; // px gap between trigger and dropdown
+        const GAP = 4; // between the trigger and its list
+        const EDGE = 8; // kept free at the sides of the window
+        const rect = trigger.getBoundingClientRect();
+        // The trigger's width, or the least the sheet asks for: a short name leaves no room to read the others.
+        list.style.width = `${rect.width}px`;
+        const { offsetWidth: width, offsetHeight: height } = list;
+        const start = getComputedStyle(this).direction === 'rtl' ? rect.right - width : rect.left;
+        list.style.left = `${Math.max(EDGE, Math.min(start, window.innerWidth - width - EDGE))}px`;
 
-        // Always size to trigger width
-        this._dropdown.style.left = `${rect.left}px`;
-        this._dropdown.style.width = `${rect.width}px`;
-
-        // Decide whether to open upward or downward
-        if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
-            // Open upward
-            this._dropdown.style.top = '';
-            this._dropdown.style.bottom = `${viewportHeight - rect.top + GAP}px`;
-            this.setAttribute('position', 'top');
-        } else {
-            // Open downward
-            this._dropdown.style.top = `${rect.bottom + GAP}px`;
-            this._dropdown.style.bottom = '';
-            this.removeAttribute('position');
-        }
+        // Above the trigger when there is no room below. Held by its foot there: a filter that
+        // shortens the list leaves it against the trigger.
+        const above = window.innerHeight - rect.bottom < height && rect.top > height;
+        list.style.top = above ? '' : `${rect.bottom + GAP}px`;
+        list.style.bottom = above ? `${window.innerHeight - rect.top + GAP}px` : '';
+        if (above) this.setAttribute('position', 'top'); else this.removeAttribute('position');
     }
 
     private _selectOption(option: HTMLElement): void {
@@ -877,8 +886,9 @@ export class AparteSelect extends HTMLElement {
         const options = this.querySelectorAll('aparte-option');
         options.forEach(opt => {
             const label = opt.textContent?.toLowerCase() || '';
-            const matches = label.includes(query);
-            (opt as HTMLElement).style.display = matches ? '' : 'none';
+            // A search looks in the folded groups too; without one they are as they were left.
+            const shown = query ? label.includes(query) : !opt.closest('aparte-optgroup[collapsed]');
+            (opt as HTMLElement).style.display = shown ? '' : 'none';
         });
         // Re-anchor the keyboard highlight on the first still-visible option.
         if (this._isOpen) this._setActive(0);

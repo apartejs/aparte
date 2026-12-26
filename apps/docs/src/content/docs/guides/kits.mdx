@@ -83,7 +83,7 @@ What follows is for the kits to copy. The two that are installed say theirs on t
 | Tailwind | Its sheet in your main stylesheet: [three lines](#tailwind-and-your-own-colours) |
 | Bootstrap | Its stylesheet. Its script is not needed, and may be there. Dark is `data-bs-theme="dark"`, on the page or on a part of it |
 | daisyUI | The kit's files where Tailwind looks for class names. Any theme works, yours included: the colours come from the one that is on |
-| MUI | A theme made with `cssVariables: { colorSchemeSelector: 'class' }`, and `npm install @emotion/cache @mui/stylis-plugin-rtl stylis` |
+| MUI | A theme made with `cssVariables: { colorSchemeSelector: 'class' }`, and `npm install @emotion/cache @mui/stylis-plugin-rtl stylis`. In TypeScript, `npm install -D @types/stylis` too |
 | Ant Design | `<ChatTheme />`, from the kit, once inside your `ConfigProvider`: it says your theme to the chat, and says it again when it changes. And `npm install @ant-design/cssinjs` |
 | Mantine | Its stylesheet and its provider |
 | Vuetify | Its plugin in your app, and `npm install @mdi/js`. `dark`, in the sheet, is the name of your dark theme: change it if yours has another |

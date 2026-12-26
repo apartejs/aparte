@@ -65,8 +65,11 @@ async function ask(page: Page, kind: Kind): Promise<void> {
     }, kind);
 }
 
-/** The time a person takes to read the question on screen. */
-const read = (page: Page): Promise<void> => page.waitForTimeout(700);
+/**
+ * The time a person takes to read the question on screen. From the frame that draws it, as the chat
+ * counts the half second it takes no click: a slow machine shows a question well after it was asked.
+ */
+const read = (page: Page): Promise<void> => page.evaluate(() => new Promise<void>((done) => { requestAnimationFrame(() => setTimeout(done, 700)); }));
 
 // 110 ms is a quick double click, 350 a slow one; 700 is what a system can be set to for somebody
 // whose hand is slower, and only the series says those two clicks go together.

@@ -80,7 +80,8 @@ export function useGlyph(): (name: IconName | null) => string | Component | unde
     return (name) => {
         if (!name) return undefined;
         const known = GLYPHS[name.replace(/^custom:/, '')];
-        if (known) return known;
+        // `svg:` says it is a path: without it, an app whose icons are a font (`npm create vuetify`) reads a class name.
+        if (known) return `svg:${known}`;
         const svg = slot.icon(name);
         if (svg && !own.has(svg))
             own.set(

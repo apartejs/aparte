@@ -40,7 +40,8 @@ export function copyText(text: string): Promise<void> {
         area.style.left = '-9999px';
         area.style.opacity = '0';
         const active = document.activeElement;
-        document.body.appendChild(area);
+        // In the dialog around, when there is one: it takes back the focus of what is outside, and nothing was copied.
+        (active?.closest('dialog, [role="dialog"], [role="alertdialog"]') ?? document.body).appendChild(area);
         // Focus explicitly: `select()` focuses in browsers but not everywhere, and the
         // command copies the DOCUMENT's selection — which is the focused control's.
         area.focus();

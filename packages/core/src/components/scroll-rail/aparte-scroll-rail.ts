@@ -356,7 +356,10 @@ export class AparteScrollRail extends HTMLElement {
         // (a pasted document, a long reply on every rebuild) to keep sixty characters.
         let head = '';
         const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
-        for (let node = walker.nextNode(); node && head.length < EXCERPT_LENGTH * 16; node = walker.nextNode()) head += node.nodeValue ?? '';
+        for (let node = walker.nextNode(); node && head.length < EXCERPT_LENGTH * 16; node = walker.nextNode()) {
+            // What a reader hears while a reply is awaited is in every message, and is no word of it.
+            if (!node.parentElement?.closest('.aparte-waiting')) head += node.nodeValue ?? '';
+        }
         const text = head.slice(0, EXCERPT_LENGTH * 16).replace(/\s+/g, ' ').trim();
         const excerpt = text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH - 1).trimEnd()}…` : text;
         this._excerpts.set(bubble, excerpt);

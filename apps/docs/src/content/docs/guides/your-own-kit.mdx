@@ -357,7 +357,13 @@ function KitButton({ label, disabled, onAct }: KitProps<'button'>) {
 }
 function KitField(props: KitProps<'field'>) {
   const [text, type] = useText(props);
-  return <input className="input" data-aparte-part="input" aria-label={props.label} value={text} onChange={(e) => type(e.target.value)} onBlur={props.onLeave} />;
+  return (
+    <input
+      className="input" data-aparte-part="input" aria-label={props.label} disabled={props.disabled}
+      value={text} onChange={(e) => type(e.target.value)} onBlur={props.onLeave}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) props.onEnter?.(); }}
+    />
+  );
 }
 
 aparteGlobalConfig.setKit(defineKit({ contract: 1, name: 'mine', roles: { button: KitButton, field: KitField } }));
@@ -457,7 +463,8 @@ would be painted once in the corner.
 </TabItem>
 </Tabs>
 
-`data-aparte-part` and `onAct` inside the click hold here as above; the rest is done for you:
+`data-aparte-part`, `onAct` inside the click and [what each role promises](#what-each-role-promises) hold here as
+above; the rest is done for you:
 `slot.ready()`, `slot.failed()` when a component throws, and what a choice opens waits for your menu to
 have closed. In a component, `useRoleSlot()` (`inject(ROLE_SLOT)` in Angular) gives the slot, for
 `layer`, `dir` and `icon(name)`.

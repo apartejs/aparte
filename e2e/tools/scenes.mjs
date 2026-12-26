@@ -251,9 +251,10 @@ export async function placesInPage() {
 /**
  * Nothing that moves, and every bubble drawn: one off the screen keeps the size it had when it was
  * last drawn, or 320px when it never was, so its height would say when it was read and not under
- * which sheet. Whether a sheet hides it (`content-visibility`) is therefore not compared.
+ * which sheet. Whether a sheet hides it (`content-visibility`) is therefore not compared, nor what it
+ * counts for then: the thread itself writes that on a message for the frame it takes to measure it.
  */
-const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}aparte-chat-bubble{content-visibility:visible!important}';
+const STILL = 'html{background:var(--aparte-bg)}*,*::before,*::after{caret-color:transparent!important;animation:none!important;transition:none!important}aparte-chat-bubble{content-visibility:visible!important;contain-intrinsic-size:none!important}';
 
 /** Draw a scene on an empty page, under one sheet; `setSheet` puts another in its place. With `kit: false` the browser's own elements draw. */
 export async function drawScene(page, js, css, scene, { kit = true } = {}) {

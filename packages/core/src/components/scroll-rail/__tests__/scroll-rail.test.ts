@@ -96,6 +96,13 @@ describe('aparte-scroll-rail', () => {
         expect(ticks(rail)[1]!.getAttribute('aria-label')).toBe('Assistant: A custom element.');
     });
 
+    it('says the words of a message, not the "Typing" a message keeps for a reply that is awaited', () => {
+        const asked = bubble('u1', 'user', 'Short');
+        asked.firstElementChild!.insertAdjacentHTML('beforeend', '<div class="aparte-waiting" hidden><span class="aparte-sr-only">Typing</span></div>');
+        const { rail } = mount([asked, bubble('u2', 'user', 'Other')]);
+        expect(ticks(rail)[0]!.getAttribute('aria-label')).toBe('You: Short');
+    });
+
     it('cuts a long excerpt at sixty characters with an ellipsis', () => {
         const long = 'x'.repeat(200);
         const { rail } = mount([bubble('u1', 'user', long), bubble('u2', 'user', 'short')]);

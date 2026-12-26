@@ -421,8 +421,11 @@ describe('the lightbox', () => {
             tiles[2]!.click();
             const dialog = card.querySelector('dialog')!;
             expect(dialog.hasAttribute('open')).toBe(true);
-            // Escape is the browser's own, there.
-            expect(key(dialog, 'Escape')).toBe(true);
+            // Escape closes it, and nothing around it: an app's dialog hears no key.
+            expect(key(dialog, 'Escape')).toBe(false);
+            expect(dialog.hasAttribute('open')).toBe(false);
+            expect(document.activeElement).toBe(tiles[2]);
+            tiles[2]!.click();
             const pause = vi.fn();
             const video = dialog.querySelector('video')!;
             Object.defineProperty(video, 'paused', { configurable: true, get: () => false });

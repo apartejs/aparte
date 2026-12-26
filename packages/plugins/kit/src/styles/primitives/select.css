@@ -137,10 +137,13 @@ aparte-select[open] .aparte-select-chevron {
     transform: rotate(180deg);
 }
 
-/* Dropdown — position:fixed to escape overflow:hidden ancestors */
+/* Dropdown — in the browser's top layer (`popover`), where nothing around it moves it or cuts it.
+   `top` or `bottom`, `left` and `width` are written as it opens; the browser's own popover centres itself. */
 .aparte-select-dropdown {
     position: fixed;
-    /* top / left / width are set dynamically by _updatePosition() */
+    inset: auto;
+    margin: 0;
+    padding: 0;
     background: var(--aparte-select-dropdown-bg, var(--aparte-surface-1));
     color: var(--aparte-text);
     /* The panel is a region, so its edge is the region border; `--aparte-select-border`

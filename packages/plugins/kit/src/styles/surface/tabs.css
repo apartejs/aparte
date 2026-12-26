@@ -251,3 +251,12 @@
   border-block-end-width: 2px;
   margin-block-end: -1px;
 }
+
+/* The tab on show is told by a ground or by the colour of a line, and forced colours take both away.
+   A line under its word, then: no sheet around the tabs draws one of its own. */
+@media (forced-colors: active) {
+  .aparte-tabs__tab[aria-selected='true'] {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.4em;
+  }
+}

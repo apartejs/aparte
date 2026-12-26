@@ -29,7 +29,7 @@ const glyph = useGlyph();
           :data-aparte-part="entry.id"
           :title="entry.label"
           :prepend-icon="glyph(entry.icon) as never"
-          :append-icon="mdiChevronRight"
+          :append-icon="`svg:${mdiChevronRight}`"
         />
       </template>
       <VList

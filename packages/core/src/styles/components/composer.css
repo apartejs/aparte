@@ -253,6 +253,10 @@ aparte-model-selector,
   align-items: center;
   gap: var(--aparte-space-4);
 }
+/* A mode is one short word: where the row has no room, the name of the model is what gives way. */
+aparte-approval-mode {
+  flex-shrink: 0;
+}
 /* Respect native hidden attribute — overrides the display:flex above */
 aparte-model-selector[hidden],
 .aparte-model-selector[hidden] { display: none !important; }

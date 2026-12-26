@@ -1007,10 +1007,11 @@ export class AparteConversationList extends HTMLElement {
     }
 
     private _menuAsk(menu: RowMenu): RoleAsk<HTMLElement>['menu'] {
+        const name = menu.conv ? this._named(menu.conv) : '';
         return {
-            label: menu.conv ? this._named(menu.conv) : '',
+            label: name,
             entries: menu.open && menu.conv ? this._menuEntries(menu.conv) : [],
-            ...(menu.row ? { trigger: { label: this._t('conversationActions'), icon: 'more' } } : { at: menu.at }),
+            ...(menu.row ? { trigger: { label: `${this._t('conversationActions')}: ${name}`, icon: 'more' } } : { at: menu.at }),
             onOpenChange: (open) => {
                 if (!open) return;
                 menu.open = true;

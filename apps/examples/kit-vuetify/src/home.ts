@@ -11,7 +11,14 @@ import '../../../docs/src/home/scene.css';
 import { leaveOutlet } from '../../../../packages/wrappers/vue/src/internal/outlet';
 import { vuetifyKit } from './kit/aparte-kit';
 import { materialIcons } from './kit/look';
-import { vuetify } from './vuetify';
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import 'vuetify/styles';
+import { createVuetify } from 'vuetify';
+import { aliases, mdi } from 'vuetify/iconsets/mdi-svg';
+
+// The other way Vuetify draws its icons, for a page of the site to load no font of seven thousand.
+const vuetify = createVuetify({ icons: { defaultSet: 'mdi', aliases, sets: { mdi } } });
 
 const page = document.documentElement;
 const follow = (): void => {

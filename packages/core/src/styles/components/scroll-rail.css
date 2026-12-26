@@ -197,3 +197,9 @@ aparte-scroll-rail[data-empty] {
     transition: none;
   }
 }
+
+/* A tick is its ground alone, which forced colours take away. */
+@media (forced-colors: active) {
+  .aparte-scroll-rail__tick { background: CanvasText; }
+  .aparte-scroll-rail__tick[aria-current="true"] { background: Highlight; }
+}

@@ -127,7 +127,7 @@ export type AparteLocale = {
     archiveConversation?: string;
     /** The same item on an archived row (default: "Unarchive") */
     unarchiveConversation?: string;
-    /** Accessible name of the ⋯ button that opens a row's menu (default: "Conversation actions") */
+    /** Accessible name of the ⋯ button that opens a row's menu, before the title of its conversation (default: "Conversation actions") */
     conversationActions?: string;
     /** What a screen reader hears with a row whose conversation an AI is answering in (default: "Answering") */
     conversationRunning?: string;

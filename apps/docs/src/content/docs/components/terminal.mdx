@@ -109,8 +109,11 @@ nothing is lost: each command is still under its line.
 ## Read your tool's own fields
 
 Without a `map`, the command is `command` or `cmd` in the input (a text, or a list of words), with
-`cwd` before it when there is one. When a call has both and they are not the same, both are shown, by
-their names. What it wrote is `output`, or `stdout` then `stderr`, and its
+the words of `args` after it, and `cwd` before it when there is one: `{ command: 'git', args: ['push', '--force'] }`
+reads `git push --force`. `argv` and `command_line` are read as a whole command. When the call leaves a doubt, each
+field is shown by its name: a `command` and a `cmd` that differ, an `args` that is no list, or an `arguments`, a
+`script`, a `commands` or a `stdin` beside the command. Other fields are not shown there; the question asked before a
+command runs shows them all. What it wrote is `output`, or `stdout` then `stderr`, and its
 `exitCode`, in the result's `structuredContent`, or in a result that is the JSON of those. Else it is
 the result's text: a JSON that holds anything more is shown whole, because the model reads all of it. A tool of another shape says so (`CommandMap`):
 

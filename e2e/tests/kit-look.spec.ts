@@ -87,6 +87,33 @@ for (const width of [360, 375]) {
     });
 }
 
+for (const dir of ['ltr', 'rtl'] as const) for (const [around, css] of [['in a chat', ''], ['in a card that moves', 'transform: translateX(0); overflow: hidden']] as const) {
+    test(`[aparte] ${dir}, ${around}: a list opened at either edge of the window is whole, and against its button`, async ({ page }) => {
+        await openChat(page, 'kit=aparte', 0);
+        for (const width of [360, 768]) {
+            await page.setViewportSize({ width, height: 700 });
+            for (const edge of ['start', 'end']) for (const search of ['', 'searchable']) {
+                await page.evaluate(([way, side, more, card]) => {
+                    document.documentElement.dir = way;
+                    document.getElementById('card')?.remove();
+                    document.body.insertAdjacentHTML('beforeend', `<div id="card" style="position:fixed;inset-block-end:24px;inset-inline-${side}:16px;${card}">
+                        <aparte-select ${more} aria-label="Model" value="a"><aparte-option value="a">GPT-6</aparte-option><aparte-option value="b">GPT-6 Luna</aparte-option></aparte-select></div>`);
+                }, [dir, edge, search, css] as const);
+                const button = page.locator('#card .aparte-select-trigger'), list = page.locator('#card .aparte-select-dropdown');
+                await button.click();
+                await settleTransitions(page);
+                const [at, drawn] = [(await button.boundingBox())!, (await list.boundingBox())!];
+                const name = `${width}px, at the ${edge}${search && ', with a search'}`;
+                expect.soft(drawn.x, `${name}: its left`).toBeGreaterThanOrEqual(0);
+                expect.soft(drawn.x + drawn.width, `${name}: its right`).toBeLessThanOrEqual(width);
+                expect.soft(at.y - (drawn.y + drawn.height), `${name}: over its button`).toBeCloseTo(4, 0);
+                expect.soft(Math.min(at.x + at.width, drawn.x + drawn.width) - Math.max(at.x, drawn.x), `${name}: across it`).toBeGreaterThan(at.width / 2);
+                expect.soft(await list.locator('aparte-option').last().evaluate((el) => { const r = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${name}: nothing cuts it`).toBe(true);
+            }
+        }
+    });
+}
+
 /** What is written in what the kit drew and says nothing: a bracket a template let through reads as a sign of its own. */
 const strayText = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('aparte-composer, aparte-conversation-list, [data-aparte-role], [data-aparte-layer]')].flatMap((root) => {
     const found: string[] = [], place = document.createRange(), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);

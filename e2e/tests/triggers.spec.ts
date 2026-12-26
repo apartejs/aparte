@@ -279,9 +279,12 @@ test('on a phone, one panel at a time and a way back', async ({ page }) => {
     const chat = await open(page);
     await chat.editor.pressSequentially('#');
     await expect(page.locator(OPTION).first()).toBeVisible();
+    // It grows as it opens: measured before, it is a few pixels narrower.
+    await page.locator(LIST).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const composer = (await chat.composer.boundingBox())!;
     const menu = (await page.locator(LIST).boundingBox())!;
-    expect(Math.abs(menu.width - composer.width), 'as wide as the composer').toBeLessThan(2);
+    // An app may take the composer to the edges of the screen; the list keeps 8px from them.
+    expect(Math.abs(menu.width - Math.min(composer.width, 375 - 16)), 'as wide as the composer').toBeLessThan(2);
 
     await page.locator(OPTION).filter({ hasText: 'Files' }).click();
     const panels = page.locator(LIST);

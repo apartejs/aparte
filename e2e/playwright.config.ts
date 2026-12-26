@@ -383,7 +383,10 @@ const NESTED_ROWS = /[\\/]nested-rows\.spec\.ts$/;
 // What a reply being written must not do to somebody reading it: move the thread (#270), or close
 // what they opened (#313, #314). The space under the reply and the rows of the message are core's
 // in raw core, and kept by each framework's render under a wrapper, so every example.
-const THREAD_STILL = /[\\/](?:thread-holds-still|what-the-reader-opened)\.spec\.ts$/;
+const THREAD_STILL = /[\\/](?:thread-holds-still|what-the-reader-opened|what-is-read-holds-still)\.spec\.ts$/;
+// The last of them in every engine, under a wrapper too: what holds what is read is ours in the three, and under a
+// wrapper the element itself scrolls.
+const READ_STILL = /[\\/]what-is-read-holds-still\.spec\.ts$/;
 // A conversation moved between the app's groups (`moveTargets`), by a real drag and by the menu
 // with the keyboard (`?harness=conversation-move`): core's list, the same under every wrapper,
 // so vanilla carries it, WebKit too, where drag and drop is the browser's own.
@@ -499,7 +502,7 @@ const suiteFor = (k: AppKey): RegExp[] =>
 // Angular stays Chromium-only (its dev server is slow enough to dominate the run).
 const WEBKIT_APPS: AppKey[] = ['vanilla', 'vanilla-dist', 'react', 'vue', 'svelte5'];
 
-// Under WebKit a framework example runs its SMOKE suite only — mounting, a send, a reply, the
+// Under WebKit a framework example runs its SMOKE suite, and READ_STILL — mounting, a send, a reply, the
 // rendering — which is where the framework boundary lives. The deep suites (cards, tools,
 // the chat site, accessibility) run under WebKit once, on vanilla, and on every framework in
 // Chromium: running them again per framework in WebKit was most of a CI run (~300 tests,
@@ -525,7 +528,7 @@ const skipWebkit = !process.env.CI && process.env.E2E_NO_WEBKIT === '1';
 // full pass buys correlation, not coverage, and wall clock is the budget that
 // decides whether anyone runs this locally.
 const FIREFOX_APPS: AppKey[] = ['vanilla', 'react'];
-const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE];
+const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE, READ_STILL];
 // Plus the shell layouts on `vanilla`, the one app that has them — and the one suite
 // where a third engine buys coverage rather than correlation: the split is this
 // library's first drag interaction, and Gecko is the engine whose `pointermove`
@@ -611,7 +614,7 @@ export default defineConfig({
         ...(skipWebkit ? [] : selected.filter((k) => WEBKIT_APPS.includes(k))).map((k) => ({
             name: `${k}-webkit`,
             use: { ...devices['Desktop Safari'], baseURL: url(k) },
-            testMatch: WEBKIT_SMOKE_ONLY.includes(k) ? [SMOKE] : suiteFor(k),
+            testMatch: WEBKIT_SMOKE_ONLY.includes(k) ? [SMOKE, READ_STILL] : suiteFor(k),
             // WebKit is the slow engine here, and it runs alongside five other dev
             // servers. Three different specs have been seen failing ONCE each on
             // whichever webkit project was scheduled last, then passing on re-run —
