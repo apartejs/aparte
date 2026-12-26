@@ -190,19 +190,23 @@ aparte-option {
     cursor: pointer;
     transition: background-color var(--aparte-duration-fast) var(--aparte-ease);
     color: var(--aparte-select-text, currentColor);
+    /* A name with nothing to break at, a model's for one, breaks anywhere rather than run under the check. */
+    overflow-wrap: anywhere;
 }
 
-/* A second line under the label — a description, a model's context window. It wraps below
-   the label and the status dot; the trigger shows the label alone. */
+/* A second line under the label — a description, a model's context window; the trigger shows the
+   label alone. The status dot and the check keep a column of their own beside the label, which
+   wraps before it takes their place. */
 aparte-option:has(> .aparte-option__meta) {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     row-gap: 1px;
     padding-block: calc(var(--aparte-space-unit) * 3.5);
 }
 
 .aparte-option__meta {
-    flex-basis: 100%;
-    /* Last in the row whatever the markup's order: the status dot is appended after it. */
+    grid-area: 2 / 1 / auto / -1;
+    /* Last whatever the markup's order: the status dot is appended after it. */
     order: 1;
     margin-block-start: 0;
     color: var(--aparte-text-muted);

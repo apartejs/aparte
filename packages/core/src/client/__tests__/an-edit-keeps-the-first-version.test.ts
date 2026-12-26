@@ -67,6 +67,29 @@ describe('an edit', () => {
         expect(said(session.exportTree().messages.map((n) => n.message)).sort()).toEqual(['answer one', 'answer three', 'one', 'three']);
     });
 
+    it('made in the chat replaces the message and keeps its id, for an app that says so on the way (Upgrading)', async () => {
+        const { chat, viewport, replies, shown } = await edited({ kept: false });
+        const question = viewport.getMessages()[0]!.id;
+        const heard = vi.fn();
+        chat.addEventListener('aparte-edit', heard);
+        document.addEventListener('aparte-edit', (event) => {
+            const session = sessionOf(event.target as HTMLElement);
+            if (!session) return;
+            event.stopPropagation();
+            void session.edit(event.detail.messageId, event.detail.content, { mode: 'replace' });
+        }, { once: true });
+        viewport.dispatchEvent(new CustomEvent('aparte-edit', { bubbles: true, composed: true, detail: { messageId: question, content: 'three', targetId: 'a' } }));
+        await vi.waitFor(() => expect(replies).toHaveLength(3));
+        replies[2]!.say('answer three');
+        replies[2]!.end();
+        await settle(20);
+        expect(replies).toHaveLength(3);
+        expect(shown()).toEqual(['three', 'answer three']);
+        expect(viewport.getMessages()[0]!.id).toBe(question);
+        // An app that hears the edit on its chat, `onEdit` in React, still does.
+        expect(heard).toHaveBeenCalledTimes(1);
+    });
+
     it('is refused once an advisor wrote after the question, as before', async () => {
         const { viewport, chat, replies } = await edited({ kept: false });
         viewport.appendMessage({ id: 'marie', role: 'assistant', content: 'I take over.', timestamp: 9, author: { name: 'Marie', type: 'human' } } as never);

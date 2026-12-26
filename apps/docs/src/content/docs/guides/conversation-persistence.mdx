@@ -25,8 +25,8 @@ import { aparteGlobalConfig, AparteConversationManager } from '@aparte/core';
 import { createIdbStorage } from '@aparte/plugin-storage-idb';
 
 const manager = new AparteConversationManager(createIdbStorage());
-await manager.init();
 aparteGlobalConfig.setConversationManager(manager);
+await manager.init();
 ```
 
 `createIdbStorage()` keeps the conversations in the page's IndexedDB, with nothing to run on a
@@ -216,12 +216,13 @@ const manager = new AparteConversationManager(new LocalStorageAdapter(), {
   retention: { maxMessages: 200 },   // optional: what a save keeps
   orderBy: 'updated',                // optional: 'updated' (default), 'created', or (a, b) => number
 });
-await manager.init();
 aparteGlobalConfig.setConversationManager(manager);
+await manager.init();
 ```
 
 The manager holds the list and calls your adapter; your app talks to the manager. `init()` reads
-the store once. `retention` saves the last 200 messages of a conversation and the branches under
+the store once. Register the manager before: a message sent while the store is read has its conversation.
+`retention` saves the last 200 messages of a conversation and the branches under
 them; the conversation on screen stays whole. `orderBy` orders the lists: by the last change of
 content by default (a reply that ends moves its conversation up, as most chat products do), by when
 each was started (`'created'`: a conversation keeps its place), or by a compare function of yours.

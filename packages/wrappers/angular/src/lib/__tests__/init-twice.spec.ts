@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import '@angular/compiler';
+import { computed, signal } from '@angular/core';
 import { AparteConfig, type AparteConversation, type AparteStorageAdapter } from '@aparte/core';
 import { ConversationManagerService } from '../conversation-manager.service';
 
@@ -52,6 +53,52 @@ describe('ConversationManagerService.init, overtaken by a newer one', () => {
         expect(service.manager).toBe(newer);
         expect(service.activeId()).not.toBeNull();
         expect(service.activeId()).toBe(newer!.activeId);
+        service.ngOnDestroy();
+    });
+
+    // The list may take a while: a first message sent meanwhile was in no conversation, and kept nowhere.
+    it('gives the chat its manager before the list is read', async () => {
+        const service = new ConversationManagerService();
+        const config = new AparteConfig();
+        const slow = slowAdapter();
+        const reading = service.init(slow.adapter, config);
+        expect(service.manager).not.toBeNull();
+        expect(config.getConversationManager()).toBe(service.manager);
+        slow.release();
+        await reading;
+        service.ngOnDestroy();
+    });
+
+    // The one on the config still has the conversations on screen: they are opened, and saved, until the next list is there.
+    it('leaves the chat the manager it has while another list is read, and for good if it is refused', async () => {
+        const service = new ConversationManagerService();
+        const config = new AparteConfig();
+        await service.init(memoryAdapter(), config);
+        const before = config.getConversationManager();
+        const slow = slowAdapter();
+        const reading = service.init(slow.adapter, config);
+        expect(config.getConversationManager()).toBe(before);
+        slow.release();
+        await reading;
+        const second = service.manager;
+        expect(config.getConversationManager()).toBe(second);
+        await expect(service.init({ ...slow.adapter, loadAll: async () => { throw new Error('refused'); } }, config)).rejects.toThrow('refused');
+        expect(config.getConversationManager()).toBe(second);
+        service.ngOnDestroy();
+    });
+
+    it('called in a reactive context, reads nothing of what hears the config', () => {
+        const service = new ConversationManagerService();
+        const config = new AparteConfig();
+        const heard = signal(0);
+        const stop = config.subscribe(() => { heard(); });
+        let ran = 0;
+        const calls = computed(() => { void service.init(slowAdapter().adapter, config); return ++ran; });
+        calls();
+        heard.set(1);
+        calls();
+        expect(ran).toBe(1);
+        stop();
         service.ngOnDestroy();
     });
 });
