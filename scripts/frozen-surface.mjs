@@ -32,6 +32,8 @@
  *     walked (`publishable`, mirrored from `check-published-readmes`) rather than kept by
  *     hand: a package absent from a hand-kept array is not exempt, it is unmeasured. The
  *     one exclusion is stated on the page itself and repeated at `NOT_FROZEN` below.
+ *   • what a kit is written against, and the session — the interfaces themselves, through
+ *     TypeScript: a role's keys come through an intersection, which no regex reads.
  *   • locale keys — `AparteLocale`, parsed the way `check-locale-keys` parses it.
  *   • tokens — the two passes of `apps/docs/scripts/gen-css-vars.mjs`, over the sheets
  *     `core-stylesheets.mjs` derives from core's import order: declared in a `:root` block,
@@ -65,6 +67,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { BETWEEN_SHEETS, coreStylesheets } from './core-stylesheets.mjs';
 import { CORE_CEM, stripComments } from './dispatch-sites.mjs';
 import { CHAT_TAG, readChatEvents, readChatTree } from './chat-surface.mjs';
@@ -219,8 +222,16 @@ const NOT_FROZEN = new Map([
  * helpers and leave `setupWeatherCard` free to be renamed without a notice. The stability
  * page names this exception. The four wrappers are there for `/kit`, whose names an app writes in a
  * file of its own; `@aparte/svelte/runes`, the name of the main entry in 1.x, is frozen with it.
+ * Core has four such doors, each the only one for somebody: `/logic` without a page, `/kit` for who
+ * writes one, `/all` and `/elements` for the tags the root leaves out. `null` is every entry.
  */
-const SUBPATH_API = new Set(['@aparte/plugin-cards', '@aparte/svelte', '@aparte/react', '@aparte/vue', '@aparte/angular']);
+const SUBPATH_API = new Map([
+    ['@aparte/core', ['all', 'elements', 'logic', 'kit']],
+    ['@aparte/plugin-cards', null], ['@aparte/svelte', null], ['@aparte/react', null], ['@aparte/vue', null], ['@aparte/angular', null],
+]);
+
+/** Exported for the wrappers' bridges, and said to be ours where it is documented. */
+const OURS = new Map([['@aparte/core/kit', ['mountedRoles']]]);
 
 /** Every package npm publishes, minus the ones the page declares unfrozen. Mirrored from `check-published-readmes.mjs`. */
 function publishable(dir = at('packages'), depth = 0, out = []) {
@@ -309,8 +320,10 @@ function readExports() {
         if (SUBPATH_API.has(pkg.name)) {
             for (const [sub, node] of Object.entries(pkg.exports ?? {})) {
                 if (sub === '.' || !sub.startsWith('./') || sub.endsWith('.css')) continue;
+                if (SUBPATH_API.get(pkg.name)?.includes(sub.slice(2)) === false) continue;
                 const subNames = new Set();
                 for (const b of barrelsOf(dir, { exports: { '.': node } })) for (const n of valueExports(b)) subNames.add(n);
+                for (const name of OURS.get(`${pkg.name}/${sub.slice(2)}`) ?? []) subNames.delete(name);
                 if (subNames.size) out[`${pkg.name}/${sub.slice(2)}`] = sorted(subNames);
             }
         }
@@ -321,6 +334,53 @@ function readExports() {
             `only ${total} value export(s) read across ${Object.keys(out).length} barrel(s), floor is ${EXPORT_FLOOR}. `
             + 'Either the packages are not built (`pnpm build`) or the barrel shape changed.',
         );
+    }
+    return out;
+}
+
+// ── what a kit is written against, and the session ──────────────────────────
+const CONTRACT = 'packages/core/src/roles/contract.ts';
+const KIT = 'packages/core/src/roles/web.ts';
+const SESSION = 'packages/core/src/types/session.ts';
+/** What a role lists, by the name of its type. */
+const ROLE_ITEMS = ['MenuEntry', 'ActionItem', 'DialogAction', 'ChoiceOption', 'SelectGroup', 'SelectOption', 'TabItem'];
+const ROLE_FLOOR = 8;
+const SESSION_FLOOR = 30;
+
+/** The names the three files give, read by the compiler alone: no library, no other file, half a second. */
+function readInterfaces() {
+    const files = [CONTRACT, KIT, SESSION].map((p) => at(p).replaceAll('\\', '/'));
+    const program = ts.createProgram(files, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, strict: true, noEmit: true, noLib: true, noResolve: true, types: [] });
+    const checker = program.getTypeChecker();
+    const [contract, kit, session] = files.map((file) => {
+        const source = program.getSourceFile(file);
+        return new Map(source ? checker.getExportsOfModule(checker.getSymbolAtLocation(source)).map((s) => [s.name, checker.getDeclaredTypeOfSymbol(s)]) : []);
+    });
+    const keys = (type) => (type ? sorted(new Set((type.isUnion() ? type.types : [type]).flatMap((one) => one.getProperties().map((p) => p.name)))) : []);
+    /** `{ button: ['disabled', …], … }`: the keys of what each key holds. */
+    const inner = (type) => Object.fromEntries((type?.getProperties() ?? []).map((p) => [p.name, keys(checker.getNonNullableType(checker.getTypeOfSymbol(p)))]));
+
+    const parts = inner(kit.get('RoleClasses'));
+    // A list drawn in its box instead of a `<select>`: our kit's alone, as its comment says.
+    if (parts.select) parts.select = parts.select.filter((name) => name !== 'draw');
+    const out = {
+        kit: {
+            // The number itself: core draws a kit of this one and of no other, so it cannot move before 3.0.
+            contract: [...read(CONTRACT).matchAll(/ROLE_CONTRACT = (\d+)/g)].map((m) => m[1]),
+            // `outlet` and `engine` are put there by `defineKit()` and a wrapper, not written by a kit.
+            writes: keys(kit.get('AparteKit')).filter((name) => name !== 'outlet' && name !== 'engine'),
+            roles: inner(contract.get('RoleProps')),
+            items: Object.fromEntries(ROLE_ITEMS.map((name) => [name, keys(contract.get(name))])),
+            parts,
+        },
+        session: { members: keys(session.get('AparteChatSession')), events: keys(session.get('AparteSessionEvents')) },
+    };
+    const empty = [...Object.entries(out.kit.roles), ...Object.entries(out.kit.items), ...Object.entries(parts)].filter(([, names]) => !names.length).map(([name]) => name);
+    if (Object.keys(out.kit.roles).length < ROLE_FLOOR || Object.keys(parts).length < ROLE_FLOOR || empty.length) {
+        broken.push(`${Object.keys(out.kit.roles).length} role(s) read from ${CONTRACT} and ${Object.keys(parts).length} from ${KIT}, floor is ${ROLE_FLOOR}${empty.length ? `; nothing under ${empty.join(', ')}` : ''}.`);
+    }
+    if (out.session.members.length < SESSION_FLOOR || !out.session.events.length) {
+        broken.push(`only ${out.session.members.length} member(s) and ${out.session.events.length} event(s) read from ${SESSION}, floor is ${SESSION_FLOOR} and 1.`);
     }
     return out;
 }
@@ -518,6 +578,7 @@ const surface = {
     elements: readElements(),
     events: readEvents(),
     exports: readExports(),
+    ...readInterfaces(),
     locale: readLocaleKeys(),
     tokens: readTokens(),
     wrappers: readWrappers(),
@@ -538,6 +599,7 @@ const wrapperCount = Object.values(surface.wrappers.components).reduce((s, c) =>
 const eventCount = surface.events.typed.length + surface.events.names.length;
 const summary = `${Object.keys(surface.elements).length} elements, ${attributeCount} attributes, `
     + `${eventCount} events, ${exportCount} exports across ${Object.keys(surface.exports).length} packages, `
+    + `${Object.keys(surface.kit.roles).length} roles, ${surface.session.members.length} session members, `
     + `${surface.locale.length} locale keys, ${surface.tokens.length} tokens, `
     + `${wrapperCount} wrapper names (${Object.keys(surface.wrappers.angularDirectives).length} Angular directives)`;
 
@@ -620,6 +682,16 @@ diff('published package', snapPkgs, Object.keys(surface.exports));
 for (const pkg of snapPkgs.filter((p) => surface.exports[p])) {
     diff(`export of ${pkg}`, snapshot.exports[pkg], surface.exports[pkg]);
 }
+
+diff('contract a kit is written for', snapshot.kit?.contract, surface.kit.contract);
+diff('key of a kit', snapshot.kit?.writes, surface.kit.writes);
+for (const [list, label] of [['roles', 'the role'], ['items', 'the entry'], ['parts', 'the classes of the role']]) {
+    const [before, now] = [snapshot.kit?.[list] ?? {}, surface.kit[list]];
+    diff(label.slice(4), Object.keys(before), Object.keys(now));
+    for (const name of Object.keys(before).filter((n) => now[n])) diff(`key of ${label} \`${name}\``, before[name], now[name]);
+}
+diff('member of a chat session', snapshot.session?.members, surface.session.members);
+diff('event of a chat session', snapshot.session?.events, surface.session.events);
 
 diff('locale key', snapshot.locale, surface.locale);
 diff('token', snapshot.tokens, surface.tokens);

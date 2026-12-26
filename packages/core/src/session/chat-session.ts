@@ -25,7 +25,7 @@ import type { AparteApprovalPolicy, AparteApprovalRuling, AparteToolCall, Aparte
 import { errorSentence } from '../utils/error-sentence.js';
 import { isModelReply } from '../utils/is-model-reply.js';
 import { uuid } from '../utils/uuid.js';
-import type { LeftOpenCall } from './chat-store.js';
+import type { LeftOpenCall, PausedCall } from './chat-store.js';
 import { type AparteWaitingAnswer, asksThrough, ChatWaits, WaitAbortError } from './chat-waits.js';
 import { replyTarget, type ChatWrites } from './chat-writes.js';
 import type { SessionOptions } from './options.js';
@@ -843,7 +843,7 @@ export class ChatSession {
             const begun = [...open.map((s) => ({ toolCallId: s.toolCall.id, ...s.deferred })), ...kept].filter((c) => c.begun && !c.outcome);
             for (const call of begun) {
                 const free = this._store.keeper && await this._right(this._store.keeper.reserve(last.id, call, true), own.signal);
-                if (free === null) return null;
+                if (free === null) { this._onceFreed(last.id, call); return null; }
                 free?.();
             }
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
@@ -934,7 +934,7 @@ export class ChatSession {
                 if (state !== 'may-have-run' || !keeper) continue;
                 // Another page may be running it this very moment: then it is that page's to end.
                 const free = await this._right(keeper.claim(last.id, toolCallId, { mayHaveRun: true, allow: false }), own.signal);
-                if (free === null) return null;
+                if (free === null) { this._onceFreed(last.id, { toolCallId }); return null; }
                 free?.();
             }
             const { byId } = await this._filesOfQuestion(messages, last, own.signal);
@@ -953,6 +953,22 @@ export class ChatSession {
             if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
         return { messageId: last.id };
+    }
+
+    /** The replies another page is at work on, each waited for once. */
+    private readonly _elsewhere = new Set<string>();
+    /**
+     * Another page has a call of this reply: at work on it, or closed a moment ago, and the browser has not let go of
+     * what it held. Once it is free, what came of it is read, and what is still open is asked about here.
+     */
+    private _onceFreed(messageId: string, call: PausedCall): void {
+        const { keeper } = this._store;
+        if (!keeper?.freed || this._elsewhere.has(messageId)) return;
+        this._elsewhere.add(messageId);
+        void keeper.freed(messageId, call).catch(() => false).then(async (free) => {
+            this._elsewhere.delete(messageId);
+            if (free) await this.takeUp(() => this._store.keeper === keeper && this._store.getMessage(messageId) !== undefined);
+        });
     }
 
     /** What a reply goes on with: the model it ran on, when its provider is still here, and what that one was asked; else today's default. */

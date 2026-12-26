@@ -2,6 +2,8 @@
 
 Slash commands, `@` mentions and any other trigger character in the [aparté](https://apartejs.dev) composer: static or searched lists, groups, submenus, pills that send a text of their own, and commands other plugins add.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/triggers-dark.png"><img src="https://apartejs.dev/shots/2/triggers.png" alt="Three slash commands offered over the composer, in an aparté chat" width="420"></picture>
+
 ```bash
 npm install @aparte/plugin-triggers
 ```

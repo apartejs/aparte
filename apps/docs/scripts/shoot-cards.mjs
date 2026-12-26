@@ -6,9 +6,9 @@
  * ours. The card pages are live demos in frames (no `<img>` to index), their og:image was a
  * title card, and the plugin's README had no picture. This writes, per card page:
  *
- *   public/cards/<card>.png        light, the card alone — the page's poster, the README
- *   public/cards/<card>-dark.png   dark, the same
- *   public/cards/<card>-og.png     1200×630, the dark card on the brand's stage — the og:image
+ *   public/cards/2/<card>.png        light, the card alone — the page's poster, the README
+ *   public/cards/2/<card>-dark.png   dark, the same
+ *   public/cards/2/<card>-og.png     1200×630, the card and its name — the og:image
  *
  * The demo shot is the page's `<Variant … poster="<card>">`, the one the picture sits under, so
  * the two cannot disagree.
@@ -23,15 +23,15 @@
  */
 // The function passed to `evaluate` runs in the page.
 /* global document */
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium, newShotPage, openDemo, settle, shootElement } from './lib/shoot.mjs';
+import { EDITION, SHARE, chromium, newShotPage, openDemo, settle, savePicture, shareCss, shootElement } from './lib/shoot.mjs';
 
 const DOCS = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.argv[2] ?? 'http://localhost:4321').replace(/\/$/, '');
 const PAGES = join(DOCS, 'src/content/docs/components');
-const OUT = join(DOCS, 'public/cards');
+const OUT = join(DOCS, 'public/cards', EDITION);
 
 /** `[{ card: 'weather', title: 'Weather card', demo: 'card-weather' }]`, from the pages themselves. */
 export function cardPages() {
@@ -54,16 +54,12 @@ async function shootCard(page, demo, scheme, target = '.aparte-rich-card', css =
     return shootElement(page, target, { css });
 }
 
-/** The card on the brand's stage (the og route's colours), its name under it. */
+/** The card on the ground of every shared link (`shareCss`), its name beside it. */
 function stage(png, title) {
-    return `<!doctype html><html><head><style>
-        html, body { margin: 0; width: 1200px; height: 630px; }
-        body { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 48px; padding: 0 72px;
-            box-sizing: border-box; background: linear-gradient(135deg, rgb(23 20 28), rgb(33 27 40));
-            border-inline-start: 12px solid rgb(217 162 75); font-family: system-ui, sans-serif; }
-        h1 { margin: 0; font-size: 56px; line-height: 1.1; color: rgb(242 238 231); font-weight: 650; }
-        p { margin: 16px 0 0; font-size: 24px; color: rgb(168 155 182); white-space: nowrap; }
-        img { display: block; max-height: 540px; max-width: 600px; border-radius: 20px; }
+    return `<!doctype html><html><head><style>${shareCss()}
+        body { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 40px; padding: 0 112px }
+        img { display: block; max-height: 540px; max-width: 580px }
+        p { margin-top: 18px; white-space: nowrap }
     </style></head><body>
         <div><h1>${title}</h1><p>aparté · @aparte/plugin-cards</p></div>
         <img src="data:image/png;base64,${png.toString('base64')}">
@@ -75,14 +71,14 @@ async function main() {
     const browser = await chromium.launch();
     // English dates and numbers, one time zone and one moment, whatever the machine: the cards format with `Intl`.
     const page = await newShotPage(browser);
-    const og = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+    const og = await browser.newPage({ viewport: SHARE });
     for (const { card, title, demo } of cardPages()) {
-        const dark = await shootCard(page, demo, 'dark');
-        writeFileSync(join(OUT, `${card}.png`), await shootCard(page, demo, 'light'));
-        writeFileSync(join(OUT, `${card}-dark.png`), dark);
-        await og.setContent(stage(dark, title));
+        const light = await shootCard(page, demo, 'light');
+        await savePicture(join(OUT, `${card}.png`), light);
+        await savePicture(join(OUT, `${card}-dark.png`), await shootCard(page, demo, 'dark'));
+        await og.setContent(stage(light, title));
         await og.evaluate(() => document.images[0].decode());
-        writeFileSync(join(OUT, `${card}-og.png`), await og.screenshot());
+        await savePicture(join(OUT, `${card}-og.png`), await og.screenshot());
         console.log(`[shoot-cards] ${card} (${demo})`);
     }
     await browser.close();

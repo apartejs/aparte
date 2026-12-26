@@ -23,7 +23,9 @@ export function holdPointer(box: HTMLElement, parts: Iterable<Element> = [box]):
     const set = (value: string): void => { for (const part of held) part.style.pointerEvents = value; };
     let early = true;
     set('none');
-    setTimeout(() => { early = false; set(''); }, HOLD_MS);
+    // From the frame that draws it: a slow page shows it well after it was made, and the half second
+    // was partly over, or all of it, before there was anything to read.
+    requestAnimationFrame(() => setTimeout(() => { early = false; set(''); }, HOLD_MS));
     box.addEventListener('mousedown', (e) => { if (early) e.preventDefault(); });
     // A system can be set to a slower double click, for a slower hand. `detail` counts the clicks of
     // a series: the first one that lands here, when it is not the first of its own, began elsewhere.

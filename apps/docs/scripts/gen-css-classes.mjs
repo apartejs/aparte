@@ -518,8 +518,9 @@ writeIfChanged(join(GENERATED, 'api', 'kit.json'), `${JSON.stringify(kitData, nu
 /*
  * The section's front door (#63 caught it missing: the llms preamble cited /kit/ and
  * the route 404'd — no page, because the sidebar autogenerates the GROUP without an
- * index). A table of contents, one line per family — deliberately NOT a gallery of
- * every preview on one page, which was built once and rejected by the maintainer.
+ * index). Three screens built with nothing else (src/data/demos/kit.ts), then a table of
+ * contents, one line per family — deliberately NOT a gallery of every preview on one page,
+ * which was built once and rejected by the maintainer.
  */
 {
     let md = `---
@@ -530,10 +531,19 @@ sidebar:
   label: Overview
 ---
 
-Every recipe here is **plain classes on plain elements**: no component to import, no
-framework, no shadow DOM — copy the markup, restyle it with the same
-[CSS variables](/reference/css-variables/) the chat reads. Each family has one page,
-its live preview first; every class of the kit on one page is the
+import Variant from '../../../components/catalog/Variant.astro';
+
+The screens around a chat need buttons, fields and menus too. These are **plain classes on plain
+elements**: no component to import, no framework, no shadow DOM. Copy the markup, and restyle it with
+the same [CSS variables](/reference/css-variables/) the chat reads.
+
+<Variant id="kit-screen-settings" />
+
+<Variant id="kit-screen-team" />
+
+<Variant id="kit-screen-document" />
+
+Each family has one page, its live preview first. Every class on one page is the
 [classes reference](/reference/classes/).
 `;
     let lastGroup = '';

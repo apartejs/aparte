@@ -3,6 +3,8 @@
 A diff view for [aparté](https://github.com/apartejs/aparte): a file change as hunks with old and new line
 numbers, in the reply or beside it, with comments on a line or a range.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/diff-dark.png"><img src="https://apartejs.dev/shots/2/diff.png" alt="A file an agent changed, as a diff under its tool call, in an aparté chat" width="520"></picture>
+
 ```bash
 npm install @aparte/plugin-diff @aparte/core
 ```

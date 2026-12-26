@@ -7,7 +7,7 @@ const DOORS: Door[] = [
     { href: '/providers/', title: 'Connect my model', line: 'OpenAI, a local model, your server or your agent.', picture: '/home/role-select-aparte', at: '30% 100%', both: true },
     { href: '/guides/tools/', title: 'Let it act', line: 'Give it tools. A person says yes first, when you want.', picture: '/home/hero-aparte-approval', at: '50% 88%', both: true },
     { href: '/guides/conversation-persistence/', title: 'Keep the conversations', line: 'Save them, list them, come back to one.', picture: '/home/role-menu-aparte', at: '0 0', both: true },
-    { href: '/guides/cards/', title: 'Show more than text', line: 'Cards, charts, maths, diagrams, sources.', picture: '/cards/weather', at: '50% 58%' },
+    { href: '/guides/cards/', title: 'Show more than text', line: 'Cards, charts, maths, diagrams, sources.', picture: '/cards/2/weather', at: '50% 58%' },
 ];
 const file = ({ picture, both }: Door, theme: 'light' | 'dark') => (both ? `${picture}-${theme}.webp` : picture.startsWith('/cards') ? `${picture}${theme === 'dark' ? '-dark' : ''}.png` : `${picture}.webp`);
 ---

@@ -5,6 +5,8 @@ its tool's line, as it writes it, and every command of a conversation in a pane 
 
 It shows, and runs nothing. Your app runs the command, in a tool of its own; there is nothing to type here.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/terminal-dark.png"><img src="https://apartejs.dev/shots/2/terminal.png" alt="Three commands an agent ran, one failed and one still running, each with its output, in an aparté chat" width="520"></picture>
+
 ```bash
 npm install @aparte/plugin-terminal @aparte/core
 ```
