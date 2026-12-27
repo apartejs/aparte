@@ -1495,12 +1495,16 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect(page.locator('aparte-chat-bubble').last()).toContainText('Hello');
         await wheelUp(page);
         await expect(down(page)).toBeVisible();
-        const moved = await page.evaluate(async () => {
+        const { moved, written } = await page.evaluate(async () => {
             const thread = document.querySelector('[role="log"]') as HTMLElement;
-            const at = thread.scrollTop;
-            await new Promise((r) => { setTimeout(r, 900); });
-            return Math.abs(thread.scrollTop - at);
+            const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
+            // Sending glides to the end of the thread, and Firefox lets that glide finish its last pixels under the wheel.
+            for (let at = -1; at !== thread.scrollTop;) { at = thread.scrollTop; await wait(250); }
+            const at = thread.scrollTop, words = thread.textContent!.length;
+            await wait(900);
+            return { moved: Math.abs(thread.scrollTop - at), written: thread.textContent!.length - words };
         });
+        expect(written, 'the reply went on meanwhile').toBeGreaterThan(0);
         expect(moved).toBeLessThan(2);
         await down(page).click();
         await expect.poll(() => page.evaluate(() => window.realchat.bottom())).toBeLessThan(50);
