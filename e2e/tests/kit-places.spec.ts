@@ -55,11 +55,19 @@ async function violations(page: Page, within?: string): Promise<GatedViolation[]
 const focusIsIn = (page: Page, selector: string): Promise<boolean> => page.evaluate((s) => !!document.activeElement?.closest(s), selector);
 const holdsTheFocus = (at: Locator): Promise<boolean> => at.evaluate((el) => el.contains(document.activeElement));
 /** Asks the person something, as an app's tool does; `null` takes the question away. */
-const ask = (page: Page, request: object | null): Promise<void> => page.evaluate((r) => {
-    window.question?.abort();
-    window.question = new AbortController();
-    if (r) window.realchat.core.requestUserInput({ ...(r as AparteElicitationRequest), target: window.realchat.chat, signal: window.question.signal }).catch(() => {});
-}, request);
+async function ask(page: Page, request: object | null): Promise<void> {
+    await page.evaluate((r) => {
+        window.question?.abort();
+        window.question = new AbortController();
+        if (r) window.realchat.core.requestUserInput({ ...(r as AparteElicitationRequest), target: window.realchat.chat, signal: window.question.signal }).catch(() => {});
+    }, request);
+    if (!request) return;
+    // A question takes no click for its first half second, and the tabs of some libraries let one through: it is lost.
+    await page.waitForFunction(() => {
+        const panel = document.querySelector('.aparte-elic-panel');
+        return panel !== null && [...panel.children].every((part) => (part as HTMLElement).style.pointerEvents !== 'none');
+    });
+}
 
 // ─── Who draws it ────────────────────────────────────────────────────────────
 
