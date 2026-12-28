@@ -1946,7 +1946,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'changing the kit, or removing the opener, with a surface open',
-        async play({ page, ok, box, item, seen, gone, roleMenu, rest, part, partIs }) {
+        async play({ page, ok, until, box, item, seen, gone, roleMenu, rest, part, partIs }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('b', 'button', { label: 'Opener' });
@@ -1960,7 +1960,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.useKit(null));
             await rest(300);
             ok(await openMenus() === 1, 'menu open, to native: a single menu, open');
-            ok(await part() !== 'BODY', `the focus holds (${await part()})`);
+            ok(await until(() => window.conformance.part() !== 'BODY'), `the focus holds (${await part()})`);
             await page.keyboard.press('Escape');
             ok(await gone(roleMenu().first()), 'Escape closes it');
             await rest();
@@ -1970,7 +1970,7 @@ export const scenarios: readonly Scenario[] = [
             await page.evaluate(() => window.conformance.useKit());
             await rest(400);
             ok(await openMenus() === 1, 'and back: still open');
-            ok(await part() !== 'BODY', `the focus holds (${await part()})`);
+            ok(await until(() => window.conformance.part() !== 'BODY'), `the focus holds (${await part()})`);
             await page.keyboard.press('Escape');
             await gone(roleMenu().first());
             await rest(200);

@@ -465,9 +465,17 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         for (const n of [2, 4, 6, 8]) {
             await page.evaluate((many) => window.realchat.load(many), n);
             await page.waitForTimeout(400);
+            // One that is not there was never opened, or was closed: the failure says which, and when.
+            const heard = await regenerate(page).evaluateHandle((button) => {
+                const said: string[] = [], from = performance.now();
+                new MutationObserver(() => said.push(`${button.getAttribute('aria-expanded')} at ${Math.round(performance.now() - from)} ms`)).observe(button, { attributeFilter: ['aria-expanded'] });
+                button.addEventListener('click', () => said.push(`clicked at ${Math.round(performance.now() - from)} ms`), true);
+                return said;
+            });
             await regenerate(page).click();
             await page.waitForTimeout(400);
-            await expect.soft(page.getByRole('menu').first(), `${n} messages: the menu is still there`).toBeVisible();
+            const said = (await heard.jsonValue()).join(', ') || 'no click heard';
+            await expect.soft(page.getByRole('menu').first(), `${n} messages: the menu is still there (${said})`).toBeVisible();
             await closeMenus(page);
         }
     },
