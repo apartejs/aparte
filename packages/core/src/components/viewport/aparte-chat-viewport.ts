@@ -1649,10 +1649,13 @@ export class AparteChatViewport extends HTMLElement {
                 const end = box.scrollHeight - box.clientHeight;
                 // Followed, it is at its end and not beside it: WebKit rounds each scroll, and a long thread takes many. By more
                 // than a rounding, somebody left it there: it is followed from fifty pixels away, and brought to its end by a reply.
-                if (this._isAutoScrollEnabled && end - box.scrollTop <= 2) box.scrollTop = box.scrollHeight;
-                // The messages above took their height, and the thread fits without the room under its last reply. Left there, that
-                // room went at the next thing drawn: the ripple of the button being pressed, and the click was lost with it.
-                if (end <= this._getSpacerHeight()) this._scheduleSpacerUpdate();
+                if (this._isAutoScrollEnabled && end - box.scrollTop <= 2) {
+                    box.scrollTop = box.scrollHeight;
+                    // The messages above took their height: the thread may fit without the room under its last reply, or that room be
+                    // a pixel out. Left there, it changed at the next thing drawn: the ripple of the button being pressed, and the
+                    // click was lost with it. Not for somebody a little short of the end, whom a new measure would bring there.
+                    this._scheduleSpacerUpdate();
+                }
                 this._lastScrollTop = box.scrollTop;
                 this._lastScrollHeight = box.scrollHeight;
                 this._lastClientHeight = box.clientHeight;
