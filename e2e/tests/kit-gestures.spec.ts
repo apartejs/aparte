@@ -459,6 +459,23 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Enter');
         await expect.soft(row(page, 'c1')).toContainText('XYZ');
     },
+    'a thread at rest does not move when something is drawn in it': async (page, kit) => {
+        await open(page, kit);
+        for (const n of [2, 4, 6, 8]) {
+            await page.evaluate((many) => window.realchat.load(many), n);
+            await page.waitForTimeout(700); // the messages above have taken their height
+            // What a library does on a press: the ripple of a button. A thread that moves then takes the button from
+            // under the pointer, and the click with it.
+            const moved = await regenerate(page).evaluate(async (button) => {
+                const top = (): number => button.getBoundingClientRect().top, from = top();
+                const drawn = button.appendChild(document.createElement('i'));
+                for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+                drawn.remove();
+                return Math.round(top() - from);
+            });
+            expect.soft(moved, `${n} messages`).toBe(0);
+        }
+    },
     'a menu opens and stays beside its button, in a thread held at its end': async (page, kit) => {
         await open(page, kit);
         // From shorter than the window to longer, the end not on a whole pixel in one of them.
