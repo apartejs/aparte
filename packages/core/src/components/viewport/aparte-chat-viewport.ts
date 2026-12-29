@@ -2232,7 +2232,7 @@ export class AparteChatViewport extends HTMLElement {
      *
      * And by a few FRAMES: on a busy machine one of them outlasts the window, and the chain ended
      * before the browser had drawn the messages near the view. They took their height after it, and a
-     * long conversation opened up to fifty pixels short of its end.
+     * long conversation opened short of its end: by 23px, or by 240 when a picture came late.
      */
     private _settleAtBottom(): void {
         this._settleUntil = performance.now() + this._settleWindowMs;
