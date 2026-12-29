@@ -647,6 +647,9 @@ export default defineConfig({
             ],
             grep,
             expect: { timeout: 20_000 },
+            // Playwright's WebKit draws on the processor, and a check here may be a hundred keys at a person's pace: 25 to
+            // 36 seconds of the 45, and 48 once, every step of it done. One that hangs still fails.
+            ...(name.endsWith('-webkit') && { timeout: 90_000 }),
         }))),
         // The performance budget, on vanilla's page, measured alone: CI runs it in a step of its
         // own with `--workers=1`, after the vanilla suite; with more workers the spec skips.
