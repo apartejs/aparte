@@ -22,12 +22,17 @@ export interface Checked { role: Role; drawnBy: 'your component' | 'your classes
 
 const PART = 'data-aparte-part';
 const wait = (ms: number): Promise<void> => new Promise((done) => { setTimeout(done, ms); });
-/** Waits for something to be true, for a second and a half at most: a library may draw a little later, and leave later still. */
+/** The browser drew. Not for ever: in a tab behind another it never does. */
+const drawn = (): Promise<unknown> => Promise.race([new Promise(requestAnimationFrame), wait(1000)]);
+/**
+ * Waits for something to be true, for a second and a half: a library may draw a little later, and leave later still. A busy
+ * machine may draw once a second, and what leaves with an animation leaves by its frames: each look waits for one too.
+ */
 async function until<T>(read: () => T, ms = 1500): Promise<T> {
     for (let i = 0; i < ms / 50; i++) {
         const got = read();
         if (got) return got;
-        await wait(50);
+        await Promise.all([wait(50), drawn()]);
     }
     return read();
 }
