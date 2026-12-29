@@ -61,7 +61,9 @@ pnpm gate:full   # the above + pnpm e2e (run `pnpm e2e:install` once first)
 ```
 
 A pull request plays every step of it in CI, in every browser, and nothing merges before it is
-green. Locally, the tests of the package you touch are enough; run `gate:full` before a release.
+green. On the way to `next`, a push after the first plays again only what it changed: a job already
+green on the same files says so and stops (`scripts/ci-proofs.mjs`), and the merge is judged whole.
+Locally, the tests of the package you touch are enough; run `gate:full` before a release.
 A public API also needs a docs page, and any change to a package's public API or shipped CSS needs
 a changeset.
 
