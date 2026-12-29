@@ -99,6 +99,19 @@ describe('the settle and a churning layout', () => {
         expect(vp._isAutoScrollEnabled).toBe(true);
     });
 
+    it('the settle outlives a frame longer than its window', async () => {
+        // A busy machine: one frame, and the window is over. The messages near the view take their height in the next ones.
+        // Angular in CI, a conversation of eighty: 23px short of its end for good, nine openings in thirty-two.
+        (vp as unknown as { _settleWindowMs: number })._settleWindowMs = 0;
+
+        geometry(891, SHORT);
+        vp.appendToken('a1', 'x');
+        for (let i = 0; i < 3; i++) await frame();
+        browserLayout(SHORT + 23, 891);
+        for (let i = 0; i < 2; i++) await frame();
+        expect(box.scrollTop).toBe(891 + 23);
+    });
+
     it('a reader who leaves mid-settle is left alone for the whole window', async () => {
         // The 4-frame chain made this trivially true. A time-bounded one is where it could
         // regress, so the window is shortened and the assertion runs past its end.

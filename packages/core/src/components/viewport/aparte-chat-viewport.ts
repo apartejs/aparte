@@ -336,8 +336,9 @@ export class AparteChatViewport extends HTMLElement {
     private _glideWindowMs = 450;
     /** Armed with each glide: when the window closes, a view still short of the bottom is pinned. */
     private _glideSettleTimer: ReturnType<typeof setTimeout> | null = null;
-    /** Deadline of the settle in flight (0 = none). Pushed forward, never stacked. */
+    /** The settle in flight goes on until then, and for so many frames at least. Pushed forward, never stacked. */
     private _settleUntil = 0;
+    private _settleFrames = 0;
     private _settleRafId: number | null = null;
     /** The keys that scroll a focused scroll container — the only keydowns that are a gesture. */
     private readonly _scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
@@ -2228,9 +2229,14 @@ export class AparteChatViewport extends HTMLElement {
      * engine, so the budget is real milliseconds, and a closed gap only ends the chain
      * when the window is over. One chain, not one per call: during a stream every token
      * would otherwise start its own.
+     *
+     * And by a few FRAMES: on a busy machine one of them outlasts the window, and the chain ended
+     * before the browser had drawn the messages near the view. They took their height after it, and a
+     * long conversation opened up to fifty pixels short of its end.
      */
     private _settleAtBottom(): void {
         this._settleUntil = performance.now() + this._settleWindowMs;
+        this._settleFrames = 6;
         if (this._settleRafId !== null) return;      // one chain; the deadline re-arms it
         const step = (): void => {
             this._settleRafId = null;
@@ -2239,7 +2245,7 @@ export class AparteChatViewport extends HTMLElement {
             // environment torn down — fires no disconnectedCallback, and the next frame
             // then ran against globals that no longer existed (27 errors after teardown
             // in the wrapper suites, whose rAF stub is a 0ms timer that survives it).
-            if (!this.isConnected || !this._container || !this._isAutoScrollEnabled) { this._settleUntil = 0; return; }
+            if (!this.isConnected || !this._container || !this._isAutoScrollEnabled) return;
             const max = this._container.scrollHeight - this._container.clientHeight;
             // A closed gap is NOT the end: the churn re-opens it (891 -> 1091 -> 891).
             // And an open gap during a glide is the glide itself, not a shortfall.
@@ -2247,8 +2253,7 @@ export class AparteChatViewport extends HTMLElement {
                 this._ownScrollAt = performance.now();
                 this._container.scrollTop = max;
             }
-            if (performance.now() < this._settleUntil) this._settleRafId = requestAnimationFrame(step);
-            else this._settleUntil = 0;
+            if (--this._settleFrames > 0 || performance.now() < this._settleUntil) this._settleRafId = requestAnimationFrame(step);
         };
         this._settleRafId = requestAnimationFrame(step);
     }
@@ -2531,7 +2536,6 @@ export class AparteChatViewport extends HTMLElement {
             cancelAnimationFrame(this._settleRafId);
             this._settleRafId = null;
         }
-        this._settleUntil = 0;
     }
 }
 
