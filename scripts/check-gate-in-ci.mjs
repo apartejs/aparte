@@ -46,6 +46,11 @@ const EXEMPT = new Map([
  * already ran on that exact code — and the release then goes on without a second copy.
  */
 const SKIP_WHEN_JUDGED = "if: needs.scope.outputs.skip != 'true'";
+/**
+ * Or that one, and what `scope` found of ONE job: already green on this very content, on a pull request into `next` alone
+ * (`scripts/ci-proofs.mjs`, whose keys are checked by a test of its own).
+ */
+const SKIP_WHEN_PROVED = /^if: needs\.scope\.outputs\.skip != 'true' && !fromJSON\(needs\.scope\.outputs\.proofs\)\['[\w-]+'\]\.hit$/;
 
 const gate = JSON.parse(readFileSync('package.json', 'utf8')).scripts.gate;
 const steps = gate.split('&&').map(s => s.trim()).filter(Boolean);
@@ -134,7 +139,7 @@ for (const file of files) {
             }
             // Job level = exactly four spaces of indent under `jobs:`; a step's `if:` is deeper
             // (six or more, since a step is a list item inside `steps:`).
-            if (/^ {4}if\s*:/.test(line) && trimmed !== SKIP_WHEN_JUDGED) {
+            if (/^ {4}if\s*:/.test(line) && trimmed !== SKIP_WHEN_JUDGED && !SKIP_WHEN_PROVED.test(trimmed)) {
                 silenced.push({ file: file.name, line: start + j + 1, text: trimmed, why: 'a job-level `if:` can switch the whole job off' });
             }
         }

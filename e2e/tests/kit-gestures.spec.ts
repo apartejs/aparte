@@ -465,7 +465,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
             await page.evaluate((many) => window.realchat.load(many), n);
             await page.waitForTimeout(700); // the messages above have taken their height
             // What a library does on a press: the ripple of a button. A thread that moves then takes the button from
-            // under the pointer, and the click with it.
+            // under the pointer, and the click with it. Not by a pixel either: that one waits for the same press.
             const moved = await regenerate(page).evaluate(async (button) => {
                 const top = (): number => button.getBoundingClientRect().top, from = top();
                 const drawn = button.appendChild(document.createElement('i'));

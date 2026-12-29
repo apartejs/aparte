@@ -115,3 +115,6 @@ packages/wrappers/*/src/lib/generated/
 packages/plugins/*/src/generated/
 packages/providers/*/*/src/generated/
 packages/locales/*/src/generated/
+
+# What a CI job leaves to say it is green (scripts/ci-proofs.mjs)
+.ci-proof/

@@ -67,6 +67,7 @@ jobs:
     outputs:
       source: ${{ steps.decide.outputs.source }}
       skip: ${{ steps.tested.outputs.skip }}
+      proofs: ${{ steps.proofs.outputs.proofs }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
@@ -120,7 +121,8 @@ jobs:
       # it came from, and that head has a green run of this workflow, the code is the code
       # that was judged: every job below is skipped and the release goes straight on.
       # Anything else — main moved under the pull request, no pull request, a lookup that
-      # fails — answers `skip=false` and the full run happens, as before.
+      # fails — answers `skip=false` and the full run happens, as before. So does a pull request
+      # that changed its base: green while it went into `next`, it may have run only in part.
       - id: tested
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -133,13 +135,37 @@ jobs:
             head=$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha' 2>/dev/null || true)
             if [ -n "$head" ] && git fetch --no-tags --quiet origin "pull/$pr/head" \
               && [ "$(git rev-parse "$head^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ]; then
+              moved=$(gh api --paginate "repos/$REPO/issues/$pr/timeline?per_page=100" \
+                --jq '.[] | select(.event | test("base_")) | .event' 2>/dev/null || echo unknown)
               green=$(gh api "repos/$REPO/actions/runs?head_sha=$head&event=pull_request&status=success" \
                 --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml")] | length' 2>/dev/null || echo 0)
-              if [ "${green:-0}" -gt 0 ]; then skip=true; fi
+              if [ "${green:-0}" -gt 0 ] && [ -z "$moved" ]; then skip=true; fi
             fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
           echo "main at $GITHUB_SHA, from pull request ${pr:-none}: skip=$skip"
+
+      # What each job of this run has to do, by what is already green on the same content: see
+      # `scripts/ci-proofs.mjs`. Only a pull request into `next` goes by it. One into `main` or
+      # `1.x` carries a release and runs whole, and so does every push: the commit a merge leaves
+      # on `next` is judged by everything at once, and its proofs serve the pull requests after it.
+      # A list that cannot be read is no list, and everything runs.
+      - id: proofs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.base_ref == 'next' && github.event.pull_request.number || '' }}
+        run: |
+          list="$RUNNER_TEMP/proofs.txt"
+          if [ -n "$PR" ]; then
+            for ref in "refs/pull/$PR/merge" refs/heads/next; do
+              if ! gh api --paginate "repos/$REPO/actions/caches?key=proof-&per_page=100&ref=$ref" --jq '.actions_caches[].key' >> "$list"; then
+                echo "the proofs could not be listed"; rm -f "$list"; break
+              fi
+            done
+          fi
+          proofs=$(node scripts/ci-proofs.mjs decide "$list")
+          echo "proofs=$proofs" >> "$GITHUB_OUTPUT"
 
   # The source checks: each reads the tree as it is, needs no build, and answers in seconds.
   #
@@ -297,7 +323,7 @@ jobs:
 
   typecheck:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['typecheck'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -316,10 +342,14 @@ jobs:
       - name: React wrapper tests, on React 18
         run: pnpm test:react18
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['typecheck'].key }}
+
   # Beside `typecheck`, not after it: together they were the longest job of the run.
   lint:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['lint'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -346,12 +376,16 @@ jobs:
       - name: Typecheck type matrix
         run: pnpm typecheck:matrix
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['lint'].key }}
+
   # The docs site: the generators run in its build, so this is what proves they still
   # produce a site, and where the pages the link checks read are made. The packages come
   # from the cache; the examples build beside it, in `examples`.
   site:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['site'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -430,11 +464,15 @@ jobs:
           path: apps/docs/dist
           retention-days: 1
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['site'].key }}
+
   # The site in the three engines, as it was built above: its home plays by itself, its pages open
   # in light, nothing passes the edge of a window. Not one of the release's `needs` yet.
   e2e-site:
     needs: [scope, site]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['e2e-site'].hit
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
@@ -464,10 +502,14 @@ jobs:
           path: e2e/playwright-report-site/
           retention-days: 7
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['e2e-site'].key }}
+
   # The example apps compile — the rest of what `pnpm build` covers, beside the site.
   examples:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['examples'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -481,12 +523,16 @@ jobs:
       - name: Build the examples
         run: pnpm exec nx run-many -t build --projects='@aparte-workspace/example-*'
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['examples'].key }}
+
   # Publish-safety: publint over every publishable package + are-the-types-wrong
   # over all but angular/svelte, which carry an inherent attw node16 limitation
   # for their .svelte/APF type entrypoints — publint still covers them.
   packaging:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['packaging'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -503,12 +549,16 @@ jobs:
       - name: Check each package's size against its budget
         run: pnpm check:size-budget
 
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['packaging'].key }}
+
   # The chat on a phone, as far as a runner can see one: its suite under Jest, then the example's
   # app installed as an app has it, exported for Android and iOS on the oldest Expo the package
   # takes, and its chat played from each export (e2e/native/run.mjs). No phone, no Hermes.
   native:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['native'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -526,6 +576,11 @@ jobs:
         if: needs.scope.outputs.source == 'true'
         run: node e2e/native/run.mjs
 
+      - uses: ./.github/actions/proof
+        if: needs.scope.outputs.source == 'true'
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['native'].key }}
+
   # The unit suite in three shards; each writes a blob report with its coverage, and
   # `coverage` merges them, so the floors are judged on the whole suite as before.
   test:
@@ -534,25 +589,33 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # A job of a matrix always starts, and stops there when it has nothing new to say: skipped whole, it would
+    # not report the names the ruleset requires.
+    env:
+      PROVED: ${{ fromJSON(needs.scope.outputs.proofs)['unit'].hit }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        if: env.PROVED != 'true'
 
       - uses: ./.github/actions/setup
+        if: env.PROVED != 'true'
         with:
           packages: 'true'
 
       # Two reporters: `blob` is what `coverage` merges, and it names no test in the log.
       - name: Test (one shard, with coverage)
+        if: env.PROVED != 'true'
         env:
           # The floors are judged on the merged coverage, in `coverage` (vitest.config.ts).
           APARTE_TEST_SHARD: '1'
         run: pnpm exec vitest run --coverage --shard=${{ matrix.shard }}/3 --reporter=default --reporter=blob
 
       - name: Hand the shard's report to the merge
+        if: env.PROVED != 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: vitest-blob-${{ matrix.shard }}
@@ -562,7 +625,7 @@ jobs:
 
   coverage:
     needs: [scope, test]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['unit'].hit
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -588,6 +651,10 @@ jobs:
       # (locally the same check raises it in place).
       - name: Check the coverage floors sit on the measurement
         run: pnpm check:coverage-floors
+
+      - uses: ./.github/actions/proof
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['unit'].key }}
 
   # One check for the branch rules: the ruleset requires `ci`, and the work is now spread
   # over the jobs it waits for. Green when none of them failed; on a push to main whose tree
@@ -618,21 +685,26 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      PROVED: ${{ fromJSON(needs.scope.outputs.proofs)[format('node-floor {0}', matrix.shard)].hit }}
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2]
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        if: env.PROVED != 'true'
 
       # The FLOOR of engines.node. Bump both together, or the promise drifts from
       # what is tested.
       - uses: ./.github/actions/setup
+        if: env.PROVED != 'true'
         with:
           node-version: '22'
           packages: 'true'
 
       - name: Test
+        if: env.PROVED != 'true'
         run: pnpm exec vitest run --shard=${{ matrix.shard }}/2
 
       # The packages declare `engines.node`, and the Node import contract is
@@ -640,7 +712,13 @@ jobs:
       # Node — publint/attw check the map statically, and the unit test runs under
       # jsdom against the source entry.
       - name: Check Node import contract
+        if: env.PROVED != 'true'
         run: pnpm check:node-import
+
+      - uses: ./.github/actions/proof
+        if: env.PROVED != 'true'
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)[format('node-floor {0}', matrix.shard)].key }}
 
   # The name the ruleset requires, over the shards.
   node-floor:
@@ -710,25 +788,47 @@ jobs:
     # the case inside this container: "Workaround: Set the HOME=/root environment variable".
     env:
       HOME: /root
+      # Nothing a browser could notice, or already green on this very content: the job says so and stops.
+      PLAYS: ${{ needs.scope.outputs.source == 'true' && !fromJSON(needs.scope.outputs.proofs)[format('e2e {0}', matrix.name)].hit }}
+      # Green on this content but for the browser checks themselves: the proof that says which ones.
+      NEAR: ${{ fromJSON(needs.scope.outputs.proofs)[format('e2e {0}', matrix.name)].near }}
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
+        if: env.PLAYS == 'true'
 
       # vanilla-dist consumes @aparte/core from its dist, so the packages must be
       # there before the E2E dev servers boot. The examples themselves run from source.
       - uses: ./.github/actions/setup
-        if: needs.scope.outputs.source == 'true'
+        if: env.PLAYS == 'true'
         with:
           packages: 'artifact'
+
+      - name: Take the proof of what did not change
+        id: near
+        if: env.PLAYS == 'true' && env.NEAR != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ci-proof
+          key: ${{ env.NEAR }}
 
       # `playwright test` directly rather than `pnpm e2e`, so the project flags reach
       # Playwright without crossing two `pnpm run` boundaries.
       - name: Browser smoke E2E
-        if: needs.scope.outputs.source == 'true'
+        if: env.PLAYS == 'true'
         env:
           E2E_ONLY: ${{ matrix.app }}
-        run: pnpm --filter @aparte-workspace/e2e exec playwright test ${{ matrix.projects }} ${{ matrix.shard }}
+          ONLY_WHAT_CHANGED: ${{ steps.near.outputs.cache-hit }}
+        run: |
+          checks=''
+          if [ "$ONLY_WHAT_CHANGED" = true ]; then
+            checks=$(node scripts/ci-proofs.mjs changed .ci-proof/specs.json)
+            echo "green on this content but for: ${checks:-checks that are gone}"
+            if [ -z "$checks" ]; then exit 0; fi
+            checks="$checks --pass-with-no-tests"
+          fi
+          pnpm --filter @aparte-workspace/e2e exec playwright test ${{ matrix.projects }} ${{ matrix.shard }} $checks
 
       # The performance budget measures time, so nothing runs beside it: in the step above it
       # shared this four-core runner with three other browsers, and its chunk-to-paint p95 swung
@@ -736,19 +836,24 @@ jobs:
       # unrelated merge). One job carries it, one worker, after the suite; its report and traces
       # go in subfolders of the suite's, so the upload below takes both.
       - name: Performance budget, measured alone
-        if: needs.scope.outputs.source == 'true' && matrix.name == 'vanilla 2-2'
+        if: env.PLAYS == 'true' && matrix.name == 'vanilla 2-2'
         env:
           E2E_ONLY: vanilla
           PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report/performance
         run: pnpm --filter @aparte-workspace/e2e exec playwright test --project=performance --workers=1 --output=test-results/performance
 
       - name: Upload Playwright report
-        if: ${{ !cancelled() && needs.scope.outputs.source == 'true' }}
+        if: ${{ !cancelled() && env.PLAYS == 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: playwright-report-${{ matrix.name }}
           path: e2e/playwright-report/
           retention-days: 7
+
+      - uses: ./.github/actions/proof
+        if: env.PLAYS == 'true'
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)[format('e2e {0}', matrix.name)].key }}
 
   # The meta-framework fixtures (e2e/ssr/*): one page each in Next, Nuxt, SvelteKit and
   # Angular SSR (21 and 22), built and started as they ship, then checked in Chromium —
@@ -757,7 +862,7 @@ jobs:
   # them renders on a server.
   e2e-ssr:
     needs: [scope, packages]
-    if: needs.scope.outputs.skip != 'true'
+    if: needs.scope.outputs.skip != 'true' && !fromJSON(needs.scope.outputs.proofs)['e2e-ssr'].hit
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-noble
@@ -785,6 +890,11 @@ jobs:
           name: playwright-report-ssr
           path: e2e/playwright-report-ssr/
           retention-days: 7
+
+      - uses: ./.github/actions/proof
+        if: needs.scope.outputs.source == 'true'
+        with:
+          key: ${{ fromJSON(needs.scope.outputs.proofs)['e2e-ssr'].key }}
 
   # ── The release ─────────────────────────────────────────────────────────────────────
   # A push to main, `next` or `1.x` whose every check passed publishes the version it carries,
