@@ -390,6 +390,8 @@ const GESTURES: Record<string, (page: Page) => Promise<void>> = {
         await reach(page, button(COPY.name), 'Copy');
         await page.keyboard.press('Enter');
         await expect.poll(() => acts(page)).toEqual([expect.stringMatching(/^copy: .*half/)]);
+        // Its word goes back a second and a half later, and a kit may draw the whole row again for it: not under a press.
+        await expect(button('Copy')).toBeVisible();
         for (const off of [button('Download'), button('Open'), card(page).getByRole('tab', { name: 'Preview' })]) {
             await expect(off).toBeDisabled();
             await off.click({ force: true });
