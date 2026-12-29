@@ -802,6 +802,13 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'a hint on its way when its reply leaves is never seen, and leaves nothing': async (page, kit) => {
         await open(page, kit);
         await lastReply(page).hover();
+        // The pointer goes there by itself: `hover()` looks again at what is under it, once the reply has left.
+        await expect.poll(() => regenerate(page).evaluate((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+            const under = (button.getRootNode() as Document | ShadowRoot).elementFromPoint(x + width / 2, y + height / 2);
+            return under !== null && button.contains(under);
+        }), 'the button is where it is drawn').toBe(true);
+        const { x, y, width, height } = (await regenerate(page).boundingBox())!;
         await page.evaluate(() => {
             // The thread is emptied in the very task that would show the hint, so a library draws both at once.
             const later = window.setTimeout.bind(window), seen = (window.hints = { met: 0, shown: [] as string[] });
@@ -815,7 +822,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
                 act(...rest);
             }, ms, ...rest)) as typeof window.setTimeout;
         });
-        await regenerate(page).hover();
+        await page.mouse.move(x + width / 2, y + height / 2);
         await page.waitForTimeout(1200); // longer than any hint waits
         const { met, shown } = await page.evaluate(() => window.hints!);
         test.info().annotations.push({ type: 'hint', description: `${met} timers of the pointer` });
@@ -1498,7 +1505,8 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect(transcript(page)).toBeFocused();
     },
     'a reply is written under a reader who is up: the button shows, and the thread stays still': async (page, kit) => {
-        await open(page, kit, { query: 'slow' });
+        // Long enough for the slowest machine to go up, come to rest, and still see it written.
+        await open(page, kit, { query: 'slow=6' });
         await sendMessage(page, 'Go on');
         await expect(page.locator('aparte-chat-bubble').last()).toContainText('Hello');
         await wheelUp(page);
