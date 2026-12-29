@@ -1,0 +1,23 @@
+name: proof
+description: >
+  Leaves the proof that this job is green on this content: the last step of a job, reached only
+  when the others passed. `scripts/ci-proofs.mjs` makes the keys, and `scope` reads them.
+
+inputs:
+  key:
+    description: The job's `key`, from the `proofs` of `scope`.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # What each browser check is made of: a later push plays only those that changed.
+    - name: Write the proof
+      shell: bash
+      run: node scripts/ci-proofs.mjs specs .ci-proof/specs.json
+
+    - name: Leave the proof
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .ci-proof
+        key: ${{ inputs.key }}
