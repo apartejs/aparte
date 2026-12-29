@@ -2,6 +2,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import type { AparteElicitationRequest } from '@aparte/core';
 import { pressToMove } from '../helpers/actions.js';
 import { gatedViolations, type GatedViolation } from '../helpers/axe.js';
+import { waitForStill } from '../helpers/settle.js';
 import { placesInPage } from '../tools/scenes.mjs';
 import { limits } from '../kit/limits';
 import type { Count } from '../kit/places';
@@ -119,6 +120,10 @@ async function tour(page: Page, read: (when: string) => Promise<void>): Promise<
         await expect.poll(() => holdsTheFocus(models)).toBe(true);
     }
 
+    // Two thousand pixels up, to messages never drawn: they take their height as they come, and the source goes up with them.
+    // Clicked where it was before that, the page still blank, nothing answers.
+    await reply.locator('.aparte-citation').first().scrollIntoViewIfNeeded();
+    await waitForStill(page, { selector: 'aparte-chat-bubble[message-id="a1"] .aparte-citation' });
     await reply.locator('.aparte-citation').first().click();
     await expect(page.locator('.aparte-citation-card')).toBeVisible();
     await read('the card of a source');
@@ -134,6 +139,7 @@ async function tour(page: Page, read: (when: string) => Promise<void>): Promise<
     await escape(pictures);
 
     await thread(page).evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await waitForStill(page);
     const last = page.locator('aparte-chat-bubble[message-id="a2"]');
     await last.hover();
     await last.getByRole('button', { name: 'Bad reply' }).click();
