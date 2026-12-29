@@ -1,7 +1,7 @@
 /**
  * aparté's real chat with any kit: the chat, the conversation list, the model selector, a
  * scripted model. `window.realchat` is for measures and gestures. `?n=1000` loads a long thread,
- * `?slow` makes the replies slow.
+ * `?slow` makes the replies slow, and `?slow=6` as many times longer, for what must happen while one is written.
  */
 import * as core from '@aparte/core/all';
 import {
@@ -107,7 +107,7 @@ export function startRealChat(kit: AparteKit | null, { root = document.body, dra
     for (const id of ['alpha', 'beta']) {
         aparteGlobalConfig.registerAIProvider(createScenarioProvider({
             id, ...pacing,
-            turns: ['Hello! I am a scripted model: I always answer the same thing, word after word, at the pace of typing.', 'And here is the rest.'],
+            turns: ['Hello! I am a scripted model: I always answer the same thing, word after word, at the pace of typing. '.repeat(Number(params.get('slow')) || 1).trim(), 'And here is the rest.'],
         }));
     }
     setupRegenerateWith();

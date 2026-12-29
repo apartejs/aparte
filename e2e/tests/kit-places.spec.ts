@@ -2,6 +2,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import type { AparteElicitationRequest } from '@aparte/core';
 import { pressToMove } from '../helpers/actions.js';
 import { gatedViolations, type GatedViolation } from '../helpers/axe.js';
+import { waitForStill } from '../helpers/settle.js';
 import { placesInPage } from '../tools/scenes.mjs';
 import { limits } from '../kit/limits';
 import type { Count } from '../kit/places';
@@ -55,11 +56,19 @@ async function violations(page: Page, within?: string): Promise<GatedViolation[]
 const focusIsIn = (page: Page, selector: string): Promise<boolean> => page.evaluate((s) => !!document.activeElement?.closest(s), selector);
 const holdsTheFocus = (at: Locator): Promise<boolean> => at.evaluate((el) => el.contains(document.activeElement));
 /** Asks the person something, as an app's tool does; `null` takes the question away. */
-const ask = (page: Page, request: object | null): Promise<void> => page.evaluate((r) => {
-    window.question?.abort();
-    window.question = new AbortController();
-    if (r) window.realchat.core.requestUserInput({ ...(r as AparteElicitationRequest), target: window.realchat.chat, signal: window.question.signal }).catch(() => {});
-}, request);
+async function ask(page: Page, request: object | null): Promise<void> {
+    await page.evaluate((r) => {
+        window.question?.abort();
+        window.question = new AbortController();
+        if (r) window.realchat.core.requestUserInput({ ...(r as AparteElicitationRequest), target: window.realchat.chat, signal: window.question.signal }).catch(() => {});
+    }, request);
+    if (!request) return;
+    // A question takes no click for its first half second, and the tabs of some libraries let one through: it is lost.
+    await page.waitForFunction(() => {
+        const panel = document.querySelector('.aparte-elic-panel');
+        return panel !== null && [...panel.children].every((part) => (part as HTMLElement).style.pointerEvents !== 'none');
+    });
+}
 
 // ─── Who draws it ────────────────────────────────────────────────────────────
 
@@ -111,6 +120,10 @@ async function tour(page: Page, read: (when: string) => Promise<void>): Promise<
         await expect.poll(() => holdsTheFocus(models)).toBe(true);
     }
 
+    // Two thousand pixels up, to messages never drawn: they take their height as they come, and the source goes up with them.
+    // Clicked where it was before that, the page still blank, nothing answers.
+    await reply.locator('.aparte-citation').first().scrollIntoViewIfNeeded();
+    await waitForStill(page, { selector: 'aparte-chat-bubble[message-id="a1"] .aparte-citation' });
     await reply.locator('.aparte-citation').first().click();
     await expect(page.locator('.aparte-citation-card')).toBeVisible();
     await read('the card of a source');
@@ -126,6 +139,7 @@ async function tour(page: Page, read: (when: string) => Promise<void>): Promise<
     await escape(pictures);
 
     await thread(page).evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await waitForStill(page);
     const last = page.locator('aparte-chat-bubble[message-id="a2"]');
     await last.hover();
     await last.getByRole('button', { name: 'Bad reply' }).click();

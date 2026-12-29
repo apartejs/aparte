@@ -1,6 +1,6 @@
 {
     "before": {
-        "alone": 129716,
+        "alone": 129722,
         "whole": 138076,
         "wrappers": {
             "react/dist/index.js": 7509,

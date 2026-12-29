@@ -459,15 +459,40 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await page.keyboard.press('Enter');
         await expect.soft(row(page, 'c1')).toContainText('XYZ');
     },
+    'a thread at rest does not move when something is drawn in it': async (page, kit) => {
+        await open(page, kit);
+        for (const n of [2, 4, 6, 8]) {
+            await page.evaluate((many) => window.realchat.load(many), n);
+            await page.waitForTimeout(700); // the messages above have taken their height
+            // What a library does on a press: the ripple of a button. A thread that moves then takes the button from
+            // under the pointer, and the click with it.
+            const moved = await regenerate(page).evaluate(async (button) => {
+                const top = (): number => button.getBoundingClientRect().top, from = top();
+                const drawn = button.appendChild(document.createElement('i'));
+                for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+                drawn.remove();
+                return Math.round(top() - from);
+            });
+            expect.soft(moved, `${n} messages`).toBe(0);
+        }
+    },
     'a menu opens and stays beside its button, in a thread held at its end': async (page, kit) => {
         await open(page, kit);
         // From shorter than the window to longer, the end not on a whole pixel in one of them.
         for (const n of [2, 4, 6, 8]) {
             await page.evaluate((many) => window.realchat.load(many), n);
             await page.waitForTimeout(400);
+            // One that is not there was never opened, or was closed: the failure says which, and when.
+            const heard = await regenerate(page).evaluateHandle((button) => {
+                const said: string[] = [], from = performance.now();
+                new MutationObserver(() => said.push(`${button.getAttribute('aria-expanded')} at ${Math.round(performance.now() - from)} ms`)).observe(button, { attributeFilter: ['aria-expanded'] });
+                button.addEventListener('click', () => said.push(`clicked at ${Math.round(performance.now() - from)} ms`), true);
+                return said;
+            });
             await regenerate(page).click();
             await page.waitForTimeout(400);
-            await expect.soft(page.getByRole('menu').first(), `${n} messages: the menu is still there`).toBeVisible();
+            const said = (await heard.jsonValue()).join(', ') || 'no click heard';
+            await expect.soft(page.getByRole('menu').first(), `${n} messages: the menu is still there (${said})`).toBeVisible();
             await closeMenus(page);
         }
     },
@@ -794,6 +819,13 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     'a hint on its way when its reply leaves is never seen, and leaves nothing': async (page, kit) => {
         await open(page, kit);
         await lastReply(page).hover();
+        // The pointer goes there by itself: `hover()` looks again at what is under it, once the reply has left.
+        await expect.poll(() => regenerate(page).evaluate((button) => {
+            const { x, y, width, height } = button.getBoundingClientRect();
+            const under = (button.getRootNode() as Document | ShadowRoot).elementFromPoint(x + width / 2, y + height / 2);
+            return under !== null && button.contains(under);
+        }), 'the button is where it is drawn').toBe(true);
+        const { x, y, width, height } = (await regenerate(page).boundingBox())!;
         await page.evaluate(() => {
             // The thread is emptied in the very task that would show the hint, so a library draws both at once.
             const later = window.setTimeout.bind(window), seen = (window.hints = { met: 0, shown: [] as string[] });
@@ -807,7 +839,7 @@ const attacks: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
                 act(...rest);
             }, ms, ...rest)) as typeof window.setTimeout;
         });
-        await regenerate(page).hover();
+        await page.mouse.move(x + width / 2, y + height / 2);
         await page.waitForTimeout(1200); // longer than any hint waits
         const { met, shown } = await page.evaluate(() => window.hints!);
         test.info().annotations.push({ type: 'hint', description: `${met} timers of the pointer` });
@@ -1241,14 +1273,15 @@ const questions: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
     },
     'what takes the focus is in sight: Enter presses nothing that cannot be seen': async (page, kit) => {
         await open(page, kit);
-        const seen = async (what: Locator, why: string): Promise<void> => { await expect.soft(what, why).toBeInViewport({ ratio: 0.99 }); };
+        const seen = async (what: Locator, why: string, ratio = 0.99): Promise<void> => { await expect.soft(what, why).toBeInViewport({ ratio }); };
         // A call and what it would do, longer than the panel.
         const line = (what: string, n: number): string => Array.from({ length: n }, (_, i) => `${what} ${i + 1}`).join('\n');
         await put(page, { ...REQUESTS.approval, details: line('argument', 30), preview: `<pre>${line('+ line', 30)}</pre>` });
         await expect(panel(page)).toBeFocused();
         await seen(panel(page).getByText('Allow delete_file?'), 'its question');
         await toTheAnswers(page);
-        await seen(option(page, /^Go on$/), 'the answer Enter would give');
+        // Reached with Tab, the browser is the one that scrolls: Firefox leaves a button that shows but for three pixels.
+        await seen(option(page, /^Go on$/), 'the answer Enter would give', 0.9);
         await seen(panel(page).getByText('Allow delete_file?'), 'and its question');
         await page.keyboard.press('Escape');
         await expectAnswer(page, accepted({ option: 'no' }));
@@ -1489,17 +1522,22 @@ const places: Record<string, (page: Page, kit: Kit) => Promise<void>> = {
         await expect(transcript(page)).toBeFocused();
     },
     'a reply is written under a reader who is up: the button shows, and the thread stays still': async (page, kit) => {
-        await open(page, kit, { query: 'slow' });
+        // Long enough for the slowest machine to go up, come to rest, and still see it written.
+        await open(page, kit, { query: 'slow=6' });
         await sendMessage(page, 'Go on');
         await expect(page.locator('aparte-chat-bubble').last()).toContainText('Hello');
         await wheelUp(page);
         await expect(down(page)).toBeVisible();
-        const moved = await page.evaluate(async () => {
+        const { moved, written } = await page.evaluate(async () => {
             const thread = document.querySelector('[role="log"]') as HTMLElement;
-            const at = thread.scrollTop;
-            await new Promise((r) => { setTimeout(r, 900); });
-            return Math.abs(thread.scrollTop - at);
+            const wait = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms); });
+            // Sending glides to the end of the thread, and Firefox lets that glide finish its last pixels under the wheel.
+            for (let at = -1; at !== thread.scrollTop;) { at = thread.scrollTop; await wait(250); }
+            const at = thread.scrollTop, words = thread.textContent!.length;
+            await wait(900);
+            return { moved: Math.abs(thread.scrollTop - at), written: thread.textContent!.length - words };
         });
+        expect(written, 'the reply went on meanwhile').toBeGreaterThan(0);
         expect(moved).toBeLessThan(2);
         await down(page).click();
         await expect.poll(() => page.evaluate(() => window.realchat.bottom())).toBeLessThan(50);
