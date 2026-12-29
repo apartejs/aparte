@@ -17,7 +17,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** To throw every proof away: change it. */
@@ -46,9 +46,9 @@ const NOT_READ = {
 /** The testing guide's check is printed in the guide. */
 const READ_ALL_THE_SAME = { site: /^e2e\/tests\/testing-guide\.spec\.ts$/, 'e2e-site': /^e2e\/tests\/testing-guide\.spec\.ts$/ };
 
-/** What no browser job of the matrix reads. The performance budget is under the docs, and the checks read it. */
+/** What no browser job of the matrix reads. A file of the site counts all the same when the suite names it (its budgets, its lists). */
 const NOT_IN_A_BROWSER = [
-    /\.md$/, /^context7\.json$/, /^apps\/docs\/(?!src\/data\/performance-budget\.json$)/,
+    /\.md$/, /^context7\.json$/,
     /^packages\/.*\/__tests__\//, /^e2e\/(native|ssr|tests-site|tests-ssr)\//,
 ];
 
@@ -76,10 +76,10 @@ export function proofs(tree, read) {
         const { name, dependencies, peerDependencies, optionalDependencies } = JSON.parse(read(path));
         return [name, { dir: dirname(path), asks: Object.keys({ ...dependencies, ...peerDependencies, ...optionalDependencies }) }];
     }));
-    const seen = tree.filter(({ path }) => !NOT_IN_A_BROWSER.some((rule) => rule.test(path)))
-        .map((file) => (/(^|\/)package\.json$/.test(file.path) ? { ...file, hash: sha(inert(read(file.path))) } : file));
-    const text = (dir) => seen.filter(({ path }) => path.startsWith(dir) && /\.([cm]?[jt]sx?|json|vue|svelte|s?css|html)$/.test(path)).map(({ path }) => read(path)).join('\n');
+    const text = (dir) => tree.filter(({ path }) => path.startsWith(dir) && !NOT_IN_A_BROWSER.some((rule) => rule.test(path)) && /\.([cm]?[jt]sx?|json|vue|svelte|s?css|html)$/.test(path)).map(({ path }) => read(path)).join('\n');
     const suite = text('e2e/');
+    const seen = tree.filter(({ path }) => !NOT_IN_A_BROWSER.some((rule) => rule.test(path)) && (!SITE.test(path) || suite.includes(path.replace('apps/docs/', '')) || suite.includes(`/${basename(path)}`)))
+        .map((file) => (/(^|\/)package\.json$/.test(file.path) ? { ...file, hash: sha(inert(read(file.path))) } : file));
     const examples = [...new Set(tree.map(({ path }) => /^apps\/examples\/([^/]+)\//.exec(path)?.[1]).filter(Boolean))];
 
     for (const { name, apps, shard } of browserJobs(read('.github/workflows/ci.yml'))) {
@@ -95,8 +95,8 @@ export function proofs(tree, read) {
             const { dependencies, devDependencies } = JSON.parse(read(`apps/examples/${app}/package.json`));
             ask(Object.keys({ ...dependencies, ...devDependencies }));
         }
-        // Named by the suite, a package is read whoever asks for it. The full suite walks through all of them.
-        for (const [n, { dir }] of packages) if (apps.includes('vanilla') || suite.includes(n) || suite.includes(dir.replace('packages/', ''))) ask([n]);
+        // Named by the suite, a package is read whoever asks for it. Vanilla's checks walk through all of them, on its two apps.
+        for (const [n, { dir }] of packages) if (apps.some((app) => app.startsWith('vanilla')) || suite.includes(n) || suite.includes(dir.replace('packages/', ''))) ask([n]);
         const away = [...packages].filter(([n]) => !asked.has(n)).map(([, { dir }]) => `${dir}/`);
 
         const files = seen.filter(({ path }) => !away.some((dir) => path.startsWith(dir))

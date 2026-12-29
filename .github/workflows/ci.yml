@@ -121,7 +121,8 @@ jobs:
       # it came from, and that head has a green run of this workflow, the code is the code
       # that was judged: every job below is skipped and the release goes straight on.
       # Anything else — main moved under the pull request, no pull request, a lookup that
-      # fails — answers `skip=false` and the full run happens, as before.
+      # fails — answers `skip=false` and the full run happens, as before. So does a pull request
+      # that changed its base: green while it went into `next`, it may have run only in part.
       - id: tested
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -134,9 +135,11 @@ jobs:
             head=$(gh api "repos/$REPO/pulls/$pr" --jq '.head.sha' 2>/dev/null || true)
             if [ -n "$head" ] && git fetch --no-tags --quiet origin "pull/$pr/head" \
               && [ "$(git rev-parse "$head^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ]; then
+              moved=$(gh api --paginate "repos/$REPO/issues/$pr/timeline?per_page=100" \
+                --jq '.[] | select(.event | test("base_")) | .event' 2>/dev/null || echo unknown)
               green=$(gh api "repos/$REPO/actions/runs?head_sha=$head&event=pull_request&status=success" \
                 --jq '[.workflow_runs[] | select(.path == ".github/workflows/ci.yml")] | length' 2>/dev/null || echo 0)
-              if [ "${green:-0}" -gt 0 ]; then skip=true; fi
+              if [ "${green:-0}" -gt 0 ] && [ -z "$moved" ]; then skip=true; fi
             fi
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"

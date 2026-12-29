@@ -10,7 +10,11 @@ import { browserJobs, changed, decide, proofs, treeOf } from '../ci-proofs.mjs';
 type Keys = Record<string, { full: string; base?: string }>;
 const root = resolve(import.meta.dirname, '../..');
 const texts = new Map<string, string>();
-const read = (path: string): string => { if (!texts.has(path)) texts.set(path, readFileSync(resolve(root, path), 'utf8')); return texts.get(path)!; };
+/** What a browser check says is left out: this suite does not run again when one changes, so it may not depend on one. */
+const read = (path: string): string => {
+    if (!texts.has(path)) texts.set(path, /^e2e\/tests\/[^/]+\.spec\.ts$/.test(path) ? '' : readFileSync(resolve(root, path), 'utf8'));
+    return texts.get(path)!;
+};
 const tree = treeOf(root);
 const now = proofs(tree, read) as Keys;
 const names = Object.keys(now);
@@ -24,8 +28,8 @@ function again(path: string, which: 'full' | 'base' = 'full'): string[] {
     const keys = proofs(after, (p: string) => (p === path && !known ? '' : read(p))) as Keys;
     return names.filter((name) => (keys[name]![which] ?? keys[name]!.full) !== (now[name]![which] ?? now[name]!.full));
 }
-/** Vanilla's suite reads every package, and Firefox opens vanilla too. */
-const walks = ['e2e vanilla 1-2', 'e2e vanilla 2-2', 'e2e vanilla-webkit 1-2', 'e2e vanilla-webkit 2-2', 'e2e firefox'];
+/** Vanilla's checks read every package, on its two apps, and Firefox opens vanilla too. */
+const walks = ['e2e vanilla 1-2', 'e2e vanilla 2-2', 'e2e vanilla-webkit 1-2', 'e2e vanilla-webkit 2-2', 'e2e vanilla-dist', 'e2e firefox'];
 const shards = ['e2e vanilla 1-2', 'e2e vanilla 2-2', 'e2e vanilla-webkit 1-2', 'e2e vanilla-webkit 2-2'];
 
 describe('what a push runs again', () => {
@@ -44,10 +48,25 @@ describe('what a push runs again', () => {
         expect(again('CONTRIBUTING.md').filter((name) => name.startsWith('e2e '))).toEqual([]);
     });
 
-    it('no browser of the matrix, for a page of the site; all of them for the budget it holds', () => {
+    it('no browser of the matrix, for a page of the site; all of them for the list a tool of the suite reads there', () => {
         expect(again('apps/docs/src/pages/roadmap.astro').filter((name) => name.startsWith('e2e '))).toEqual([]);
         expect(again('apps/docs/src/pages/roadmap.astro')).toEqual(expect.arrayContaining(['site', 'e2e-site', 'unit', 'typecheck', 'lint']));
-        expect(again('apps/docs/src/data/performance-budget.json')).toEqual(expect.arrayContaining(browsers));
+        // Read by a tool of the suite: the list of frozen names, which its checks hold every setting to.
+        expect(again('apps/docs/src/data/frozen-surface.json')).toEqual(expect.arrayContaining(browsers));
+    });
+
+    it('a browser check brings what it names: a file of the site, a package no app of the job asks for', () => {
+        const after = (says: string, path: string): string[] => {
+            const saying = (p: string): string => (p === 'e2e/tests/links.spec.ts' ? says : read(p));
+            const [before, then] = [tree, tree.map((file) => (file.path === path ? { ...file, hash: 'another' } : file))].map((files) => proofs(files, saying) as Keys);
+            return browsers.filter((name) => before![name]!.full !== then![name]!.full);
+        };
+        expect(after('', 'packages/plugins/echarts/src/index.ts')).not.toContain('e2e kits');
+        expect(after("import '@aparte/plugin-echarts'", 'packages/plugins/echarts/src/index.ts')).toEqual(browsers);
+        expect(after("read('../../packages/plugins/echarts/src')", 'packages/plugins/echarts/src/index.ts')).toEqual(browsers);
+        const budget = 'apps/docs/src/data/performance-budget.json';
+        expect(after('', budget)).toEqual([]);
+        expect(after(`new URL('../../${budget}', import.meta.url)`, budget)).toEqual(browsers);
     });
 
     it('for one browser check, itself: every job but the halves of a suite plays it alone', () => {
