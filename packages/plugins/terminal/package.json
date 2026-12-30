@@ -11,7 +11,8 @@
     "sideEffects": [
         "./dist/*.js",
         "./src/index.ts",
-        "./src/aparte-terminal.ts"
+        "./src/aparte-terminal.ts",
+        "./src/aparte-shell.ts"
     ],
     "main": "./dist/index.js",
     "module": "./dist/index.js",

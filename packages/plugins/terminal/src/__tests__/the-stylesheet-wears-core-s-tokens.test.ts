@@ -36,7 +36,7 @@ describe('the stylesheet', () => {
         const classes = [...css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1]!);
         expect(classes.length).toBeGreaterThan(20);
         // The one thing of core's it places: where a detail sits in a tool's row.
-        expect(classes.filter((c) => !c.startsWith('aparte-terminal-') && c !== 'aparte-empty')).toEqual([]);
+        expect(classes.filter((c) => !/^aparte-(terminal|shell)-/.test(c) && c !== 'aparte-empty')).toEqual([]);
     });
 
     it("reads core's tokens, and its own ten only with core's behind them, as documented", () => {

@@ -5,7 +5,8 @@
 import { copyText, roleClass, showHidden, type AparteConfig, type AparteToolCallSegment } from '@aparte/core';
 import { Follow } from './follow.js';
 import type { AparteCommandRun } from './run.js';
-import { plainOutput, Screen, type Piece } from './screen.js';
+import { Output } from './output.js';
+import { plainOutput } from './screen.js';
 import { ensureStyles } from './styles.js';
 import { word } from './words.js';
 
@@ -37,19 +38,6 @@ const say = (el: HTMLElement, text: string): void => {
     el.hidden = text === '';
 };
 
-function rowOf(line: readonly Piece[]): HTMLElement {
-    const row = document.createElement('div');
-    // One at a time: a line can hold more pieces than a call takes arguments.
-    for (const { text, look } of line) {
-        if (!look) { row.append(text); continue; }
-        const span = document.createElement('span');
-        span.className = look;
-        span.textContent = text;
-        row.append(span);
-    }
-    return row;
-}
-
 export class RunDrawing {
     readonly root = part('div', 'run');
     private readonly _agent = part('span', 'agent');
@@ -60,11 +48,8 @@ export class RunDrawing {
     private readonly _above = part('p', 'above');
     private readonly _none = part('p', 'none');
     private readonly _output = part('div', 'output');
-    private readonly _screen = new Screen();
+    private readonly _lines = new Output(this._output);
     private readonly _follow: Follow | null;
-    /** The lines drawn, and how many came before the first of them. */
-    private _rows: HTMLElement[] = [];
-    private _gone = 0;
     private _written = '';
     /** The last it had written while it ran. */
     private _live = '';
@@ -107,8 +92,8 @@ export class RunDrawing {
         this._output.hidden = !ran;
         // Which command wrote it, for who lands in it from the keyboard.
         if (this._scrolls) this._output.setAttribute('aria-label', this._command.textContent!);
-        say(this._none, over && this._rows.length === 0 ? word(config, 'terminalNoOutput') : '');
-        this._copy.hidden = this._rows.length === 0;
+        say(this._none, over && this._lines.empty ? word(config, 'terminalNoOutput') : '');
+        this._copy.hidden = this._lines.empty;
         this._drawCopy();
         this._follow?.keep();
     }
@@ -133,16 +118,8 @@ export class RunDrawing {
     }
 
     private _write(over: boolean): void {
-        const from = this._screen.show(this._written, over);
-        const { above, lines } = this._screen;
-        // The rows that stay: those the screen has not let go of, and that come before what it changed.
-        const start = Math.max(0, above - this._gone), end = Math.max(start, from - this._gone);
-        this._rows.forEach((row, i) => { if (i < start || i >= end) row.remove(); });
-        const stay = this._rows.slice(start, end);
-        const fresh = lines.slice(stay.length).map(rowOf);
-        this._output.append(...fresh);
-        this._rows = stay.concat(fresh);
-        this._gone = above;
+        this._lines.show(this._written, over);
+        const { above } = this._lines;
         say(this._above, above > 0 ? word(this._config!, 'terminalLinesAbove', above) : '');
     }
 
