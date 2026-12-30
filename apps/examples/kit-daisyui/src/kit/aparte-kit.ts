@@ -74,6 +74,7 @@ export const daisyKit: AparteKit = {
             separator: 'my-1 border-t border-base-300',
             status: 'px-3 py-1 text-sm opacity-70',
             chevron: 'ms-auto',
+            keys: 'kbd kbd-sm ms-auto whitespace-nowrap opacity-70',
         },
         dialog: {
             root: (d) =>

@@ -76,6 +76,7 @@ const lines = (entries: readonly MenuEntry[]): Line[] =>
               [disabled]="i.disabled"
               [role]="i.checked === null ? 'menuitem' : 'menuitemcheckbox'"
               [attr.aria-checked]="i.checked"
+              [attr.aria-keyshortcuts]="i.keys"
               (click)="$event.stopPropagation(); act.emit(i.id)"
             >
               @if (i.icon || i.checked) {
@@ -84,6 +85,9 @@ const lines = (entries: readonly MenuEntry[]): Line[] =>
               {{ i.label }}
               @if (i.description) {
                 <small class="aparte-mat-note">{{ i.description }}</small>
+              }
+              @if (i.keys) {
+                <kbd aria-hidden="true" class="aparte-mat-keys">{{ i.keys }}</kbd>
               }
             </button>
           }

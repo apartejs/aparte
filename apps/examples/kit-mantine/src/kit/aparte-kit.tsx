@@ -144,7 +144,7 @@ const Mark = ({ children }: { children: ReactNode }): ReactNode => (
   </>
 )
 const Keys = ({ children }: { children: ReactNode }): ReactNode => (
-  <Kbd size="xs" aria-hidden>
+  <Kbd size="xs" aria-hidden style={{ whiteSpace: 'nowrap' }}>
     {children}
   </Kbd>
 )
@@ -297,6 +297,8 @@ function Entry({ entry, onAct }: { entry: MenuEntry; onAct(id: string): void }):
     closeMenuOnClick: false,
     color: entry.tone === 'neutral' ? undefined : COLOR[entry.tone],
     c: INK[entry.tone],
+    rightSection: entry.keys && <Keys>{entry.keys}</Keys>,
+    'aria-keyshortcuts': entry.keys ?? undefined,
   }
   const words = (
     <>

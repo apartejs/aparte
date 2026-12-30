@@ -77,6 +77,7 @@ export const bootstrapKit: AparteKit = {
             separator: 'dropdown-divider',
             status: 'dropdown-item-text aparte-bs-note',
             chevron: 'aparte-bs-chevron',
+            keys: 'aparte-bs-keys',
         },
         dialog: {
             root: (d) => join('modal modal-content aparte-bs-modal', d.size !== 'md' && `modal-${d.size}`),

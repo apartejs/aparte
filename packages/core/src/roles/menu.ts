@@ -8,7 +8,7 @@ import type { MadeByActionMenu, MenuBody, MenuBodyAsk, MenuEntry, OpenCause, Poi
 import { focused } from './focus.js';
 import { button } from './button.js';
 import { entryOf, keepsOpen } from './entries.js';
-import { face, make, PLAIN, put, styled, wear, type Draw, type View } from './native-dom.js';
+import { face, keysOf, make, PLAIN, put, styled, wear, type Draw, type View } from './native-dom.js';
 import { mount, type RoleHandle, type RoleKind, type RoleOptions } from './engine.js';
 import { Opening } from './opening.js';
 import { fillMenu } from './fill.js';
@@ -43,11 +43,12 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
         const el = make('button', cls('item', `${PLAIN.menu.item}${e.kind === 'item' && e.tone === 'danger' ? ' aparte-n--danger' : ''}`, e));
         const words = make('span', e.kind === 'item' && e.description ? cls('body', PLAIN.menu.body) : '', e.label);
         if (e.kind === 'item' && e.description) words.append(make('span', cls('description', PLAIN.menu.description), e.description));
-        face(el, e.icon ? draw.icon(e.icon) : '', [words]);
+        const keys = e.kind === 'item' ? e.keys : null;
+        face(el, e.icon ? draw.icon(e.icon) : '', keys ? [words, keysOf(keys, cls('keys', 'aparte-n-keys'))] : [words]);
         const checked = e.kind === 'item' ? e.checked : null;
         put(el, {
             role: checked === null ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': checked === null ? null : String(checked),
-            [PART]: e.id, 'data-menu-action': e.id, 'aria-haspopup': e.kind === 'sub' ? 'menu' : null,
+            [PART]: e.id, 'data-menu-action': e.id, 'aria-haspopup': e.kind === 'sub' ? 'menu' : null, 'aria-keyshortcuts': keys,
         });
         el.disabled = e.kind === 'item' && e.disabled;
         return [el];
@@ -76,7 +77,7 @@ export function menuPanel(draw: Draw, host: HTMLElement, trigger: HTMLElement | 
     const place = (): void => {
         const p = at();
         const rect = trigger?.getBoundingClientRect() ?? { top: p?.y ?? 0, bottom: p?.y ?? 0, left: p?.x ?? 0, right: p?.x ?? 0 };
-        placeFloating(rect, menu, { gap: trigger ? GAP : 0, margin: MARGIN, side: 'below', align: trigger && styled(draw, 'menu') ? 'end' : 'start', rtl: draw.rtl });
+        placeFloating(rect, menu, { gap: trigger ? GAP : 0, margin: MARGIN, side: 'below', align: trigger && styled(draw, 'menu') && !host.closest('aparte-views') ? 'end' : 'start', rtl: draw.rtl });
     };
     const session = menuSession(menu, {
         owns: (node) => !!trigger?.contains(node),

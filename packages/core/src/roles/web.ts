@@ -49,7 +49,7 @@ export interface RoleClasses {
     actions: { root?: RoleClass<P['actions']>; item?: RoleClass<ActionItem> };
     menu: {
         trigger?: RoleClass<P['menu']>; panel?: RoleClass<{ label: string }>; item?: RoleClass<MenuEntry>; body?: string;
-        description?: string; group?: string; separator?: string; status?: string; chevron?: string;
+        description?: string; group?: string; separator?: string; status?: string; chevron?: string; keys?: string;
         /** A short status at the far edge of an entry ("On trial"), in the list a "/" opens. No role asks for one. */
         badge?: string;
     };
