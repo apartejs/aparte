@@ -76,7 +76,7 @@
         "css": 0
     },
     "@aparte/plugin-speech": {
-        "js": 16128,
+        "js": 16896,
         "css": 0
     },
     "@aparte/plugin-storage-idb": {

@@ -15,6 +15,9 @@ export async function scriptRecogniser(page: Page): Promise<void> {
             stop(): void { setTimeout(() => this.onend?.(), 0); }
             abort(): void { /* nothing follows an abort here */ }
         }
+        // A microphone on every machine: with none, as on CI, the button says so rather than what the recogniser said.
+        const devices = [{ kind: 'audioinput', label: 'Test microphone', deviceId: 'test', groupId: 'test' }];
+        Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { enumerateDevices: async () => devices } });
         scope['SpeechRecognition'] = Recogniser;
         delete scope['webkitSpeechRecognition'];
         scope['__says'] = (...pieces: Array<[string, boolean]>) => {

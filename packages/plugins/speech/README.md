@@ -13,12 +13,22 @@ import '@aparte/plugin-speech';
 ```
 
 ```html
-<div class="aparte-composer-row">
-  <aparte-composer-input></aparte-composer-input>
-  <aparte-dictation></aparte-dictation>
-  <aparte-composer-send></aparte-composer-send>
-</div>
+<aparte-chat style="height: 600px">
+  <aparte-chat-viewport></aparte-chat-viewport>
+  <aparte-elicitation></aparte-elicitation>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-dictation></aparte-dictation>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>
 ```
+
+Write the whole chat, as here: an `<aparte-chat>` with no message list inside replaces what it holds with the default chat.
 
 With nothing else to set up it uses `browserSpeech()`, the browser's recognition, which may send the sound to a service of the browser's maker. To decide where the voice goes, record it and transcribe it yourself:
 
@@ -39,7 +49,7 @@ setupSpeech({
 - When your transcription fails, the recording is kept and the button offers to try again, three times.
 - On iPhones with iOS 27, Safari's own recognition often goes deaf after the first dictation: use `recordedSpeech()` there.
 
-Exports: `setupSpeech`, `browserSpeech`, `recordedSpeech`, `SpeechError`, the element's class `AparteDictation` and its spec `dictationElement`, which `createAparteElement()` turns into a React component. Types: `SpeechSetupOptions`, `SpeechRecording`, `DictationState`, and for an engine of your own, `SpeechEngine`, `SpeechStartOptions`, `SpeechSession` and `SpeechErrorCode`.
+Exports: `setupSpeech`, `browserSpeech`, `recordedSpeech`, `SpeechError`, the element's class `AparteDictation` (a type alone under TypeScript's `nodenext`, which reads the entry for Node) and its spec `dictationElement`, which `createAparteElement()` turns into a React component. Types: `SpeechSetupOptions`, `SpeechRecording`, `DictationState`, and for an engine of your own, `SpeechEngine`, `SpeechStartOptions`, `SpeechSession` and `SpeechErrorCode`.
 
 Full page, with a live demo: [Dictation](https://apartejs.dev/components/dictation/).
 

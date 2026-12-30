@@ -31,6 +31,15 @@ describe('setupSpeech', () => {
         expect(engineOf(aparteGlobalConfig)).toBe(page);
     });
 
+    it('taking back the last one gives the one before it: the voice does not go to the browser’s service instead', () => {
+        const home = engine();
+        undo.push(setupSpeech({ engine: home }));
+        const off = setupSpeech({ engine: engine() });
+        off();
+        off();
+        expect(engineOf(aparteGlobalConfig)).toBe(home);
+    });
+
     it('taking back an engine replaced since leaves the new one', () => {
         const first = setupSpeech({ engine: engine() });
         const second = engine();

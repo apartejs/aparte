@@ -65,6 +65,91 @@ describe('words written in the field', () => {
         expect(before.toString().trimEnd()).toBe('a x');
     });
 
+    it('set the caret once they are there: Safari takes one set after an empty run back before it', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const seen: string[] = [];
+        const collapse = vi.spyOn(Selection.prototype, 'collapse').mockImplementation(() => { seen.push(editor.textContent!); });
+        openInsertion(editor, null).write('see you', 0);
+        collapse.mockRestore();
+        expect(seen).toEqual(['see you']);
+    });
+
+    it('keep the caret at their end while they grow, wherever in them the browser put it', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const run = openInsertion(editor, null);
+        run.write('see', 0);
+        // Where Safari has it: at the end of the last word, inside the run.
+        const last = editor.querySelector('.aparte-dictation-provisional')!.firstChild!;
+        document.getSelection()!.collapse(last, 3);
+        run.write('see you soon', 4);
+        const at = document.getSelection()!, before = document.createRange();
+        before.setStart(editor, 0);
+        before.setEnd(at.focusNode!, at.focusOffset);
+        expect(before.toString()).toBe('see you soon');
+    });
+
+    it('leave a caret the person put in the middle of them where it is', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const run = openInsertion(editor, null);
+        run.write('see you', 7);
+        const said = editor.querySelector('.aparte-dictation-run')!.firstChild!;
+        document.getSelection()!.collapse(said, 3);
+        const moved = vi.spyOn(Selection.prototype, 'collapse');
+        run.write('see you soon', 7);
+        expect(moved).not.toHaveBeenCalled();
+        moved.mockRestore();
+    });
+
+    it('are plain text once closed, and what was put in the middle of them stays what it is', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const run = openInsertion(editor, null);
+        run.write('one two', 4);
+        // A line break pasted, and a pill set by a button of the app, between the two words.
+        const said = editor.querySelector('.aparte-dictation-run')!.firstChild!;
+        const pill = Object.assign(document.createElement('span'), { textContent: 'Anna' });
+        pill.setAttribute('data-aparte-token', '@Anna');
+        (said as Text).after(document.createElement('br'), pill);
+        document.getSelection()!.collapse(pill.parentNode, 3);
+        const end = run.close()!;
+        expect(editor.querySelector('.aparte-dictation-run, .aparte-dictation-provisional')).toBeNull();
+        expect(editor.querySelector('[data-aparte-token]')).toBe(pill);
+        expect(editor.querySelectorAll('br')).toHaveLength(1);
+        expect(editor.textContent).toBe('one Annatwo');
+        const before = document.createRange(), at = document.getSelection()!;
+        before.setStart(editor, 0);
+        before.setEnd(at.focusNode!, at.focusOffset);
+        expect(before.toString(), 'the caret is where it was').toBe('one Anna');
+        before.setEnd(end.startContainer, end.startOffset);
+        expect(before.toString(), 'and the next dictation goes after them').toBe('one Annatwo');
+    });
+
+    it('go beside a pill the caret is in, as Firefox has it: in it they would be shown and not sent', () => {
+        mount();
+        editor.focus();
+        input.insertToken(Infinity, Infinity, { text: '@Anna', label: 'Anna' });
+        const pill = editor.querySelector('[data-aparte-token]')!;
+        while (editor.lastChild !== pill) editor.lastChild!.remove();
+        const label = document.createTreeWalker(pill, NodeFilter.SHOW_TEXT).nextNode()!;
+        document.getSelection()!.collapse(label, 0);
+        let run = openInsertion(editor, null);
+        all(run, 'Hello');
+        run.close();
+        expect(composer.value).toBe('Hello @Anna');
+        document.getSelection()!.collapse(label, 4);
+        run = openInsertion(editor, null);
+        all(run, 'thanks');
+        run.close();
+        expect(composer.value).toBe('Hello @Anna thanks');
+    });
+
     it('mark what may still change, and only that', () => {
         mount();
         const run = openInsertion(editor, null);

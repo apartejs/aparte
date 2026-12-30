@@ -39,12 +39,23 @@ import '@aparte/plugin-speech';
 ```
 
 ```html
-<div class="aparte-composer-row">
-  <aparte-composer-input></aparte-composer-input>
-  <aparte-dictation></aparte-dictation>
-  <aparte-composer-send></aparte-composer-send>
-</div>
+<aparte-chat style="height: 600px">
+  <aparte-chat-viewport></aparte-chat-viewport>
+  <aparte-elicitation></aparte-elicitation>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-dictation></aparte-dictation>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>
 ```
+
+Write the whole chat: an `<aparte-chat>` with no message list inside replaces what it holds with the
+default chat.
 
 </TabItem>
 <TabItem label="React">
@@ -77,6 +88,18 @@ import '@aparte/plugin-speech';
     </template>
   </AparteChat>
 </template>
+```
+
+For `vue-tsc` to know the tag under `strictTemplates`, once in a `.d.ts` or a module of yours:
+
+{/* doc-check: skip augments 'vue', which the snippet compiler has no resolution for */}
+```ts
+import type { AparteVueElement } from '@aparte/vue';
+import type { dictationElement } from '@aparte/plugin-speech';
+
+declare module 'vue' {
+  interface GlobalComponents { 'aparte-dictation': AparteVueElement<typeof dictationElement> }
+}
 ```
 
 </TabItem>
@@ -164,7 +187,7 @@ speak, then that the text is on its way.
   `AbortSignal.any([signal, AbortSignal.timeout(60_000)])`.
 
 `setupSpeech()` takes a config as its second argument, like every setup function, and returns a
-function that undoes it.
+function that undoes it: the engine named before it, if there was one, is in use again.
 
 ### A service that streams its text
 

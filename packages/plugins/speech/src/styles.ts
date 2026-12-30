@@ -12,4 +12,9 @@ export function ensureStyles(node: Node): void {
     sheet.setAttribute(STYLE_ATTR, '');
     sheet.textContent = styles;
     target.appendChild(sheet);
+    // Refused by a Content-Security-Policy with no 'unsafe-inline' for styles: a sheet made by a script is not.
+    if (sheet.sheet || typeof CSSStyleSheet === 'undefined' || !('replaceSync' in CSSStyleSheet.prototype)) return;
+    const made = new CSSStyleSheet();
+    made.replaceSync(styles);
+    (root as Document | ShadowRoot).adoptedStyleSheets.push(made);
 }

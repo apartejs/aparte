@@ -456,6 +456,24 @@ describe('another conversation', () => {
         expect(composer.value).toBe('spoken');
     });
 
+    it('a composer placed outside its chat hears that chat, and no other', async () => {
+        document.body.innerHTML = `<div data-aparte-chat id="one"><aparte-chat-viewport></aparte-chat-viewport></div>
+            <div data-aparte-chat id="two"><aparte-chat-viewport></aparte-chat-viewport></div>
+            <aparte-composer target="one"><div class="aparte-composer-shell"><div class="aparte-composer-row">
+                <aparte-composer-input></aparte-composer-input><aparte-dictation></aparte-dictation></div></div></aparte-composer>`;
+        mic = document.querySelector('aparte-dictation')!;
+        const opens = (chat: string): void => {
+            const el = document.getElementById(chat)!;
+            (el.querySelector('aparte-chat-viewport') as unknown as { getMessages: () => unknown }).getMessages = () => [{ id: `${chat}-other` }];
+            el.dispatchEvent(new CustomEvent('aparte-conversation-loaded', { bubbles: true, composed: true, detail: { conversationId: `${chat}-other` } }));
+        };
+        await listening();
+        opens('two');
+        expect(state()).toBe('listening');
+        opens('one');
+        expect(state()).toBe('idle');
+    });
+
     it('one opened in another chat of the page changes nothing here', async () => {
         document.body.insertAdjacentHTML('beforeend', markup('second'));
         await listening();
@@ -501,6 +519,15 @@ describe('what goes wrong', () => {
         await engine.refuses(new SpeechError(code));
         await told(sentence);
         expect(state()).toBe('idle');
+    });
+
+    it('an engine that throws as it starts has failed like any other', async () => {
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const undo = setupSpeech({ engine: { supported: () => true, start: () => { throw new SpeechError('denied'); } } });
+        button().click();
+        await told('Dictation was refused.');
+        expect(mic.dataset['state']).toBe('idle');
+        undo();
     });
 
     it('names the microphone that heard nothing, when the engine knows it', async () => {

@@ -8,7 +8,8 @@ export interface SpeechSetupOptions {
     engine: SpeechEngine;
 }
 
-const engines = new WeakMap<AparteConfig, SpeechEngine>();
+/** By config, the engines named and not taken back, the last one in use. */
+const engines = new WeakMap<AparteConfig, ReadonlyArray<{ engine: SpeechEngine }>>();
 const heard = new Set<() => void>();
 /** Engines that turned out to have no service behind them: no button is drawn for one twice. */
 const gone = new WeakSet<SpeechEngine>();
@@ -22,22 +23,23 @@ const tell = (): void => { for (const listener of [...heard]) listener(); };
  * On `config`, the global one by default: a chat with a config of its own uses its engine, then
  * the global one's, so naming an engine for the page never leaves one chat on the browser's.
  *
- * @returns a function that takes it back.
+ * @returns a function that takes it back: the engine named before it, if any, is in use again.
  */
 export function setupSpeech(options: SpeechSetupOptions, config: AparteConfig = aparteGlobalConfig): () => void {
-    const { engine } = options;
-    engines.set(config, engine);
+    const named = { engine: options.engine };
+    engines.set(config, [...engines.get(config) ?? [], named]);
     tell();
     return () => {
-        if (engines.get(config) !== engine) return;
-        engines.delete(config);
+        engines.set(config, (engines.get(config) ?? []).filter((other) => other !== named));
         tell();
     };
 }
 
+const lastOf = (config: AparteConfig): SpeechEngine | undefined => engines.get(config)?.at(-1)?.engine;
+
 /** The engine a chat with this config dictates with. */
 export const engineOf = (config: AparteConfig): SpeechEngine =>
-    engines.get(config) ?? engines.get(aparteGlobalConfig) ?? byDefault;
+    lastOf(config) ?? lastOf(aparteGlobalConfig) ?? byDefault;
 
 /** Whether to draw a button for it: it can run here, and has not proved otherwise. */
 export function runsHere(engine: SpeechEngine): boolean {

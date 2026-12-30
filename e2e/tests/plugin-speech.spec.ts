@@ -84,6 +84,40 @@ test.describe('with the browser’s speech recognition', () => {
         expect(await value(page)).toBe('see you soon');
     });
 
+    test('in a chat that lives in a shadow root, typing goes on after the words too', async ({ page, browserName }) => {
+        test.skip(browserName === 'webkit', 'Safari says where the caret of a shadow root is by getComposedRanges alone, which nothing here reads: the words go at the end');
+        await page.evaluate(() => {
+            const host = document.createElement('div');
+            document.body.replaceChildren(host);
+            const root = host.attachShadow({ mode: 'open' });
+            root.innerHTML = `<aparte-chat><aparte-chat-viewport></aparte-chat-viewport><aparte-composer><div class="aparte-composer-shell"><div class="aparte-composer-row">
+                <aparte-composer-input placeholder="Ask ChatClone"></aparte-composer-input><aparte-dictation></aparte-dictation></div></div></aparte-composer></aparte-chat>`;
+            // Core's sheets, which the guide says to put in a shadow root of one's own.
+            for (const sheet of document.querySelectorAll('style, link[rel="stylesheet"]')) root.append(sheet.cloneNode(true));
+        });
+        const editor = page.locator('.aparte-ci-editor');
+        await editor.click();
+        await page.keyboard.type('Hello at the office');
+        for (let i = 0; i < ' at the office'.length; i++) await page.keyboard.press('ArrowLeft');
+        await page.getByRole('button', { name: 'Dictate' }).click();
+        await says(page, ['how are', false]);
+        await says(page, ['how are you', true]);
+        await page.getByRole('button', { name: 'Stop dictation' }).click();
+        await expect(mic(page)).toHaveAttribute('data-state', 'idle');
+        await page.keyboard.type('?');
+        expect(await value(page)).toBe('Hello how are you? at the office');
+    });
+
+    test('a line break in the middle of a sentence, the words still on screen, is where the person put it', async ({ page }) => {
+        await field(page).pressSequentially('see you at the office');
+        for (let i = 0; i < ' at the office'.length; i++) await page.keyboard.press('ArrowLeft');
+        await page.getByRole('button', { name: 'Dictate' }).click();
+        await says(page, ['on Thursday', true]);
+        await page.keyboard.press('Shift+Enter');
+        await page.keyboard.type('new');
+        expect(await value(page)).toBe('see you on Thursday\nnew at the office');
+    });
+
     test('Undo after a dictation does not damage what was typed', async ({ page }) => {
         await field(page).pressSequentially('typed');
         await page.getByRole('button', { name: 'Dictate' }).click();

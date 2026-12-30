@@ -12,7 +12,7 @@ import {
 } from '@aparte/core';
 import { micIcon } from '@aparte/core/icons';
 import { asSpeechError, type SpeechEngine, type SpeechErrorCode, type SpeechSession } from './engine.js';
-import { openInsertion, type Insertion } from './insertion.js';
+import { openInsertion, selectionAt, type Insertion } from './insertion.js';
 import { engineOf, onEngineChange, retire, runsHere } from './setup.js';
 import { ensureStyles } from './styles.js';
 import { word, type WordKey } from './words.js';
@@ -171,8 +171,9 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
         this._run = run;
         this._become('starting');
         const current = (): boolean => this._run === run && !run.aborter.signal.aborted;
-        // In the click itself: a browser gives the microphone to a gesture.
-        engine.start({
+        // In the click itself: a browser gives the microphone to a gesture. Inside a promise, for an engine
+        // that throws where it should have rejected.
+        new Promise<SpeechSession>((begun) => begun(engine.start({
             lang: this._language(),
             signal: run.aborter.signal,
             onText: (text, settled) => {
@@ -181,7 +182,7 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
             },
             onLevel: (level) => { if (current()) this._loud(level); },
             onClosed: () => { if (current() && this._state === 'listening') this._become('transcribing'); },
-        }).then((session) => {
+        }))).then((session) => {
             if (!current()) return;
             run.session = session;
             this._become('listening');
@@ -193,7 +194,7 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
     private _settle(editor: HTMLElement): Range | null {
         if (this._composing) {
             // An Android keyboard composes every word until a space, and the field would stay its own.
-            const selection = editor.ownerDocument.getSelection();
+            const selection = selectionAt(editor);
             const caret = selection?.rangeCount && editor.contains(selection.focusNode) ? selection.getRangeAt(0).cloneRange() : null;
             caret?.collapse(false);
             editor.blur();
@@ -344,8 +345,11 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
         });
     };
 
+    /** The chat around the composer, or the one a composer placed elsewhere in the page names. */
     private _chat(): HTMLElement | null {
-        return this._composer?.closest<HTMLElement>('aparte-chat, [data-aparte-chat]') ?? null;
+        const around = this._composer?.closest<HTMLElement>('aparte-chat, [data-aparte-chat]');
+        const named = this._composer?.getAttribute('target');
+        return around ?? (named ? (this.getRootNode() as Document | ShadowRoot).getElementById(named) : null);
     }
 
     /** What another chat of the page does is not this one's business. */
