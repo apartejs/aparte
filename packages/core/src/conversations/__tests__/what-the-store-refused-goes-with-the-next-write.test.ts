@@ -16,15 +16,15 @@ afterEach(async () => { await settle(5); process.off('unhandledRejection', refus
 
 /** A store that refuses the conversations named, and says what it was asked to keep. */
 async function managed(update: boolean) {
-    const disk = new Disk(), refused = new Set<string>(), tried: string[] = [];
+    const disk = new Disk(), refused = new Set<string>(), answerLost = new Set<string>(), tried: string[] = [];
     const adapter = disk.adapter({ update });
     const gate = (c: AparteConversation): void => { tried.push(c.title); if (refused.has(c.title)) throw new Error('out of reach'); };
     const { save, update: change } = adapter;
-    adapter.save = async (c) => { gate(c); await save.call(adapter, c); };
+    adapter.save = async (c) => { gate(c); await save.call(adapter, c); if (answerLost.has(c.title)) throw new Error('no answer'); };
     if (change) adapter.update = (id, fn) => change.call(adapter, id, (stored) => { const next = fn(stored); if (next) gate(next); return next; });
     const manager = new AparteConversationManager(adapter);
     await manager.init();
-    return { disk, manager, refused, tried };
+    return { disk, manager, refused, answerLost, tried };
 }
 
 describe.each([['a store with update', true], ['a store without', false]])('%s', (_label, update) => {
@@ -61,6 +61,85 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         await manager.updateMessages(b.id, [asked('b1')]);
         await settle(5);
         expect([...disk.rows.keys()]).toEqual([b.id]);
+    });
+
+    /** Another device writes in `id`, or renames it, straight in the store. */
+    const elsewhere = (disk: Disk, id: string, change: (c: AparteConversation) => void): void => {
+        const row = disk.read(id);
+        change(row);
+        disk.rows.set(id, JSON.stringify(row));
+    };
+
+    it('what another device wrote meanwhile stays, beside what was refused here', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const [a, b] = [await manager.createNew('a'), await manager.createNew('b')];
+        await manager.updateMessages(a.id, [asked('q0')]);
+        refused.add('a');
+        await expect(manager.updateMessages(a.id, [asked('q0'), asked('mine')])).rejects.toThrow('out of reach');
+        refused.clear();
+        elsewhere(disk, a.id, (c) => { c.title = 'Named there'; c.autoTitle = false; c.messages.push(asked('theirs1'), asked('theirs2')); });
+        await manager.updateMessages(b.id, [asked('b1')]);
+        await settle(5);
+        expect(disk.kept(a.id)).toEqual(expect.arrayContaining(['q0', 'theirs1', 'theirs2', 'mine']));
+        expect(disk.read(a.id).title).toBe('Named there');
+        // And the page has what is in the store.
+        expect(manager.conversations.find((c) => c.id === a.id)!.messages.map((m) => m.content)).toEqual(expect.arrayContaining(['theirs1', 'mine']));
+    });
+
+    it('one deleted on another device does not come back', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const [a, b] = [await manager.createNew('a'), await manager.createNew('b')];
+        refused.add('a');
+        await expect(manager.updateMessages(a.id, [asked('a1')])).rejects.toThrow('out of reach');
+        refused.clear();
+        disk.rows.delete(a.id);
+        await manager.updateMessages(b.id, [asked('b1')]);
+        await settle(5);
+        expect([...disk.rows.keys()]).toEqual([b.id]);
+        expect(manager.conversations.map((c) => c.id)).toEqual([b.id]);
+    });
+
+    it('one the store took without being able to say so is not written over', async () => {
+        const { disk, manager, answerLost } = await managed(update);
+        const b = await manager.createNew('b');
+        answerLost.add('a');
+        const a = await manager.createNew('a');
+        answerLost.clear();
+        elsewhere(disk, a.id, (c) => { c.messages.push(asked('theirs')); });
+        await manager.updateMessages(b.id, [asked('b1')]);
+        await settle(5);
+        expect(disk.kept(a.id)).toEqual(['theirs']);
+    });
+
+    it('each is tried once for a write that lands, however many are owed', async () => {
+        const { manager, refused, tried } = await managed(update);
+        const rows = [];
+        for (const title of ['a', 'b', 'c', 'd', 'e', 'z']) rows.push(await manager.createNew(title));
+        for (const c of rows.slice(0, 5)) { refused.add(c.title); await expect(manager.updateMessages(c.id, [asked(`${c.title}1`)])).rejects.toThrow(); }
+        refused.delete('a'); refused.delete('b');
+        tried.length = 0;
+        await manager.updateMessages(rows[5]!.id, [asked('z1')]);
+        await settle(20);
+        expect([...tried].sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'z']);
+    });
+
+    it('the list read again while it lands does not go back to what the store had', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const [a, b] = [await manager.createNew('a'), await manager.createNew('b')];
+        await manager.updateMessages(a.id, [asked('q0')]);
+        refused.add('a');
+        await expect(manager.updateMessages(a.id, [asked('q0'), asked('the reply')])).rejects.toThrow('out of reach');
+        refused.clear();
+        // The store answers the list with what it held then, after the owed write has landed.
+        const { adapter } = manager, { loadAll } = adapter;
+        delete adapter.loadMeta;
+        adapter.loadAll = async () => { const rows = await loadAll.call(adapter); await settle(20); return rows; };
+        const listed = manager.init();
+        await manager.updateMessages(b.id, [asked('b1')]);
+        await listed;
+        expect(manager.conversations.find((c) => c.id === a.id)!.messages.map((m) => m.content)).toEqual(['q0', 'the reply']);
+        await manager.updateMessages(a.id, [asked('q0'), asked('the reply'), asked('next')]);
+        expect(disk.kept(a.id)).toEqual(['q0', 'the reply', 'next']);
     });
 
     it('a reply that ended while the store refused is kept once the person writes elsewhere', async () => {

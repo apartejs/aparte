@@ -168,6 +168,9 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
  * stop();
  * ```
  */
+/** What there is of them, a blank line between. */
+const paragraphs = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join('\n\n');
+
 export class AparteConversationController {
     private _binding: AparteChatBinding;
     private _options: AparteConversationControllerOptions;
@@ -755,25 +758,29 @@ export class AparteConversationController {
      */
     async setConversationId(id: string | null): Promise<void> {
         this._unread = null;
-        if (!this._options.keepDrafts || id === this._openId()) {
+        if (!this._options.keepDrafts || (id === this._openId() && this._draftDue === null)) {
             await this._openConversation(id);
             this._giveQueueBack(id);
             return;
         }
         const call = ++this._draftCalls;
-        // Until the next draft is back, the field still shows the one put away: a switch
-        // during that load must not file it under the conversation being opened.
-        if (!this._draftAway) this._stashDraft();
-        this._leaveFiles();
-        this._draftAway = true;
+        // Asked for again once the list is read: what is in the field was written for this one already.
+        if (this._draftDue !== (id ?? '')) {
+            this._stashDraft();
+            this._leaveFiles();
+            // Empty from now, not once the next draft is back: until then an Enter would send this one there.
+            this._composer?.setValue('');
+            this._draftDue = id ?? '';
+        }
         try {
             await this._openConversation(id);
-            if (call === this._draftCalls) {
-                this._giveFilesBack();
-                await this._restoreDraft(call);
-            }
+            // The list is on its way: this comes again with it.
+            if (call !== this._draftCalls || this._stopHydrationRetry) return;
+            this._draftDue = this._openId() ?? '';
+            this._giveFilesBack();
+            await this._restoreDraft(call);
         } finally {
-            if (call === this._draftCalls) this._draftAway = false;
+            if (call === this._draftCalls && !this._stopHydrationRetry) this._draftDue = null;
         }
         if (call === this._draftCalls) this._giveQueueBack(id);
     }
@@ -795,6 +802,12 @@ export class AparteConversationController {
         this._composer?._backToField(waiting);
     }
 
+    /** The conversation whose draft is on its way, when one is; what is in the field meanwhile was written for it. */
+    private _draftDue: string | null = null;
+    private _draftKey(): string { return this._draftDue ?? this._openId() ?? ''; }
+    /** What was typed in one that was left before its draft had come: that one is read first, and this goes after. */
+    private readonly _typedBefore = new Map<string, string>();
+
     /** By conversation, the files attached and not sent; the empty key as for {@link _drafts}. In memory, as the page holds them. */
     private readonly _files = new Map<string, File[]>();
 
@@ -802,12 +815,13 @@ export class AparteConversationController {
     private _leaveFiles(): void {
         const composer = this._composer, files = [...composer?.attachments ?? []];
         if (files.length === 0) return;
-        this._files.set(this._openId() ?? '', files);
+        const key = this._draftKey();
+        this._files.set(key, [...this._files.get(key) ?? [], ...files]);
         composer!.clearAttachments();
     }
 
     private _giveFilesBack(): void {
-        const key = this._openId() ?? '', files = this._files.get(key), composer = this._composer;
+        const key = this._draftKey(), files = this._files.get(key), composer = this._composer;
         if (!files || !composer) return;
         this._files.delete(key);
         composer.addAttachments(files);
@@ -816,7 +830,6 @@ export class AparteConversationController {
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
     private readonly _drafts = new Map<string, string>();
     private _draftCalls = 0;
-    private _draftAway = false;
 
     private get _composer(): AparteComposer | null {
         const { host, hostId } = this._binding;
@@ -828,8 +841,12 @@ export class AparteConversationController {
         if (!this._options.keepDrafts) return;
         const composer = this._composer;
         if (!composer) return;
-        const key = this._activeId ?? '';
+        const key = this._draftKey();
         const text = composer.value;
+        if (this._draftDue !== null) {
+            if (text.trim()) this._typedBefore.set(key, paragraphs(this._typedBefore.get(key), text.trim()));
+            return;
+        }
         if (text) this._drafts.set(key, text);
         else this._drafts.delete(key);
         this._saveDraft(key, text);
@@ -837,7 +854,8 @@ export class AparteConversationController {
 
     /** A message was sent: what it was drafted from must not come back, in this tab or the next. */
     private _forgetDraft(): void {
-        if (!this._options.keepDrafts) return;
+        // Sent before the draft of its conversation came: that one is still to come back.
+        if (!this._options.keepDrafts || this._draftDue !== null) return;
         const key = this._activeId ?? '';
         this._drafts.delete(key);
         this._saveDraft(key, '');
@@ -853,7 +871,7 @@ export class AparteConversationController {
     }
 
     private async _restoreDraft(call: number): Promise<void> {
-        const key = this._activeId ?? '';
+        const key = this._draftKey();
         const adapter = this._draftAdapter();
         let text = this._drafts.get(key);
         if (text === undefined && key && adapter) {
@@ -863,7 +881,14 @@ export class AparteConversationController {
                 console.warn('[ConversationController] the draft could not be read:', key, error);
             }
         }
-        if (call === this._draftCalls) this._composer?.setValue(text ?? '');
+        const composer = this._composer;
+        if (call !== this._draftCalls || !composer) return;
+        const before = paragraphs(text, this._typedBefore.get(key));
+        this._typedBefore.delete(key);
+        // It is here: left from now on, the field holds the draft whole.
+        this._draftDue = null;
+        // Before what was typed while it was on its way.
+        if (before) composer.setValue(composer.value.trim() ? paragraphs(before, composer.value.trim()) : before);
     }
 
     private _draftAdapter(): AparteStorageAdapter | null {
@@ -980,7 +1005,7 @@ export class AparteConversationController {
                     stop();
                     this._stopHydrationRetry = null;
                     // A message was sent meanwhile, and its conversation is on screen: it stays.
-                    if (this._openId() !== asked) return;
+                    if (this._openId() !== asked) { this._draftDue = null; return; }
                     // Only retry if the id has become known. Otherwise let the
                     // next emit (or a later setConversationId call) handle it.
                     if (known) {
@@ -989,6 +1014,7 @@ export class AparteConversationController {
                         // Hydration finished without the id — that id is truly
                         // unknown (deleted conv, stale URL). Clear now.
                         console.warn('[ConversationController] id still unknown after hydration — clearing. id:', id);
+                        this._draftDue = null;
                         manager.clearActive();
                         this._binding.clearMessages();
                         this._showWait(false);

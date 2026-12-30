@@ -1,0 +1,128 @@
+// @vitest-environment jsdom
+/**
+ * `keepDrafts` with drafts on a server: a conversation opens before its draft has come. The field showed the
+ * draft of the one that was left until then, one Enter away from being sent there, and what was typed meanwhile
+ * was written over. So for a conversation asked for before the list was read (a deep link).
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { AparteConversationManager } from '../conversation-manager.js';
+import { Disk, asked, conversation, openPage, settle } from './pages-on-one-disk.js';
+
+beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    Object.assign(URL, { createObjectURL: () => 'blob:here', revokeObjectURL: () => undefined });
+});
+afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); });
+
+const file = (name: string): File => new File([name], name, { type: 'text/plain' });
+/** Two conversations, whose drafts take `slow` ms to come from the server. */
+async function slowDrafts(drafts: Record<string, string>, slow = 20) {
+    const disk = new Disk(conversation('a', asked('a0')), conversation('b', asked('b0')));
+    const adapter = disk.adapter(), kept = new Map(Object.entries(drafts));
+    adapter.loadDraft = async (id) => { await settle(slow); return kept.get(id) ?? null; };
+    adapter.saveDraft = async (id, text) => { kept.set(id, text); };
+    const page = await openPage(disk, { adapter, keepDrafts: true });
+    return { page, kept, chat: page.chat, field: () => [page.chat.composer.value, page.chat.composer.attachments.map((f) => f.name)] };
+}
+
+it('what was drafted in one is not sent in the other by an Enter pressed before the draft comes', async () => {
+    const { chat, kept, field } = await slowDrafts({});
+    await chat.open('a');
+    chat.composer.setValue('secret for a');
+    void chat.open('b');
+    await settle(5);
+    expect(field()).toEqual(['', []]);
+    chat.composer.submit();
+    await settle(30);
+    expect(chat.requests).toHaveLength(0);
+    expect(kept.get('a')).toBe('secret for a');
+    await chat.open('a');
+    expect(field()).toEqual(['secret for a', []]);
+});
+
+it('what is typed before the draft comes stays, after it', async () => {
+    const { chat, field } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    const opening = chat.open('b');
+    await settle(5);
+    chat.composer.setValue('typed since');
+    await opening;
+    expect(field()).toEqual(['draft of b\n\ntyped since', []]);
+});
+
+it('left before its draft came, a conversation keeps both, and the files attached meanwhile', async () => {
+    const { chat, kept, field } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    void chat.open('b');
+    await settle(5);
+    chat.composer.setValue('typed since');
+    chat.composer.addAttachments([file('one.txt')]);
+    await chat.open('a');
+    expect(field()).toEqual(['', []]);
+    expect(kept.get('b')).toBe('draft of b');
+    await chat.open('b');
+    expect(field()).toEqual(['draft of b\n\ntyped since', ['one.txt']]);
+});
+
+it('left the moment its draft is back, a conversation keeps it once', async () => {
+    const { chat, field } = await slowDrafts({});
+    await chat.open('a');
+    chat.composer.setValue('for a');
+    await chat.open('b');
+    // Each in its turn, a microtask apart: one of them falls just after the draft is put back.
+    for (let turns = 0; turns < 12; turns++) {
+        void chat.open('a');
+        for (let i = 0; i < turns; i++) await Promise.resolve();
+        void chat.open('b');
+        await settle(25);
+    }
+    await chat.open('a');
+    expect(field()).toEqual(['for a', []]);
+});
+
+it('a message sent before the draft came leaves the draft', async () => {
+    const { chat, kept, field } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    const opening = chat.open('b');
+    await settle(5);
+    chat.type('a question');
+    await vi.waitFor(() => expect(chat.replies).toHaveLength(1));
+    chat.replies[0]!.end();
+    await opening;
+    expect(field()).toEqual(['draft of b', []]);
+    expect(kept.get('b')).toBe('draft of b');
+});
+
+it('typed for a conversation asked for before the list was read: it is there once that one opens', async () => {
+    const disk = new Disk(conversation('a', asked('a0')), conversation('b', asked('b0')));
+    const manager = new AparteConversationManager(disk.adapter(), { saveWhileStreaming: false });
+    const { chat } = await openPage(disk, { using: manager, keepDrafts: true });
+    await chat.open('a');
+    chat.composer.setValue('for a');
+    chat.composer.addAttachments([file('a.txt')]);
+    await manager.init();
+    await settle(10);
+    expect(chat.shown()).toEqual(['a0']);
+    expect([chat.composer.value, chat.composer.attachments.map((f) => f.name)]).toEqual(['for a', ['a.txt']]);
+    await chat.open(null);
+    expect([chat.composer.value, chat.composer.attachments]).toEqual(['', []]);
+    await chat.open('a');
+    expect([chat.composer.value, chat.composer.attachments.map((f) => f.name)]).toEqual(['for a', ['a.txt']]);
+});
+
+it('written while the first message is still creating its conversation, it is a draft of that one', async () => {
+    const disk = new Disk(conversation('b', asked('b0')));
+    disk.slow = 15;
+    const { chat, manager } = await openPage(disk, { keepDrafts: true });
+    await chat.open(null);
+    chat.type('first question');
+    await settle(2);
+    chat.composer.setValue('and then');
+    await chat.open('b');
+    await settle(40);
+    await chat.open(null);
+    expect(chat.composer.value).toBe('');
+    const born = manager.conversations.find((c) => c.id !== 'b')!;
+    await chat.open(born.id);
+    expect(chat.composer.value).toBe('and then');
+});
