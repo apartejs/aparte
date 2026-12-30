@@ -8,6 +8,7 @@
  * requires. Nothing here runs the model's markup before a person presses Preview.
  */
 
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { installLlmMock, MOCK_ARTIFACT_MARK, MOCK_ARTIFACT_TITLE } from '../helpers/mock-llm.js';
 import { collectPageErrors } from '../helpers/actions.js';
@@ -180,3 +181,16 @@ for (const [how, markup] of [
         for (const frame of page.frames()) expect(await frame.content().catch(() => ''), 'nor is it replaced').not.toContain('gone');
     });
 }
+
+/** A Markdown document may carry the classes of the app's own library, `position-fixed` among them: in the panel as in a message, nothing in it lies over the page. */
+test('a document opened in the panel covers nothing of the page, whatever its classes', async ({ page }) => {
+    const css = readFileSync(new URL('../../packages/plugins/artifacts/src/panel/panel.css', import.meta.url), 'utf8');
+    await page.setContent(`<style>${css}
+        body { margin: 0 } main { height: 100px } .panel { height: 300px; margin-left: 400px }
+        .position-fixed { position: fixed; inset: 0; background: white }</style>
+        <main id="page">The app</main>
+        <div class="panel"><div class="aparte-art-card__prose"><div class="aparte-segment-content"><p>A document</p><div class="position-fixed" id="cover">Sign in again</div></div></div></div>`);
+    const on = (x: number, y: number) => page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.id, [x, y]);
+    expect(await on(20, 20), 'the app is still under the pointer').toBe('page');
+    expect(await on(500, 200), 'and the document stays in its panel').toBe('cover');
+});

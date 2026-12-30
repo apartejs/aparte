@@ -531,6 +531,7 @@
       "segmentTiming",
       "setupQuoteSelection",
       "setupSuggestionBlocks",
+      "showHidden",
       "showToast",
       "startSubAgent",
       "subscribeConfigChange",
