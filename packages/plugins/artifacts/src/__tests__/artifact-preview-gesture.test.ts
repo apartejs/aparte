@@ -129,7 +129,9 @@ describe('artifact preview — the document is held in place', () => {
             card.querySelector<HTMLButtonElement>('[data-tab-target="preview"]')!.click();
             const outer = new DOMParser().parseFromString(card.querySelector('iframe')!.getAttribute('srcdoc')!, 'text/html');
             expect(outer.querySelector('meta[http-equiv="Content-Security-Policy"]')!.getAttribute('content')).toBe("frame-src 'none'");
-            expect(outer.querySelectorAll('iframe, script')).toHaveLength(1);
+            expect(outer.querySelectorAll('iframe')).toHaveLength(1);
+            // The one script around it passes messages on; it is the same whatever the document says.
+            expect([...outer.querySelectorAll('script')].map((s) => s.textContent)).toEqual([expect.stringMatching(/^const doc=.*postMessage\(e\.data,'\*',\[\.\.\.e\.ports\]\)\}\)$/)]);
             expect(frameIn(card).getAttribute('sandbox')).toBe('allow-scripts');
             expect(frameIn(card).getAttribute('title')).toBe(card.querySelector('iframe')!.getAttribute('title'));
             document.body.innerHTML = '';

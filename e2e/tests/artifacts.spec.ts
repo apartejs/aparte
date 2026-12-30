@@ -9,7 +9,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { installLlmMock, MOCK_ARTIFACT_MARK, MOCK_ARTIFACT_TITLE } from '../helpers/mock-llm.js';
 import { collectPageErrors } from '../helpers/actions.js';
 import { ChatPage } from '../helpers/chat.js';
@@ -181,6 +181,27 @@ for (const [how, markup] of [
         for (const frame of page.frames()) expect(await frame.content().catch(() => ''), 'nor is it replaced').not.toContain('gone');
     });
 }
+
+/** `srcdoc` as the card mounts it, in a page of an app; what the page hears from the card's own frame is in `heard`. */
+async function previewIn(page: Page, srcdoc: string): Promise<void> {
+    await page.route('https://app.example/', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>App</title><script>
+        heard = []; addEventListener('message', (e) => { heard.push([e.source === card.contentWindow, e.data]); e.source.postMessage('noted', '*'); });
+        </script><iframe id="card" sandbox="allow-scripts" height="200" srcdoc="${srcdoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>` }));
+    await page.goto('https://app.example/');
+}
+
+test('a document an app built still talks with its page, one frame further', async ({ page }) => {
+    await previewIn(page, heldInPlace("<p id=p>x</p><script>addEventListener('message', (e) => { p.textContent = e.data; }); parent.postMessage({ height: 123 }, '*')</script>", 'Page'));
+    await expect(page.frameLocator('#card').frameLocator('iframe').locator('p')).toHaveText('noted');
+    expect(await page.evaluate('heard')).toEqual([[true, { height: 123 }]]);
+});
+
+test('a link to a heading of the document goes to it', async ({ page }) => {
+    await previewIn(page, heldInPlace(buildSafePreviewDocument('html', '<a href="#end">To the end</a><div style="height:2000px"></div><h2 id="end">The end</h2>', 'Page'), 'Page'));
+    const doc = page.frameLocator('#card').frameLocator('iframe');
+    await doc.getByRole('link').click();
+    await expect(doc.getByRole('heading', { name: 'The end' })).toBeInViewport();
+});
 
 /** A Markdown document may carry the classes of the app's own library, `position-fixed` among them: in the panel as in a message, nothing in it lies over the page. */
 test('a document opened in the panel covers nothing of the page, whatever its classes', async ({ page }) => {
