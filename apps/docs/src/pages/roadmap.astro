@@ -207,13 +207,24 @@ const ROADMAP_IMAGE_ALT =
                 <a href="/other-plugins/n8n-chat/">n8n widget</a> replaces n8n&#8217;s own chat widget on your page, with the same <code>createChat()</code> call.
                 The chat speaks {LOCALES} languages, English in core and the rest in <code>@aparte/locales</code>, and
                 <a href="/guides/conversation-persistence/#keep-them-in-the-browser">conversations
-                can be kept in the browser&#8217;s IndexedDB</a>. Right-to-left was checked in a real
+                can be kept in the browser&#8217;s IndexedDB</a>, and
+                <a href="/guides/conversation-persistence/#export-a-conversation-as-markdown">taken out as Markdown</a>. Right-to-left was checked in a real
                 browser, Chromium and WebKit, in two rounds of fixes.
               </p>
               <p class="st-lede">
                 The composer now takes <a href="/guides/commands-and-mentions/">slash commands, mentions and any other trigger</a>,
-                with submenus and pills, and the other plugins add their own commands to the list. A
-                <a href="/guides/tool-display/#fold-a-turn-behind-one-line">turn&#8217;s steps can fold behind one line</a>.
+                with submenus and pills, and the other plugins add their own commands to the list. It
+                listens, too: a <a href="/components/dictation/">microphone button</a> writes what you say
+                in the field, by the browser&#8217;s speech recognition or by a transcription of yours, and
+                never sends it for you.
+              </p>
+              <p class="st-lede">
+                An agent&#8217;s work shows as it goes: the step it is on, its
+                <a href="/components/plan-card/">plan</a>, its tools, and a
+                <a href="/guides/tool-display/#fold-a-turn-behind-one-line">turn that folds behind one line</a>.
+                A document the model writes opens <a href="/components/artifact-panel/">in a pane beside the chat</a>,
+                with its versions. Two <a href="/templates/">templates</a>, an assistant and an agent&#8217;s
+                workshop, put these parts together.
               </p>
               <p class="st-lede">
                 An agent&#8217;s <a href="/guides/sub-agents/">sub-agents</a> are drawn as what they are:
@@ -383,16 +394,12 @@ const ROADMAP_IMAGE_ALT =
             <div class="cluster">
               <h3>A full assistant</h3>
               <ul>
-                <li><b>Workflows</b>: an agent&#8217;s steps and what it is busy with, drawn as such in the conversation, as its sub-agents already are.</li>
-                <li>A <b>canvas</b>: a document open beside the conversation, that the model writes and the reader keeps working on.</li>
-                <li><b>Artifacts</b>, reworked: today they stay in a card inside the reply.</li>
-                <li>An <b>example app</b> that puts it all together, as the proof that a ChatGPT- or Claude-style assistant can be built from these parts.</li>
+                <li>A <b>canvas</b>: a document open beside the conversation, that the model writes and the reader keeps working on. Today it opens in a pane with its versions, and only the model writes in it.</li>
               </ul>
             </div>
             <div class="cluster">
-              <h3>Plugins</h3>
+              <h3>Languages</h3>
               <ul>
-                <li><code>@aparte/plugin-speech</code> &#8212; microphone input, over the Web Speech API.</li>
                 <li>More locales, beyond the {LOCALES} that ship: each is one file in <code>@aparte/locales</code>. The ideal first contribution.</li>
               </ul>
             </div>
@@ -414,7 +421,6 @@ const ROADMAP_IMAGE_ALT =
               <h3>Also on the list</h3>
               <ul>
                 <li>A raw-completion provider for llama.cpp, when a consumer needs one.</li>
-                <li>Conversation export &#8212; a recipe first.</li>
               </ul>
             </div>
           </li>
@@ -427,7 +433,7 @@ const ROADMAP_IMAGE_ALT =
             <p class="st-lede">With the reason, so that nobody re-derives the answer from scratch.</p>
             <dl class="nope">
               <dt>Real-time voice sessions</dt>
-              <dd>Large, and vendor-specific. Microphone input yes; sessions no.</dd>
+              <dd>Large, and vendor-specific. <a href="/components/dictation/">Dictation</a>, yes; a spoken conversation, no.</dd>
               <dt>A visual workflow editor</dt>
               <dd>Dragging nodes to build an agent is another product. Showing what an agent does, and a document beside the chat, are on the list above.</dd>
               <dt>Arbitrary generative UI</dt>

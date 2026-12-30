@@ -325,6 +325,11 @@ export default defineConfig({
             + 'range (`aparte-diff-comment`) and the app hands the comments back through `comments`. '
             + '`setupDiff({ tool, map })` shows an edit tool\'s result as a diff under its line; `diffTexts`, '
             + '`parseUnifiedDiff` and `formatUnifiedDiff` compute and read diffs with no DOM.',
+            'Dictation is `@aparte/plugin-speech` (/components/dictation/): importing it defines '
+            + '`<aparte-dictation>`, a microphone button that writes what the person says in the composer\'s '
+            + 'field and never sends it. It uses the browser\'s speech recognition; '
+            + '`setupSpeech({ engine: recordedSpeech(async ({ audio, lang, signal }) => text) })` records the '
+            + 'voice and hands it to your own transcription instead.',
             'An interface the model composes is A2UI, read by `@aparte/plugin-a2ui` (/guides/a2ui/): '
             + '`setupA2ui({ render, onAction })` draws each A2UI v1.0 ```a2ui block of a reply with the '
             + 'app\'s own components (no catalog\'s look ships), `ctx.write` binds a field to the data '
