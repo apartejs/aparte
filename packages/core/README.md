@@ -36,8 +36,8 @@ import { aparteGlobalConfig, AparteClient } from '@aparte/core';
 
 // Drop the shell in your HTML:  <aparte-chat placeholder="Ask anything…"></aparte-chat>
 
-// Give it a provider + transport (see the docs), then construct the client and call
-// .start() — it echoes your user message, streams the reply into the conversation,
+// Give it a provider, a model (`setModelConfig`: with none selected, nothing is sent) and a
+// transport (see the docs), then construct the client and call .start() — it echoes your user message, streams the reply into the conversation,
 // and listens for retry/edit. (Without .start(), nothing listens and nothing streams;
 // a host that appends its own user bubble passes `echoUserMessage: false`.)
 new AparteClient().start();
