@@ -4,7 +4,7 @@
  *
  * Core wires a few controls by attribute, with one delegated listener each: a click on
  * `[data-aparte-dialog-open]`, `[data-aparte-sidebar-toggle]`, `[data-aparte-split-pane]`,
- * `[data-aparte-launcher-close]`, a checkpoint's `[data-checkpoint-action]`. The sanitizer
+ * `[data-aparte-views-toggle]`, `[data-aparte-launcher-close]`, a checkpoint's `[data-checkpoint-action]`. The sanitizer
  * no longer lets a model write those attributes. These tests give the model markup a
  * PERMISSIVE sanitizer would have kept — the attributes put straight into the rendered
  * content — and check the listeners still do nothing for it, which is the second wall.
@@ -13,6 +13,7 @@ import { describe, it, expect, afterEach, beforeAll, beforeEach, vi } from 'vite
 import '../components/launcher/aparte-launcher.js';
 import '../components/sidebar/aparte-sidebar.js';
 import '../components/split/aparte-split.js';
+import { defineViews, type AparteViews } from '../components/views/aparte-views.js';
 import '../components/bubble/aparte-chat-bubble.js';
 import type { AparteLauncher } from './launcher/aparte-launcher.js';
 import type { AparteSidebar } from './sidebar/aparte-sidebar.js';
@@ -155,6 +156,21 @@ describe('<aparte-split>', () => {
 
         document.getElementById('real')!.click();
         expect(split.pane, 'the app button switches').toBe('end');
+    });
+});
+
+describe('<aparte-views>', () => {
+    it('does not show the pane for a marker in a reply, nor say anything on it', () => {
+        defineViews();
+        document.body.innerHTML = `<button id="real" type="button" data-aparte-views-toggle="views">Views</button>${reply('<button id="forged" type="button" data-aparte-views-toggle="views">the details</button>')}<aparte-views id="views"></aparte-views>`;
+        const views = document.querySelector('aparte-views') as AparteViews;
+
+        document.getElementById('forged')!.click();
+        expect(views.visible).toBe(false);
+        expect(document.getElementById('forged')!.hasAttribute('aria-expanded')).toBe(false);
+
+        document.getElementById('real')!.click();
+        expect(views.visible, 'the app button shows it').toBe(true);
     });
 });
 

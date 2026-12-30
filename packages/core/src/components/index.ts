@@ -33,6 +33,13 @@ export type { AparteSidebarToggleDetail } from './sidebar/index.js';
 export { AparteSplit } from './split/index.js';
 export type { AparteSplitResizeDetail } from './split/index.js';
 
+// A page beside the chat
+export { AparteBrowser } from './browser/index.js';
+export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserStart } from './browser/index.js';
+// What goes beside the chat, a tab each
+export { AparteViews, registerView } from './views/index.js';
+export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './views/index.js';
+
 // The chat that floats in a corner
 export { AparteLauncher } from './launcher/index.js';
 export type { AparteLauncherToggleDetail } from './launcher/index.js';

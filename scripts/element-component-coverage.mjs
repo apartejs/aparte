@@ -71,6 +71,8 @@ export function sampleFor(text, name = '') {
 export function sampleProperty(text) {
     if (/\[\]$/.test(text.trim())) return [];
     if (/Renderer\b/.test(text)) return () => null;
+    if (/^\(?\(.*=>/.test(text.trim())) return () => ({ refused: '' });
+    if (/^string \| null$/.test(text.trim())) return 'some text';
     throw new Error(`no sample value for a property typed \`${text}\`: teach sampleProperty() about it.`);
 }
 

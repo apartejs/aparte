@@ -16,7 +16,7 @@ const THE_ROOT = [
     'composer-attachments', 'composer-add-attachment', 'composer-action', 'composer-toolbar',
 ].map((name) => `aparte-${name}`);
 /** Around the chat: `/all`, or the function of one. */
-const THE_REST = ['conversation-list', 'suggestions', 'context', 'scroll-rail', 'sidebar', 'split', 'launcher'].map((name) => `aparte-${name}`);
+const THE_REST = ['conversation-list', 'suggestions', 'context', 'scroll-rail', 'sidebar', 'split', 'views', 'browser', 'launcher'].map((name) => `aparte-${name}`);
 
 describe('defining the elements', () => {
     it('importing a class defines nothing', async () => {

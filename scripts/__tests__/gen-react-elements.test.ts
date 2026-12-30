@@ -46,7 +46,7 @@ const NATIVE: Set<string> = readNativeEventNames();
 const EXPORTED: Set<string> = readBarrelExports(join(CORE, 'src/index.ts'));
 
 /** What the React package exports by hand: the names a generated component must not take. */
-const RESERVED = new Set(['AparteChat', 'AparteChatProps', 'AparteUi', 'AparteUiProps', 'AparteToolUI', 'AparteSegmentUI']);
+const RESERVED = new Set(['AparteChat', 'AparteChatProps', 'AparteUi', 'AparteUiProps', 'AparteToolUI', 'AparteSegmentUI', 'AparteViewUI', 'AparteViewUIProps']);
 
 type Component = {
     tag: string;
@@ -479,10 +479,10 @@ describe('the script', () => {
         const out = join(dir, 'real');
         const r = runReact(out);
         expect(r.code).toBe(0);
-        expect(r.out).toContain('react elements: 20 components');
+        expect(r.out).toContain('react elements: 22 components');
         const src = readFileSync(join(out, 'element-components.ts'), 'utf8');
         const exported = [...src.matchAll(/^export const (\w+) = \/\* @__PURE__ \*\/ createAparteElement</gm)].map((m) => m[1]);
-        expect(exported).toHaveLength(20);
+        expect(exported).toHaveLength(22);
         expect(exported).toContain('AparteConversationList');
         expect(exported).toContain('AparteLauncher');
         expect(exported).toContain('AparteSplit');

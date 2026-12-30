@@ -29,6 +29,8 @@ export type { AparteContext } from './components/context/aparte-context.js';
 export type { AparteScrollRail } from './components/scroll-rail/aparte-scroll-rail.js';
 export type { AparteSidebar } from './components/sidebar/aparte-sidebar.js';
 export type { AparteSplit } from './components/split/aparte-split.js';
+export type { AparteViews } from './components/views/aparte-views.js';
+export type { AparteBrowser } from './components/browser/aparte-browser.js';
 export type { AparteLauncher } from './components/launcher/aparte-launcher.js';
 
 let said = false;
@@ -67,6 +69,8 @@ export const defineContext: () => void = noPage('aparte-context');
 export const defineScrollRail: () => void = noPage('aparte-scroll-rail');
 export const defineSidebar: () => void = noPage('aparte-sidebar');
 export const defineSplit: () => void = noPage('aparte-split');
+export const defineViews: () => void = noPage('aparte-views');
+export const defineBrowser: () => void = noPage('aparte-browser');
 export const defineLauncher: () => void = noPage('aparte-launcher');
 export const defineChatElements: () => void = noPage('aparte-chat');
 export const defineAllElements: () => void = noPage('aparte-chat');

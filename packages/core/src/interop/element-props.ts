@@ -75,6 +75,11 @@ export const APARTE_DEFAULT_UI_EVENTS = [
     'aparte-scroll-rail-jump',
     'aparte-sidebar-toggle',
     'aparte-split-resize',
+    // <aparte-views>
+    'aparte-views-change',
+    'aparte-view-close',
+    // <aparte-browser>
+    'aparte-browser-navigate',
     'aparte-launcher-toggle',
     // the turn's lifecycle, dispatched on the HOST element by `dispatchLifecycleEvent`
     'aparte-message-start',

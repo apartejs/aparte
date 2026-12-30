@@ -10,7 +10,7 @@ const tags = (names: string): string[] => names.split(' ').map((name) => `aparte
 /** The fourteen a chat is made of, which the root defines. */
 export const CHAT_TAGS = /* @__PURE__ */ tags('icon elicitation chat chat-bubble chat-status chat-viewport composer composer-input composer-send composer-cancel composer-attachments composer-add-attachment composer-action composer-toolbar');
 /** The seven around it. */
-export const AROUND_TAGS = /* @__PURE__ */ tags('conversation-list suggestions context scroll-rail sidebar split launcher');
+export const AROUND_TAGS = /* @__PURE__ */ tags('conversation-list suggestions context scroll-rail sidebar split views browser launcher');
 /** The four of `@aparte/kit`. */
 const KIT_TAGS = /* @__PURE__ */ tags('select option optgroup progress-spinner');
 

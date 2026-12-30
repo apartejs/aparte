@@ -38,7 +38,10 @@ export type { AparteSpecElementProps } from './components/create-aparte-element.
 // Your components in tool calls and segments, through portals.
 export { AparteToolUI, AparteSegmentUI } from './components/AparteToolUI.js';
 export type { AparteToolUIProps, AparteSegmentUIProps } from './components/AparteToolUI.js';
-export type { AparteToolCallView } from '@aparte/core';
+// And as a view beside the chat, a tab each.
+export { AparteViewUI } from './components/AparteViewUI.js';
+export type { AparteViewUIProps } from './components/AparteViewUI.js';
+export type { AparteToolCallView, AparteView } from '@aparte/core';
 // The proxy handle, re-exported straight from `@aparte/core` for the same reason as
 // `AparteChatImperativeApi`: one declaration, four wrappers.
 export type { AparteUiHandle } from '@aparte/core';

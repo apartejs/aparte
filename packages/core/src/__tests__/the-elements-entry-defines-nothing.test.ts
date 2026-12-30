@@ -11,7 +11,7 @@ const CHAT = [
     'icon', 'elicitation', 'chat', 'chat-bubble', 'chat-status', 'chat-viewport', 'composer', 'composer-input',
     'composer-send', 'composer-cancel', 'composer-attachments', 'composer-add-attachment', 'composer-action', 'composer-toolbar',
 ].map((name) => `aparte-${name}`);
-const AROUND = ['conversation-list', 'suggestions', 'context', 'scroll-rail', 'sidebar', 'split', 'launcher'].map((name) => `aparte-${name}`);
+const AROUND = ['conversation-list', 'suggestions', 'context', 'scroll-rail', 'sidebar', 'split', 'views', 'browser', 'launcher'].map((name) => `aparte-${name}`);
 
 const defined = () => [...CHAT, ...AROUND].filter((tag) => customElements.get(tag));
 

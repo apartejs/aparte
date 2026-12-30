@@ -1,0 +1,63 @@
+/* aparte-browser — a page beside the chat: its address on one line, the page under it. */
+aparte-browser {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  background: var(--aparte-surface-1);
+  color: var(--aparte-text);
+}
+
+aparte-browser[hidden],
+.aparte-browser__none[hidden] {
+  display: none;
+}
+
+.aparte-browser__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--aparte-space-1);
+  padding: var(--aparte-space-2) var(--aparte-space-3);
+  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+}
+
+.aparte-browser__address {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The page's own ground: white until it says otherwise, as in any browser. */
+.aparte-browser__page {
+  flex: 1 1 0;
+  inline-size: 100%;
+  min-block-size: 0;
+  border: 0;
+  background: #fff;
+}
+
+.aparte-browser__none {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  inline-size: min(100%, 24rem);
+  margin-inline: auto;
+  padding: clamp(var(--aparte-space-8), 12cqb, 6rem) var(--aparte-space-8) var(--aparte-space-8);
+  overflow: auto;
+}
+
+.aparte-browser__none > p {
+  margin: 0 0 var(--aparte-space-6);
+  color: var(--aparte-text-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.aparte-browser__none > div + div {
+  margin-block-start: var(--aparte-space-2);
+}
+
+.aparte-browser__none > div > * {
+  justify-content: flex-start;
+  text-align: start;
+}
