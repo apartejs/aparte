@@ -114,3 +114,51 @@ describe.each([['a store that reads and writes in one step', true], ['a store th
         second.close();
     });
 });
+
+/** A tool that runs in the page, asked for by the server's loop: `ran` holds what it was given. */
+describe('a tool of the page over a disk, opened again under a rule that allows everything', () => {
+    /** `ungated`: the rule says so of this tool, which is itself a question to the person. */
+    async function left(rule: 'ask' | 'allow', ungated = false) {
+        const disk = new Disk(conversation('X')), ran: string[] = [];
+        const { client } = server([{ type: 'text', delta: 'One moment.' }, { type: 'tool_use', id: 'c1', name: 'write_note', input: { path: 'a' } }], said('Done.'));
+        const open = async (verdict: 'ask' | 'allow') => {
+            const page = await openPage(disk, { client, configure: (config) => {
+                config.registerTool({ name: 'write_note', description: 'Write.', inputSchema: { type: 'object' } }, async (call, signal) => {
+                    ran.push(String(call.input['path']));
+                    // The first page closes while it is at it.
+                    if (rule === 'allow' && ran.length === 1) await new Promise((_, no) => { signal!.addEventListener('abort', no); });
+                    return { toolCallId: call.id, content: 'written' };
+                });
+                config.setApprovalPolicy(() => ({ verdict, ...(ungated ? { ungated: true as const } : {}) }));
+            } });
+            await page.chat.open('X');
+            return page;
+        };
+        const first = await open(rule);
+        first.chat.type('go');
+        if (rule === 'ask') await vi.waitFor(() => expect(panel(first)).not.toBeNull());
+        else await vi.waitFor(() => expect(ran).toEqual(['a']));
+        await vi.waitFor(() => expect(callOf(disk)?.deferred).toBeDefined());
+        first.close();
+        return { disk, ran, open };
+    }
+
+    it.each([['one the person was being asked about', 'ask'], ['one cut while it ran, which the rule had allowed', 'allow']] as const)('%s is put to them', async (_what, rule) => {
+        const { disk, ran, open } = await left(rule);
+        const before = ran.length, second = await open('allow');
+        await vi.waitFor(() => expect(panel(second)).not.toBeNull());
+        expect(ran).toHaveLength(before);
+        await choose(second, 'Approve');
+        await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Done.'));
+        expect(ran).toHaveLength(before + 1);
+        second.close();
+    });
+
+    it('one that is itself a question goes on, with no other before it', async () => {
+        const { disk, ran, open } = await left('allow', true);
+        const second = await open('allow');
+        await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Done.'));
+        expect(ran).toEqual(['a', 'a']);
+        second.close();
+    });
+});

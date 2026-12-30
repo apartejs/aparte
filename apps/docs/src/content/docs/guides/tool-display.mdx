@@ -169,7 +169,8 @@ for a developer and wrong for a person. `details` decides what is behind the lin
 - left out, Input and Output, as in [a developer's view](#a-developers-view);
 - `false`, nothing: the line alone, with no disclosure, so `open` and a segment's `collapsed`
   have nothing to open;
-- a function, what it returns, in place of Input and Output, under the same line.
+- a function, what it returns, in place of Input and Output, under the same line. A string is HTML of yours:
+  put what a tool or the model gave through `escapeHtml` first. An element, as below, needs nothing.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

@@ -350,9 +350,6 @@ function namesOf(provider: object | undefined): string[] {
  * after they are set, so set them before the chat renders; the transport, the keys and the
  * system prompt apply from the next request.
  */
-/** The ruling of a call nothing gates: no rule had an opinion of it, and its tool asks for no approval. Compared by identity; not from the package barrel. */
-export const UNGATED: AparteApprovalRuling = Object.freeze({ verdict: 'allow' });
-
 /** A promise, or anything that answers like one. */
 function isThenable(value: unknown): value is PromiseLike<unknown> {
     return typeof (value as { then?: unknown } | null)?.then === 'function';
@@ -1483,7 +1480,7 @@ export class AparteConfig {
      */
     ruleOnToolCallNow(call: AparteToolCall, turn?: AparteTurnContext): AparteApprovalRuling | Promise<AparteApprovalRuling> {
         const tool = this._tools.get(call.name)?.tool;
-        const fallback = (): AparteApprovalRuling => (tool?.needsApproval ? { verdict: 'ask' } : UNGATED);
+        const fallback = (): AparteApprovalRuling => (tool?.needsApproval ? { verdict: 'ask' } : { verdict: 'allow', ungated: true });
         const ruling = this._approvalPolicy?.(call, tool, turn);
         if (isThenable(ruling)) {
             return Promise.resolve(ruling).then(

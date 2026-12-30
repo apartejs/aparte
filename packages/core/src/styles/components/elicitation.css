@@ -348,14 +348,28 @@ aparte-composer-send[data-arriving] > * {
   border-radius: var(--aparte-radius-sm);
 }
 
-/* There is more under it: the box itself fades, whatever its ground, so an empty last line does not
-   pass for the end. The ring comes inside, where the mask leaves it. */
-:is(.aparte-approval-args, .aparte-approval-preview)[data-more] {
-  mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
+/* There is more under it: an arrow on a band of its own, at the bottom of the box. Not a fade of what is
+   there, which shows nothing when the last lines in view are blank. It takes no room in the text. */
+:is(.aparte-approval-args, .aparte-approval-preview)[data-more]::after {
+  content: "\2193";
+  content: "\2193" / "";
+  position: sticky;
+  inset-block-end: 0;
+  display: block;
+  block-size: 1.5rem;
+  margin-block-start: -1.5rem;
+  font: var(--aparte-font-size-sm) / 1.5rem var(--aparte-font-family);
+  text-align: center;
+  color: var(--aparte-text);
+  background: var(--aparte-surface-2);
+  border-block-start: 1px solid var(--aparte-border);
+  pointer-events: none;
 }
 
-.aparte-approval-args[data-more]:focus-visible {
-  outline-offset: calc(var(--aparte-focus-outline-width) * -1);
+/* In the padding of the box, so the band is on its edge. */
+.aparte-approval-args[data-more]::after {
+  inset-block-end: calc(var(--aparte-space-3) * -1);
+  margin-inline: calc(var(--aparte-space-3) * -1);
 }
 
 /* The number that presses an option (1-9), drawn from `data-shortcut` as generated content

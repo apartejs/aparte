@@ -22,7 +22,10 @@ const COMMANDS = new RegExp(`^data-(?:${[
     // htmx, jQuery's unobtrusive ajax.
     'hx-.*', 'ajax', 'ajax-.*',
     // UIkit, Preline, Flowbite, Micromodal.
-    'uk-.*', 'hs-.*', 'modal-.*', 'drawer-.*', 'dropdown-.*', 'collapse-.*', 'dismiss-.*', 'micromodal-.*',
+    'uk-.*', 'hs-.*', 'modal-.*', 'drawer-.*', 'dropdown-.*', 'collapse-.*', 'dismiss-.*', 'tabs-.*', 'accordion', 'accordion-.*',
+    'popover-.*', 'tooltip-.*', 'dial-.*', 'carousel-.*', 'micromodal-.*',
+    // Datastar and Knockout, which run what is written in them as code.
+    'on[:.-].*', 'init', 'effect', 'signals(?:[:.-].*)?', 'computed(?:[:.-].*)?', 'bind(?:[:.-].*)?', 'text', 'show', '(?:attr|class|style)[:.-].*',
 ].join('|')})$`);
 const commands = (name: string): boolean => COMMANDS.test(name);
 

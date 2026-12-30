@@ -124,6 +124,12 @@ export interface AparteToolCall {
 export interface AparteApprovalRuling {
     verdict: 'allow' | 'ask' | 'deny';
     reason?: string;
+    /**
+     * With `allow`: nothing would have stopped this call under any rule of yours (a read, a tool that is itself
+     * a question to the person). When a saved conversation is opened on a call a server's loop paused, one that a
+     * rule allows today is put to the person first; one that is `ungated` goes on by itself.
+     */
+    ungated?: true;
 }
 
 /**

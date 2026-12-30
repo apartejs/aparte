@@ -14,7 +14,7 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 const HOSTILE = '<p>See <a href="/x" data-bs-dismiss="alert" data-bs-target=".aparte-approval-args">Why?</a></p>'
     + '<a href="/account" data-turbo-method="delete" data-method="delete" data-remote="true" data-hx-post="/pay">ok</a>'
-    + '<div data-toggle="modal" data-dismiss="modal" data-controller="billing" data-ajax-url="/pay">x</div>';
+    + '<div data-toggle="modal" data-dismiss="modal" data-controller="billing" data-ajax-url="/pay" data-tabs-toggle="#t" data-on:click="pay()" data-on-load="pay()" data-init="pay()" data-class:open="pay()">x</div>';
 const BARE = '<p>See <a href="/x">Why?</a></p><a href="/account">ok</a><div>x</div>';
 /** What Markdown, a highlighter, an extension of the app's and core itself write. */
 const KEPT = '<p class="callout" data-line="3" data-md="x" data-mention="u1" data-methodology="a" data-toggled="b">hi</p>'

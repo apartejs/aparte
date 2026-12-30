@@ -96,8 +96,8 @@ The arguments are two strings and a path; a person approving an edit wants to re
 A tool's display can draw it with `approvalPreview`, which receives the call (its name and its
 input) when the question is asked and returns an element, a string of HTML (sanitised, as every
 string the library inserts as HTML is), or `null` for nothing. What it returns is mounted between
-the question and the buttons, under the arguments, and scrolls on its own if it is tall: it fades at the
-bottom, as the arguments do, while there is more to read.
+the question and the buttons, under the arguments, and scrolls on its own if it is tall: an arrow
+at the bottom, as under the arguments, says that there is more to read.
 
 ```ts
 import { aparteGlobalConfig, showHidden } from '@aparte/core';

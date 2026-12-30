@@ -594,7 +594,7 @@ export class AparteDiff extends ElementBase {
                 row.append(show);
             } else row.append(el(doc, 'span', 'aparte-diff-fold__count', this._word('diffUnchanged', { n: count })));
         }
-        if (gap.section) row.append(el(doc, 'span', 'aparte-diff-fold__section', gap.section));
+        if (gap.section) row.append(el(doc, 'span', 'aparte-diff-fold__section', legible(gap.section)));
         return row;
     }
 

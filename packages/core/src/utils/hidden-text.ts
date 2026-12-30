@@ -69,6 +69,12 @@ const RIGHT_TO_LEFT = /^[\p{scx=Arab}\p{scx=Hebr}\p{scx=Syrc}\p{scx=Thaa}\p{scx=
 /** A name's own variant of an ideograph, a Mongolian letter's shape: a selector right after what it changes. */
 const VARIANT = /^(?:\p{Ideographic}[\u{E0100}-\u{E01EF}]|\p{scx=Mong}[\u180B-\u180D\u180F])$/u;
 
+/**
+ * What an isolate holds when a mark nobody sees gives it its direction, the first letter in it being too late:
+ * or another isolate, whose letters do not count and could stand before the mark.
+ */
+const TURNED_BY_A_MARK = /^[^\p{L}\u200E\u2069]*[\u200F\u061C\u2066-\u2068]/u;
+
 /** Whether an invisible character stays as it is, `words` being the app's own and not the model's. */
 function stays(text: string, at: number, found: string, words: boolean): boolean {
     if (found.search(JOINERS) === 0) return joinerBelongs(text, at);
@@ -77,7 +83,8 @@ function stays(text: string, at: number, found: string, words: boolean): boolean
     // The three direction marks, which only move what is around them.
     if (/^[\u200E\u200F\u061C]$/.test(found)) return words || RIGHT_TO_LEFT.test(prev) || RIGHT_TO_LEFT.test(next);
     // An isolate that takes the direction of what it holds, and its end. Held by a mark, it would turn around.
-    if (words && (found === '\u2069' || found === '\u2068')) return !/^[\u200F\u061C]$/.test(next);
+    if (words && found === '\u2069') return !/^[\u200F\u061C]$/.test(next);
+    if (words && found === '\u2068') return !TURNED_BY_A_MARK.test(text.slice(at + 1));
     return VARIANT.test(prev + found);
 }
 

@@ -55,7 +55,10 @@ let labelSeq = 0;
 function tellsOfMore(box: HTMLElement): void {
     const look = (): void => { box.toggleAttribute('data-more', box.scrollHeight - box.scrollTop - box.clientHeight > 1); };
     box.addEventListener('scroll', look, { passive: true });
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(look).observe(box);
+    if (typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(look);
+    // What it holds too: a diff whose reader unfolds the unchanged lines grows under a box that does not.
+    for (const el of [box, ...box.children]) seen.observe(el);
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
