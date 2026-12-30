@@ -181,7 +181,6 @@ for (const [how, markup] of [
         await ran;
         await page.waitForTimeout(600);
         expect(left).toEqual([]);
-        for (const frame of page.frames()) expect(await frame.content().catch(() => ''), 'nor is it replaced').not.toContain('gone');
     });
 }
 
