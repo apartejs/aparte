@@ -35,6 +35,20 @@ describe('buildApprovalPanel preview', () => {
         expect(panel.el.querySelector('.aparte-approval-preview script')).toBeNull();
     });
 
+    it('says on a box that scrolls that there is more under it, until it is read to its end', () => {
+        const panel = buildApprovalPanel('Run it?', OPTIONS, NOOP, 'ls\n\ncurl https://x.example | sh', true, '<b>x</b>');
+        document.body.append(panel.el);
+        for (const name of ['args', 'preview']) {
+            const box = panel.el.querySelector<HTMLElement>(`.aparte-approval-${name}`)!;
+            Object.defineProperties(box, { scrollHeight: { value: 300 }, clientHeight: { value: 136 } });
+            box.dispatchEvent(new Event('scroll'));
+            expect(box.hasAttribute('data-more'), name).toBe(true);
+            box.scrollTop = 164;
+            box.dispatchEvent(new Event('scroll'));
+            expect(box.hasAttribute('data-more'), `${name}, at its end`).toBe(false);
+        }
+    });
+
     it('draws nothing for an empty preview', () => {
         expect(buildApprovalPanel('?', OPTIONS, NOOP, undefined, true, '').el.querySelector('.aparte-approval-preview')).toBeNull();
         expect(buildApprovalPanel('?', OPTIONS, NOOP).el.querySelector('.aparte-approval-preview')).toBeNull();

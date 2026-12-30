@@ -334,7 +334,8 @@ function keepAttribute(tag: string, name: string, value: string): string | null 
     if (name.startsWith('on') || name.startsWith('formaction')) return null;
     // data-* attributes are inert (no execution path) and widely emitted by
     // markdown/highlight tooling — allowed, matching DOMPurify's default. Except the
-    // ones core itself reads as a command or a boundary: see `RESERVED_ATTRIBUTES`.
+    // ones core itself reads as a command or a boundary: see `RESERVED_ATTRIBUTES`. The ones
+    // a script of the page would obey go after this, from a reply alone: `script-commands.ts`.
     if (!name.startsWith('data-') && !GLOBAL_ATTRS.has(name) && !(extra && extra.has(name))) return null;
     if (isReservedAttribute(name)) return null;
     if (name === 'role' && value.trim().toLowerCase().split(/\s+/).some((role) => WIDGET_ROLES.has(role))) return null;

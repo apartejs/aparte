@@ -48,6 +48,16 @@ export interface BuiltApprovalPanel {
 /** Ids for the arguments heading, so two panels on one page cannot share one. */
 let labelSeq = 0;
 
+/**
+ * Says on a box that scrolls that it holds more below (`data-more`), so its last lines are seen to be missing:
+ * cut on an empty line, a command looked whole, and the line under it ran.
+ */
+function tellsOfMore(box: HTMLElement): void {
+    const look = (): void => { box.toggleAttribute('data-more', box.scrollHeight - box.scrollTop - box.clientHeight > 1); };
+    box.addEventListener('scroll', look, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(look).observe(box);
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -114,6 +124,7 @@ export function buildApprovalPanel(
         // had). It sits BEFORE the options, and `focus()` still lands on the first
         // option, so approving stays one gesture and reading the call is Shift+Tab.
         pre.tabIndex = 0;
+        tellsOfMore(pre);
         body.append(argsLabel, pre);
     }
 
@@ -126,8 +137,9 @@ export function buildApprovalPanel(
      */
     if (preview !== undefined && preview !== '') {
         const slot = el('div', 'aparte-approval-preview');
-        if (typeof preview === 'string') slot.innerHTML = cfg.sanitizeHtml(preview);  // safe-text: the app's preview markup, through the config's sanitizer
+        if (typeof preview === 'string') slot.innerHTML = cfg.sanitizeHtml(preview, { from: 'app' });  // safe-text: the app's preview markup, through the config's sanitizer
         else slot.appendChild(preview);
+        tellsOfMore(slot);
         body.appendChild(slot);
     }
 

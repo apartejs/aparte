@@ -145,21 +145,32 @@ function linkTag(written: string, attrs: Array<[string, string]>, mode: AparteLi
     const decided = linkTargetAttributes(mode, href, attr('target') ?? '');
     const settled = settle(decided, attr('target'), attr('rel'));
     if (!settled) return written;
-    const kept = attrs.filter(([name]) => name !== 'target' && (settled.rel === undefined || name !== 'rel') && SAFE_NAME.test(name));
+    const kept = attrs.filter(([name]) => name !== 'target' && (settled.rel === undefined || name !== 'rel'));
     const added: Array<[string, string]> = [];
     if (settled.target !== undefined) added.push(['target', settled.target]);
     if (settled.rel !== undefined) added.push(['rel', settled.rel]);
-    return `<a${[...kept, ...added].map(([name, value]) => ` ${name}="${escapeAttr(value)}"`).join('')}>`;
+    return startTag('a', [...kept, ...added]);
 }
 
+/** A start tag written from what `readTag` read of it, less any name that could not be written back. */
+export const startTag = (tag: string, attrs: ReadonlyArray<[string, string]>): string =>
+    `<${tag}${attrs.filter(([name]) => SAFE_NAME.test(name)).map(([name, value]) => ` ${name}="${escapeAttr(value)}"`).join('')}>`;
+
 /**
- * The same pass for a runtime with no DOM (a server render, a Worker). Like the sanitizer's
- * DOM-free path it is a safety net, not a parser: it reads tags with the sanitizer's own reader,
- * leaves comments and raw-text elements alone, and writes back only the tags it changed.
- * Exported for the parity suite; not from the package barrel.
+ * The same pass for a runtime with no DOM (a server render, a Worker). Exported for the parity
+ * suite; not from the package barrel.
  */
 export function applyLinkTargetWithoutDom(html: string, mode: AparteLinkTarget): string {
     if (!html || !MAY_LINK.test(html)) return html;
+    return rewriteStartTags(html, (tag, attrs, written) => (tag === 'a' ? linkTag(written, attrs, mode) : written));
+}
+
+/**
+ * `html` with each start tag as `rewrite` gives it back, for the passes that run after the sanitizer
+ * where there is no DOM. Like the sanitizer's DOM-free path it is a safety net, not a parser: it reads
+ * tags with the sanitizer's own reader and leaves comments, end tags and raw-text elements alone.
+ */
+export function rewriteStartTags(html: string, rewrite: (tag: string, attrs: Array<[string, string]>, written: string) => string): string {
     const lower = html.toLowerCase();
     const n = html.length;
     let out = '';
@@ -185,11 +196,11 @@ export function applyLinkTargetWithoutDom(html: string, mode: AparteLinkTarget):
         if (RAW_TEXT.has(tag)) {
             const close = lower.indexOf(`</${tag}`, end);
             const stop = close < 0 ? n : close;
-            out += written + html.slice(end, stop);
+            out += rewrite(tag, attrs, written) + html.slice(end, stop);
             i = stop;
             continue;
         }
-        out += tag === 'a' ? linkTag(written, attrs, mode) : written;
+        out += rewrite(tag, attrs, written);
     }
     return out;
 }
