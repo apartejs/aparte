@@ -1,11 +1,11 @@
 {
     "@aparte/angular": {
-        "js": 45568,
+        "js": 46080,
         "css": 0
     },
     "@aparte/core": {
-        "js": 414208,
-        "css": 27392
+        "js": 417792,
+        "css": 28160
     },
     "@aparte/docs-mcp": {
         "js": 4096,
@@ -96,7 +96,7 @@
         "css": 0
     },
     "@aparte/plugin-terminal": {
-        "js": 12544,
+        "js": 16128,
         "css": 0
     },
     "@aparte/plugin-titler": {
@@ -144,7 +144,7 @@
         "css": 0
     },
     "@aparte/vue": {
-        "js": 8704,
+        "js": 8960,
         "css": 0
     }
 }
