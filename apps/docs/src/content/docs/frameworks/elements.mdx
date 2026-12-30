@@ -65,7 +65,7 @@ too, and its events are read by ref.
 Tell Vue's compiler these tags are custom elements with `isAparteElement` from `@aparte/vue`:
 `vue({ template: { compilerOptions: { isCustomElement: isAparteElement } } })` in
 `vite.config.ts`, or `vue.compilerOptions.isCustomElement: isAparteElement` in `nuxt.config.ts`.
-It leaves the wrapper's own components to Vue — write them in PascalCase, `<AparteToolUI>`.
+It leaves the wrapper's own components to Vue — write them in PascalCase, `<AparteToolUI>`, `<AparteViewUI>`.
 
 </TabItem>
 <TabItem label="Svelte">
@@ -181,7 +181,7 @@ they draw.
 | `defineAllElements()` | those fourteen, and the seven that go around a chat |
 | `defineChat()`, `defineChatViewport()`, `defineChatBubble()`, `defineChatStatus()`, `defineIcon()`, `defineElicitation()` | one part of the chat each: the shell, the transcript, a message, the waiting line, an icon, the question panel |
 | `defineComposer()`, `defineComposerInput()`, `defineComposerSend()`, `defineComposerCancel()`, `defineComposerAttachments()`, `defineComposerAddAttachment()`, `defineComposerAction()`, `defineComposerToolbar()` | the composer, and each of its seven parts |
-| `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineLauncher()` | one element each, around the chat |
+| `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineViews()`, `defineBrowser()`, `defineLauncher()` | one element each, around the chat |
 
 `<aparte-select>`, its options and `<aparte-progress-spinner>` are in `@aparte/kit`: `setupAparteKit()` defines them.
 
@@ -441,7 +441,7 @@ type EveryTag = AparteElementTagName;   // 'aparte-chat' | 'aparte-launcher' | �
 `AparteComposerActionAttributes`, `AparteComposerAddAttachmentAttributes`,
 `AparteComposerSendAttributes`, `AparteComposerToolbarAttributes`, `AparteConversationListAttributes`,
 `AparteContextAttributes`, `AparteIconAttributes`, `AparteScrollRailAttributes`,
-`AparteSidebarAttributes`, `AparteSplitAttributes`, `AparteLauncherAttributes`, `AparteSuggestionsAttributes` — and
+`AparteSidebarAttributes`, `AparteSplitAttributes`, `AparteViewsAttributes`, `AparteBrowserAttributes`, `AparteLauncherAttributes`, `AparteSuggestionsAttributes` — and
 `AparteNoAttributes` types the elements that observe none.
 
 ## On the server

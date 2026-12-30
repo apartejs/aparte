@@ -276,6 +276,7 @@ without components does not download it.
 | calls `slot.ready()` after the first drawing and after each update | the focus is given to a piece that is there |
 | floats its menus, lists and dialogs in `slot.layer` | it stays above the page, in the chat's colours and language |
 | calls `onAct(id)` inside the click or the key press, and nothing else | the browser lets a person's gesture copy or open a window, and nothing later; the chat closes the menu or the question itself, before the choice acts, and leaves it open when the entry says `keepOpen` |
+| shows an entry's `keys` at its far edge, on the line of its name, and says it with `aria-keyshortcuts` | it is the entry's shortcut: a person reads it there, and a screen reader hears it apart from the name; the page listens for the keys, not the menu |
 | says `onClosed()` once what it opened has left the page, its exit animation included | what the choice opens next waits for it. A library's "exited" callback often comes one render too early |
 | on an Escape that closes something of its own, calls `preventDefault()` and `stopPropagation()` | an app's own dialog around the chat would close on the same press. If your library shows a menu before it gives it the focus, answer from the moment it is open: the key is still pressed on its button |
 | takes the focus when it opens, with the mouse too, and leaves it alone when it closes | the chat gives it back to what opened it, or to what the choice opened. A library that gives it back by itself is told not to |

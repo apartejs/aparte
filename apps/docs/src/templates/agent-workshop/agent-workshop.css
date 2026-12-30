@@ -1,6 +1,6 @@
 /*
- * The Agent workshop's look: the library's tokens on the template's root, and the layout of the
- * workspace panel, which is the template's own (a file tree, a code view, the review of the changes).
+ * The Agent's look: the library's tokens on the template's root, and the layout of what its views
+ * draw themselves (a file tree, a code view, the review of the changes).
  * Every colour is a core token, so both themes follow the site's switch with nothing to redeclare.
  */
 .agent-workshop {
@@ -43,30 +43,17 @@
     margin-inline-start: auto;
 }
 
-/* ── Workspace ───────────────────────────────────────────────────────────── */
+/* ── The views (views.ts), each in the box `<aparte-views>` gives it ─────── */
 
-/* Inside the split's pane, not on it: the pane's own display is the split's, which hides it
-   when one pane shows at a time. */
-.agent-workshop__workspace {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    container-type: inline-size;
+.agent-workshop__toggle {
+    gap: var(--aparte-space-3);
 }
 
-.agent-workshop__tabs {
-    flex: none;
-    padding-inline: var(--aparte-space-8);
+.agent-workshop__mark {
+    font-weight: var(--aparte-font-weight-medium);
 }
 
-.agent-workshop__panel {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-.agent-workshop__panel[hidden] {
+.agent-workshop__mark[hidden] {
     display: none;
 }
 
@@ -74,10 +61,14 @@
     margin: auto;
 }
 
+/* A view lays itself out by its own width: the pane's, whatever the window's. */
+.agent-workshop .aparte-views__view {
+    container-type: inline-size;
+}
+
 /* Files: the tree beside the code, or above it in a narrow pane. */
 .agent-workshop__files {
-    flex: 1;
-    min-height: 0;
+    height: 100%;
     display: grid;
     grid-template-columns: 10rem minmax(0, 1fr);
 }
@@ -117,6 +108,15 @@
     text-overflow: ellipsis;
 }
 
+.agent-workshop__changed {
+    color: var(--aparte-warning-ink);
+    font-weight: var(--aparte-font-weight-semibold);
+}
+
+.agent-workshop__changed[hidden] {
+    display: none;
+}
+
 .agent-workshop__viewer {
     min-width: 0;
     min-height: 0;
@@ -124,19 +124,12 @@
     flex-direction: column;
 }
 
-.agent-workshop__viewer-head {
-    flex: none;
-    display: flex;
-    align-items: center;
-    gap: var(--aparte-space-3);
-    min-height: 2.5rem;
-    padding: var(--aparte-space-2) var(--aparte-space-4);
-    border-block-end: var(--aparte-border-width) solid var(--aparte-border);
-}
-
 .agent-workshop__path {
-    min-width: 0;
+    flex: none;
+    margin: 0;
+    padding: var(--aparte-space-3) var(--aparte-space-4);
     overflow: hidden;
+    border-block-end: var(--aparte-border-width) solid var(--aparte-border);
     font-family: var(--aparte-code-font-family);
     font-size: var(--aparte-font-size-sm);
     text-overflow: ellipsis;
@@ -205,28 +198,16 @@
     }
 }
 
-/* A sub-agent, opened from its line: its conversation, scrolling on its own. */
+/* A sub-agent, opened from its line. */
 .agent-workshop__agent {
-    flex: 1;
-    min-height: 0;
-    overflow: auto;
     padding: var(--aparte-space-4) var(--aparte-space-5);
-}
-
-/* Terminal: `<aparte-terminal>`, its own sheet. */
-.agent-workshop__panel > aparte-terminal {
-    flex: 1;
-    min-height: 0;
 }
 
 /* Changes: the review bar, then the diff of every edited file (`<aparte-diff>`, its own sheet). */
 .agent-workshop__changes {
-    flex: 1;
-    min-height: 0;
     display: flex;
     flex-direction: column;
     gap: var(--aparte-space-3);
-    overflow: auto;
     padding: var(--aparte-space-4);
 }
 
@@ -239,6 +220,6 @@
     font-size: var(--aparte-font-size-sm);
 }
 
-.agent-workshop__review[hidden] {
+.agent-workshop__changes > [hidden] {
     display: none;
 }

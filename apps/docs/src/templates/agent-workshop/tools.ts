@@ -1,6 +1,6 @@
 /**
  * The agent's four tools: what the model is told about them (`TOOLS`), and what they do to the
- * workspace (`createToolbox`). app.ts registers them with the client; the tile (`?thumb`) runs
+ * project (`createToolbox`). app.ts registers them with the client; the tile (`?thumb`) runs
  * the same toolbox directly to reach its frozen state, so both show the same results. Beside
  * them, `update_plan` (`PLAN_TOOL`): the agent's task list, which touches no file.
  *
@@ -9,9 +9,9 @@
  */
 import type { AparteTool, AparteToolResult } from '@aparte/core';
 import type { PlanStatus } from '@aparte/plugin-cards/plan';
-import { plainOutput } from '@aparte/plugin-terminal';
-import { runTests } from './repo';
-import type { Workspace } from './workspace';
+import { plainOutput, type AparteShellContext } from '@aparte/plugin-terminal';
+import { createRun } from './commands';
+import { HOME, type Project } from './project';
 
 export type ToolName = 'read_file' | 'search' | 'write_file' | 'run_command';
 
@@ -95,9 +95,14 @@ export function planReceipt(input: Input): string {
 /** What a tool answers: what the model reads, and beside it what the person is shown (the change, the command). */
 export type Outcome = Pick<AparteToolResult, 'content' | 'structuredContent' | 'isError'>;
 
-/** What each tool does, given the workspace it works on. */
-export function createToolbox(workspace: Workspace): Record<ToolName, (input: Input) => Outcome> {
-    const { files } = workspace;
+/** What a call writes as it goes, and when it is to stop. */
+type Going = Pick<AparteShellContext, 'write' | 'signal'>;
+
+/** What each tool does, given the project it works on. */
+export function createToolbox(project: Project): Record<ToolName, (input: Input, going: Going) => Outcome | Promise<Outcome>> {
+    const { files } = project;
+    // The agent's commands run in the shell the person types in: what one can do, the other can.
+    const run = createRun(project);
     const said = (content: string): Outcome => ({ content });
     /** A tool that could not do it says so: the row reads "Failed", the model reads why and goes on. */
     const failed = (content: string): Outcome => ({ content, isError: true });
@@ -106,7 +111,6 @@ export function createToolbox(workspace: Workspace): Record<ToolName, (input: In
             const path = String(input['path'] ?? '');
             const content = files.get(path);
             if (content === undefined) return failed(`No file at ${path}. The repository has: ${[...files.keys()].join(', ')}.`);
-            workspace.open(path, 'read');
             return said(content);
         },
         search(input) {
@@ -125,21 +129,22 @@ export function createToolbox(workspace: Workspace): Record<ToolName, (input: In
             const path = String(input['path'] ?? '');
             const change = editOf(input, files);
             if (typeof change === 'string') return failed(change);
-            workspace.write(path, change.after);
+            project.write(path, change.after);
             return { content: `Replaced 1 occurrence in ${path}.`, structuredContent: change };
         },
-        run_command(input) {
+        async run_command(input, { write, signal }) {
             const command = String(input['command'] ?? '').trim();
-            const test = /^pnpm (?:run )?test(?:\s+(\S+))?$/.exec(command);
-            const run = test ? runTests(files, test[1]) : { output: `sh: ${command.split(' ')[0]}: not available in this workspace (only pnpm test runs here)`, exitCode: 127 };
+            let output = '';
+            const end = await run(command, { signal, cwd: HOME, write: (text) => { output += text; write(text); } });
+            const exitCode = end?.exitCode ?? 0;
             // The model reads what the person sees, without the colours.
-            return { content: plainOutput(run.output), structuredContent: run, isError: run.exitCode !== 0 };
+            return { content: plainOutput(output), structuredContent: { output, exitCode }, isError: exitCode !== 0 };
         },
     };
 }
 
 /** What `write_file` would do to its file, for the approval as for the edit itself; or why it cannot. */
-export function editOf(input: Input, files: Workspace['files']): { path: string; before: string; after: string } | string {
+export function editOf(input: Input, files: Project['files']): { path: string; before: string; after: string } | string {
     const path = String(input['path'] ?? '');
     const find = String(input['find'] ?? '');
     const before = files.get(path);

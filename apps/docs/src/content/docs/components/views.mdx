@@ -1,0 +1,307 @@
+---
+title: Views
+description: What opens beside the chat, a tab each — terminals, a browser, files, changes. The person opens as many as they like, and nothing opens by itself.
+catalog:
+  group: layout
+  order: 8
+  claims:
+    elements: [aparte-views]
+  demos: [views-beside]
+  tile: { width: 680, show: whole }
+---
+
+import Since from '../../../components/Since.astro';
+import Variant from '../../../components/catalog/Variant.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
+import Further from '../../../components/content/Further.astro';
+import ViewsApi from '../../../generated/api/elements/aparte-views.api.mdx';
+
+<Variant id="views-beside" caption="Open a second note with the plus. Close a tab with its cross, the middle button or Delete." />
+
+<Since v="2.0" />
+
+An agent that writes code has more to show than a conversation: a terminal, the page it builds, the
+files it changed. `<aparte-views>` is the pane beside the chat that holds them, a tab each, as in a
+desktop coding app. You say which kinds of view there are; the person opens them.
+
+- **Nothing is open at first.** A button of yours shows the pane, which lists what can be opened.
+- **A kind opens as many times as wanted**: Terminal, Terminal 2. Or once, if you say so.
+- **A view keeps living** under another tab, in a hidden pane, and while another conversation is open.
+  Closing it ends it.
+
+## Usage
+
+Put it in a [split](/components/split/) with the chat, and a button anywhere on the page:
+
+```html
+<button type="button" data-aparte-views-toggle>Views</button>
+
+<aparte-split>
+  <aparte-chat id="chat"></aparte-chat>
+  <aparte-views for="chat"></aparte-views>
+</aparte-split>
+```
+
+Then tell of each kind. `registerView` takes its name, its icon, and what fills the box of each one:
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import '@aparte/core/all';
+import { registerView } from '@aparte/core';
+
+registerView({
+  id: 'note',
+  label: 'Note',
+  icon: 'edit',
+  mount(host, view) {
+    const field = document.createElement('textarea');
+    field.setAttribute('aria-label', view.title);
+    host.append(field);
+    return { update() {}, destroy: () => field.remove(), focus: () => field.focus() };
+  },
+});
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteViewUI } from '@aparte/react';
+
+export function Notes() {
+  return (
+    <AparteViewUI type="note" label="Note" icon="edit">
+      {(view) => <textarea aria-label={view.title} data-autofocus="" />}
+    </AparteViewUI>
+  );
+}
+```
+
+Put it anywhere under your providers. Each view is drawn from there, so it reads your contexts, and
+keeps its state while its tab is out of sight.
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import '@aparte/core/all';
+import { AparteViewUI } from '@aparte/vue';
+</script>
+
+<template>
+  <AparteViewUI type="note" label="Note" icon="edit" v-slot="{ view }">
+    <textarea :aria-label="view.title" data-autofocus />
+  </AparteViewUI>
+</template>
+```
+
+Put it anywhere in your app. Each view is drawn from there, so `inject` reads what you provide, and
+it keeps its state while its tab is out of sight.
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import '@aparte/core/all';
+  import { AparteViewUI } from '@aparte/svelte';
+</script>
+
+<AparteViewUI type="note" label="Note" icon="edit">
+  {#snippet children(view)}
+    <textarea aria-label={view.title} data-autofocus></textarea>
+  {/snippet}
+</AparteViewUI>
+```
+
+Put it anywhere in your app. Each view is drawn from there, so `getContext` reads what you set, and
+it keeps its state while its tab is out of sight.
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component } from '@angular/core';
+import { AparteViewsDirective, AparteViewUIDirective } from '@aparte/angular';
+
+@Component({
+  selector: 'app-notes',
+  standalone: true,
+  imports: [AparteViewsDirective, AparteViewUIDirective],
+  template: `
+    <aparte-views for="chat" />
+    <ng-template aparteViewUI="note" label="Note" icon="edit" let-view>
+      <textarea [attr.aria-label]="view.title" data-autofocus></textarea>
+    </ng-template>
+  `,
+})
+export class NotesComponent {}
+```
+
+Put it anywhere in your app. Each view is created there, with what you provide there, and keeps its
+state while its tab is out of sight.
+
+</TabItem>
+</Tabs>
+
+`@aparte/core/all` defines the element. To take it alone, call `defineViews()` from
+`@aparte/core/elements`: a chat that has no views loads none of it.
+
+<Further>
+
+## Say what a kind is
+
+`AparteViewType`, field by field:
+
+| Field | What it does |
+| --- | --- |
+| `id`, `label`, `icon` | Its name for your code, what it is called, and a name of the [icon set](/reference/icons/) or an SVG of yours. |
+| `keys` | Its shortcut, such as `'Ctrl+Shift+D'` or `'Mod+K'` (⌘ on a Mac). The list shows it and the page hears it: it shows the view, or hides the pane when that view is the one shown. A key with no Ctrl, ⌘ or Alt is left to who is typing. |
+| `unique` | One tab at most: choosing it again goes back to it. |
+| `listed: false` | Left out of the `+`: your own code opens it. |
+| `hint` | A word after its name in the list, such as `+43 −15`. |
+| `opens` | The tools whose lines in the chat [open it](#from-a-line-of-the-chat). |
+| `follows` | The tools [it goes with](#when-the-agent-works). |
+| `mount(host, view)` | Fills the box. It returns `update(view)`, `destroy()`, and `focus()` if the person starts somewhere in it. In a component, `data-autofocus` says where. |
+
+Call `registerView` again with the same `id` to change a word of it: the views open on it stay. It
+returns the function that takes the kind back. The second argument is a config, for the chat that has
+one of its own; `views.registerView()` tells one pane alone.
+
+What draws a view is told of it as an `AparteView`: its `title`, the `data` it was opened on, whether it
+is `shown`, and two functions, `view.update({ label, icon, data, badge })` and `view.close()`.
+
+## Open one from your code
+
+```ts
+const views = document.querySelector('aparte-views')!;
+
+views.open('note');                                        // one more
+views.open('file', { id: 'src/parse.js', label: 'parse.js' }); // or back to it, if it is open
+views.show('src/parse.js');
+views.close('src/parse.js');
+views.toggle('note');                                      // shows the last one, or hides the pane
+views.visible = false;                                     // hides it: nothing closes
+```
+
+`open` returns the `id` of the view. The same `id` is the same tab, so a file, a document or a page is
+never open twice. With `by: 'person'`, for a button of yours, the focus goes in the view.
+
+`aparte-view-close` comes before one closes, and `preventDefault()` keeps it: ask first while a command
+runs.
+
+## From a line of the chat
+
+`opens` puts an Open button at the end of a tool's line in the reply, and says what it opens on:
+
+```ts
+import { registerView } from '@aparte/core';
+
+registerView<{ path: string }>({
+  id: 'file',
+  label: 'Files',
+  icon: 'file',
+  opens: {
+    read_file: (call) => {
+      const path = String(call.toolCall.input['path']);
+      return { id: path, label: path.split('/').pop(), data: { path } };
+    },
+  },
+  mount(host, view) {
+    host.textContent = view.data?.path ?? '';
+    return { update() {}, destroy() {} };
+  },
+});
+```
+
+Return `null` for a call with nothing to open. The rest of the line stays what your
+[tool's display](/guides/tool-display/) and the plugins make it.
+
+## When the agent works
+
+Nothing opens in front of the person, and what they look at does not move. A command the agent runs
+stays under its line in the chat.
+
+For something the person will want to see, such as the changes, `follows: ['write_file']` adds the tab
+**behind** what is on screen, with a dot on it until it is looked at. While the pane is hidden it stays
+hidden, and its button carries the dot (`data-mark`). To say which view it is, put an empty element
+with `data-aparte-views-mark` in your button: it reads "Agent: Changes".
+
+A call that waits for a yes adds nothing before it has it, and a sub-agent's call adds nothing. A tab the
+person closed does not come back by itself, until they open it again or load the page again.
+
+## One set of views per conversation
+
+Each conversation has its own tabs. Going to another hides them, still running, and coming back shows
+them as they were. With a [conversation manager](/guides/conversation-persistence/) on the chat this
+is done for you: a new conversation keeps its tabs when it gets its id, and one that is deleted or
+archived takes its views with it.
+
+Without one, say it yourself: `views.conversation = id` when another conversation opens (`null` for a new
+one), `views.keepAs(id)` when the new one gets its id, and `views.forget(id)` when one is deleted.
+
+## Keep what is open
+
+The element stores nothing. `aparte-views-change` gives what to keep, for the conversation it names, and
+`restore` gives it back, the first time that conversation is shown:
+
+{/* doc-check: vanilla-only the same event and property on the element held as a DOM node: the sentence after it names each framework's */}
+```ts
+import type { AparteViewsState } from '@aparte/core';
+
+const views = document.querySelector('aparte-views')!;
+
+views.addEventListener('aparte-views-change', ({ detail }) => {
+  const { conversation, open, shown, visible } = detail;
+  localStorage.setItem(`views ${conversation}`, JSON.stringify({ open, shown, visible }));
+});
+views.restore = (conversation) =>
+  JSON.parse(localStorage.getItem(`views ${conversation}`) ?? 'null') as AparteViewsState | null;
+```
+
+`restore` may return a promise, for a store that takes time. What the person opens meanwhile wins. A
+framework has both as it has any element's: `onViewsChange` and `restore` in React,
+`@aparte-views-change` and `:restore` in Vue, `(viewsChange)` and `[restore]` in Angular.
+
+`detail.by` says who changed it: the `person`, the `app` or the `agent`. A view given back is drawn
+once it is looked at. Keep `data` plain, so it can be saved.
+
+## On a phone
+
+Where the split shows one pane at a time, the views cover the chat, with a button back to it. If the
+chat asks something meanwhile, a second button says so and leads to the question. A window made narrow
+shows the chat; made wide again, it shows the views again. A conversation opens on its chat there, whatever
+its views were.
+
+## Customize
+
+The tabs, the list and the buttons are drawn by your [kit](/guides/your-own-kit/).
+`--aparte-views-bar-height` is the least height of the row. Its classes are `aparte-views__*`.
+
+Its words follow the chat's language, and `extendLocale` changes them: `viewsLabel`, `viewOpen`,
+`viewOpenIn`, `viewClose`, `viewsEmpty`, `viewsAgentIn`, `viewsBack`.
+
+## Accessibility
+
+- The row is a toolbar, named by the `viewsLabel` key or `label`. Tab reaches it once; the arrows, Home
+  and End go along it; Enter shows a view, and Delete closes it.
+- Closing a view gives the focus to the next tab, and closing the last one to the button that shows the
+  pane.
+- That button says whether the pane is open (`aria-expanded`).
+- A long row scrolls, and the tab shown stays in sight.
+
+## API
+
+<ViewsApi />
+
+</Further>
+
+## Related
+
+- [Shell](/components/shell/) — a terminal to type in, for one of the tabs.
+- [Browser](/components/browser/) — the page the agent builds, for another.
+- [Diff](/components/diff/) — what the agent changed.
+- [Agent template](/templates/agent-workshop/) — all of them together, running.

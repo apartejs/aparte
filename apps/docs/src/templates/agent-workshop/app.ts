@@ -2,7 +2,7 @@
  * The Agent's behaviour, in the order an app writes it: Markdown and highlighting, the four tools
  * and how each shows (a command's output, an edit's diff), the plan and the artifact tool, the
  * approval modes, a scripted model behind the real client, its sub-agents, the conversation, the
- * workspace panel, and the three modes (src/templates/runtime.ts).
+ * views beside the chat, and the three modes (src/templates/runtime.ts).
  */
 import {
     aparteGlobalConfig,
@@ -14,6 +14,7 @@ import {
     type AparteChatViewport,
     type AparteMessage,
     type AparteSegment,
+    type AparteViews,
 } from '@aparte/core/all';
 import { setupAparteKit } from '@aparte/kit';
 import { setupApproval } from '@aparte/plugin-approval';
@@ -22,27 +23,27 @@ import { setupPlanCard } from '@aparte/plugin-cards/plan';
 import { setupDiff } from '@aparte/plugin-diff';
 import { aparteCodeTheme, setupShikiProviderFromHighlighter } from '@aparte/plugin-shiki/core';
 import { setupStreamingMarkdownProvider } from '@aparte/plugin-streaming-markdown';
-import { connectSubagentView, setupSubagents } from '@aparte/plugin-subagents';
+import { setupSubagents } from '@aparte/plugin-subagents';
 import { setupTerminal } from '@aparte/plugin-terminal';
 import { createScenarioProvider, scenarioSubagentTool } from '@aparte/provider-scenario';
+import css from '@shikijs/langs/css';
 import diff from '@shikijs/langs/diff';
+import html from '@shikijs/langs/html';
+import javascript from '@shikijs/langs/javascript';
 import json from '@shikijs/langs/json';
-import typescript from '@shikijs/langs/typescript';
 import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
 import { createMemoryStore } from '../store';
-import { initialFiles } from './repo';
+import { createProject } from './project';
 import { INVESTIGATORS, PLAY_QUESTION, route, SCENARIOS, SEED_STEPS, SUGGESTIONS } from './scenario';
 import { createToolbox, editOf, PLAN_TOOL, planReceipt, statusOf, summaryOf, TOOLS, type Outcome, type ToolName } from './tools';
-import { createWorkspace, FIRST_FILE } from './workspace';
+import { registerViews } from './views';
 
 type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 
 /** How long each tool takes, so the row and the status line are seen running. */
 const LATENCY: Record<ToolName, number> = { read_file: 350, search: 450, write_file: 400, run_command: 250 };
-/** And between two lines of a command. */
-const LINE = 45;
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, reducedMotion() ? 0 : ms));
 
@@ -50,31 +51,34 @@ async function main(): Promise<void> {
     followTheme();
 
     // Markdown and highlighting before anything renders: a bubble drawn first would show its raw
-    // text, then be drawn again. Shiki's /core entry with the three grammars this app shows, in
+    // text, then be drawn again. Shiki's /core entry with the grammars this app shows, in
     // the colours of the chat.
     setupAparteKit();
     setupStreamingMarkdownProvider();
     setupShikiProviderFromHighlighter(
-        await createHighlighterCore({ themes: [aparteCodeTheme], langs: [typescript, json, diff], engine: createJavaScriptRegexEngine() }),
+        await createHighlighterCore({ themes: [aparteCodeTheme], langs: [javascript, html, css, json, diff], engine: createJavaScriptRegexEngine() }),
         { theme: 'aparte' },
     );
     // The `create_artifact` tool and its card: the agent's pull-request summary.
     setupArtifacts();
 
     const root = document.querySelector<HTMLElement>('.agent-workshop')!;
-    // A review from Changes goes to the agent as the person's next message, through the chat's
-    // session: what the person was writing stays where it is, and during a reply it waits its turn.
-    const workspace = createWorkspace(root.querySelector('.agent-workshop__workspace')!, initialFiles(), {
+    const chat = root.querySelector<HTMLElement>('aparte-chat')!;
+    const views = root.querySelector<AparteViews>('aparte-views')!;
+    const project = createProject();
+    const toolbox = createToolbox(project);
+    registerViews(views, {
+        project,
+        chat,
+        // A review goes to the agent as the person's next message, through the chat's session: what
+        // the person was writing stays where it is, and during a reply it waits its turn.
         sendReview(text) {
-            const session = sessionOf(root.querySelector<HTMLElement>('aparte-chat')!);
+            const session = sessionOf(chat);
             if (!session) return false;
             void session.send(text);
-            // On a phone, where one pane shows at a time, the answer is in the chat.
-            root.querySelector<HTMLElement & { pane: 'start' | 'end' }>('aparte-split')!.pane = 'start';
             return true;
         },
     });
-    const toolbox = createToolbox(workspace);
     const status = root.querySelector('aparte-chat-status')!;
     // The status line under the reply speaks for the agent's own calls: a sub-agent's say what they
     // do on its line, and a second voice under the reply, coming and going, moved the reply.
@@ -91,17 +95,12 @@ async function main(): Promise<void> {
                 status.setAttribute('visible', '');
             }
             try {
-                if (tool.name === 'run_command') workspace.follow('terminal');
                 await pause(LATENCY[tool.name]);
-                const outcome = toolbox[tool.name](call.input);
-                // A command is watched as it writes, a line at a time, as a process hands them over.
-                if (tool.name === 'run_command') {
-                    for (const line of (outcome.structuredContent as { output: string }).output.split('\n')) {
-                        if (signal?.aborted) break;
-                        context?.run?.output(`${line}\n`);
-                        await pause(LINE);
-                    }
-                }
+                // A command is watched as it writes, under its line.
+                const outcome = await toolbox[tool.name](call.input, {
+                    write: (text) => { context?.run?.output(text); },
+                    signal: signal ?? new AbortController().signal,
+                });
                 return { toolCallId: call.id, ...outcome };
             } finally {
                 if (own) status.removeAttribute('visible');
@@ -116,12 +115,12 @@ async function main(): Promise<void> {
         });
     }
     // Two of them show better than raw: a command and what it writes, under its line and in the
-    // workspace's Terminal, and an edit as a diff, in the question that comes before it too.
+    // agent's own terminal, and an edit as a diff, in the question that comes before it too.
     setupTerminal({ tool: 'run_command' });
     setupDiff({
         tool: 'write_file',
         preview: (input) => {
-            const change = editOf(input, workspace.files);
+            const change = editOf(input, project.files);
             return typeof change === 'string' ? null : change;
         },
     });
@@ -157,7 +156,7 @@ async function main(): Promise<void> {
     // Sub-agents: the model hands parts of a job to `delegate`, which runs each one as a loop of
     // its own on this page's tools. Each gets one line under the call (its name, its task, what it
     // is running, "1 tool · 2 s"), and the line opens on its own rows and terminal output. Its
-    // Open button shows the same conversation in the workspace, in a tab of its own, live.
+    // Open button shows the same conversation beside the chat, in a tab of its own, live.
     const delegate = scenarioSubagentTool(model);
     aparteGlobalConfig.registerTool(delegate.tool, delegate.handler);
     setupSubagents({ details: 'transcript', open: 'event' });
@@ -183,31 +182,12 @@ async function main(): Promise<void> {
     const suggestions = root.querySelector<HTMLElement & { suggestions: typeof SUGGESTIONS }>('aparte-suggestions')!;
     suggestions.suggestions = SUGGESTIONS;
 
-    workspace.open(FIRST_FILE, 'opened');
-
-    // The sub-agent tab: no split to open here (the workspace is always beside the chat), so the
-    // wiring hands the layout to the workspace, and on a phone the split shows the workspace pane.
-    const split = root.querySelector<HTMLElement & { pane: 'start' | 'end' }>('aparte-split')!;
-    connectSubagentView({
-        chat: root.querySelector('aparte-chat')!,
-        view: root.querySelector('aparte-subagent-view')!,
-        onOpen: ({ name }) => {
-            workspace.showAgent(name ?? 'Sub-agent');
-            split.pane = 'end';
-        },
-        onClose: () => {
-            workspace.hideAgent();
-            split.pane = 'start';
-        },
-    });
-
     const viewport = root.querySelector<AparteChatViewport>('aparte-chat-viewport')!;
     const composer = root.querySelector<Composer>('aparte-composer')!;
     const mode = templateMode();
 
     // The conversation is kept, in memory here: a task has one of its own, and what was allowed in
     // it stays allowed there. A real app hands the manager a store of its own, and a list.
-    const chat = root.querySelector<HTMLElement>('aparte-chat')!;
     const manager = new AparteConversationManager(createMemoryStore([]));
     aparteGlobalConfig.setConversationManager(manager);
     const conversations = new AparteConversationController({
@@ -224,36 +204,49 @@ async function main(): Promise<void> {
     conversations.bind();
     await manager.init();
     root.querySelector('[data-agent-new]')!.addEventListener('click', () => {
+        const done = views.conversation;
         void conversations.setConversationId(null);
-        workspace.reset();
-        split.pane = 'start';
+        // Nothing leads back to the task that ends here: its views go, and what runs in them stops.
+        if (done !== null) views.forget(done);
+        project.reset();
         chat.querySelector<HTMLElement>('aparte-composer-input')?.focus();
     });
 
+    /** The page beside the chat, as if somebody had opened it: 60 minutes, then 90 once the agent has fixed it. */
+    const openPage = (): void => {
+        const { port } = project.serve();
+        views.open('browser', { data: { url: `http://localhost:${port}/` } });
+    };
+
     if (mode === 'thumb') {
         // The tile shows the task half done, at once: the same tools, run without the model.
-        viewport.setMessages(seedConversation(toolbox));
-        workspace.select('files');
+        viewport.setMessages(await seedConversation(toolbox));
+        openPage();
         // The gauge reads the usage a turn reports; the tile has had no turn, so it is given one.
         root.querySelector<HTMLElement & { used: number | null }>('aparte-context')!.used = 7920;
     } else if (mode === 'play') {
         // Auto, so the showcase runs to the end without waiting on a click; the switch shows it.
         approval.setMode('auto');
+        openPage();
         whenShown(() => void typeAndSend(composer, PLAY_QUESTION));
     }
 }
 
 /** The tile's conversation: the question, and the agent's reply up to the fix (scenario.ts). */
-function seedConversation(toolbox: ReturnType<typeof createToolbox>): AparteMessage[] {
-    const segments: AparteSegment[] = SEED_STEPS.map((step, i): AparteSegment => {
+async function seedConversation(toolbox: ReturnType<typeof createToolbox>): Promise<AparteMessage[]> {
+    const going = { write: () => {}, signal: new AbortController().signal };
+    const segments: AparteSegment[] = [];
+    // In turn: each step runs on what the one before left.
+    for (const [i, step] of SEED_STEPS.entries()) segments.push(await seed(step, i));
+    async function seed(step: (typeof SEED_STEPS)[number], i: number): Promise<AparteSegment> {
         const id = `s${i}`;
         if ('thinking' in step) return { id, type: 'thinking', isStreaming: false, label: 'Thinking', content: step.thinking };
         if ('text' in step) return { id, type: 'text', content: step.text };
         const toolCall = { id: `t${i}`, name: step.tool, input: step.input };
         if (step.rejected) return { id, type: 'tool_call', status: 'rejected', toolCall, result: `The user rejected this tool call and said: ${step.rejected}` };
-        const { content: result, structuredContent, isError } = step.tool === PLAN_TOOL.name ? { content: planReceipt(step.input) } as Outcome : toolbox[step.tool](step.input);
+        const { content: result, structuredContent, isError } = step.tool === PLAN_TOOL.name ? { content: planReceipt(step.input) } as Outcome : await toolbox[step.tool](step.input, going);
         return { id, type: 'tool_call', status: isError ? 'failed' : 'resolved', toolCall, result, ...(structuredContent ? { structuredResult: structuredContent } : {}) };
-    });
+    }
     const at = Date.parse('2026-10-16T10:12:00');
     return [
         { id: 'u1', role: 'user', content: PLAY_QUESTION, timestamp: at },

@@ -108,6 +108,89 @@ export const LAYOUT_DEMOS: DemoEntry[] = [
 <aparte-conversation-list loading style="max-width: 20rem"></aparte-conversation-list>`,
     },
 
+    // ── Views ─────────────────────────────────────────────────────────────────
+    {
+        id: 'views-beside',
+        title: 'Tabs beside a chat: a note, a page and a terminal',
+        plugins: ['terminal'],
+        html: `<!-- Nothing opens by itself in your app: here a note is open, so there is something to see. -->
+<div class="aparte-app-header">
+  <span class="aparte-app-header__title">Field notes</span>
+  <div class="aparte-app-header__actions">
+    <button class="aparte-btn aparte-btn--sm aparte-btn--surface" type="button" data-aparte-views-toggle>Views</button>
+  </div>
+</div>
+<aparte-split position="38" breakpoint="30rem" style="height: 24rem">
+  <aparte-chat>
+    <aparte-chat-viewport>
+      <aparte-chat-bubble message-id="u1" data-role="user" content="Where can I write this down?"></aparte-chat-bubble>
+      <aparte-chat-bubble message-id="a1" data-role="assistant" name="Assistant" content="In a note, beside us. Open as many as you like."></aparte-chat-bubble>
+    </aparte-chat-viewport>
+  </aparte-chat>
+  <aparte-views></aparte-views>
+</aparte-split>
+
+<script>
+  const views = document.querySelector('aparte-views');
+
+  // A kind is a name, an icon, and what fills the box of each one opened.
+  views.registerView({
+    id: 'note', label: 'Note', icon: 'edit',
+    mount(host, view) {
+      const field = document.createElement('textarea');
+      field.setAttribute('aria-label', view.title);
+      field.style.cssText = 'border: 0; padding: 1rem; resize: none; font: inherit; color: inherit; background: none';
+      field.value = view.data ?? '';
+      host.append(field);
+      return { update() {}, destroy: () => field.remove(), focus: () => field.focus() };
+    },
+  });
+  views.registerView({
+    id: 'page', label: 'Browser', icon: 'maximize', unique: true,
+    mount(host, view) {
+      const browser = document.createElement('aparte-browser');
+      browser.resolve = () => ({ title: 'Preview', srcdoc: '<!doctype html><style>:root { color-scheme: light dark; font: 16px/1.5 system-ui; padding: 1.5rem }</style><h1>It runs.</h1>' });
+      browser.addEventListener('aparte-browser-navigate', (event) => view.update({ label: event.detail.title }));
+      host.append(browser);
+      browser.url = 'http://localhost:5173/';
+      return { update() {}, destroy: () => browser.remove() };
+    },
+  });
+  views.registerView({
+    id: 'terminal', label: 'Terminal', icon: 'terminal',
+    mount(host) {
+      const shell = document.createElement('aparte-shell');
+      shell.cwd = '~/notes';
+      // Yours sends the line to a real shell.
+      shell.run = (line, { write }) => { write(line + ': this page runs no command.'); return { exitCode: 127 }; };
+      host.append(shell);
+      return { update() {}, destroy: () => shell.remove(), focus: () => shell.focus() };
+    },
+  });
+
+  views.open('note', { data: 'The ferry leaves at 9:40, not 9:15.' });
+</script>`,
+    },
+    {
+        id: 'browser-page',
+        title: 'A page of yours, shown beside the chat',
+        html: `<aparte-browser style="height: 22rem"></aparte-browser>
+
+<script>
+  const browser = document.querySelector('aparte-browser');
+
+  // Yours asks the server that builds the page, or shows the address of one that runs.
+  browser.resolve = (url) => new URL(url).port === '5173'
+    ? {
+        title: 'Tides',
+        srcdoc: '<!doctype html><style>:root { color-scheme: light dark; font: 16px/1.5 system-ui; padding: 2rem } button { font: inherit; padding: .4rem .9rem }</style>'
+          + '<h1>High water at 14:20</h1><p>Seen <b>0</b> times.</p><button onclick="document.querySelector(\\'b\\').textContent++">Seen</button>',
+      }
+    : { refused: 'Nothing answers at ' + new URL(url).host + '.' };
+  browser.url = 'localhost:5173';
+</script>`,
+    },
+
     // ── Split ─────────────────────────────────────────────────────────────────
     {
         id: 'split-vertical',
