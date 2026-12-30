@@ -19,6 +19,7 @@
     "@aparte/plugin-shiki": "workspace:*",
     "@aparte/plugin-katex": "workspace:*",
     "@aparte/plugin-mermaid": "workspace:*",
+    "@aparte/plugin-speech": "workspace:*",
     "@aparte/plugin-streaming-markdown": "workspace:*",
     "@aparte/plugin-subagents": "workspace:*",
     "@aparte/provider-openai-compat": "workspace:*",

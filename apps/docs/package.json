@@ -45,6 +45,7 @@
         "@aparte/plugin-cards": "workspace:*",
         "@aparte/plugin-chartjs": "workspace:*",
         "@aparte/plugin-diff": "workspace:*",
+        "@aparte/plugin-speech": "workspace:*",
         "@aparte/plugin-echarts": "workspace:*",
         "@aparte/plugin-katex": "workspace:*",
         "@aparte/plugin-marked": "workspace:*",

@@ -314,6 +314,7 @@ const SATELLITES = [
     ['@aparte/plugin-subagents', 'packages/plugins/subagents'],
     ['@aparte/plugin-diff', 'packages/plugins/diff'],
     ['@aparte/plugin-a2ui', 'packages/plugins/a2ui'],
+    ['@aparte/plugin-speech', 'packages/plugins/speech'],
     ['@aparte/provider-ai-sdk','packages/providers/ai/ai-sdk'],
     ['@aparte/provider-scenario', 'packages/providers/ai/scenario'],
     ['@aparte/provider-transformers', 'packages/providers/ai/transformers'],

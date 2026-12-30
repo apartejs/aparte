@@ -51,6 +51,9 @@ import { setupAskUser } from '@aparte/plugin-ask-user';
 // defined before the first render — a dynamic import would leave the tag inert until it
 // landed, which is the right trade only for something the page can do without.
 import { setupApproval } from '@aparte/plugin-approval';
+// Static for the same reason: it brings `<aparte-dictation>`, the microphone, on all six sites —
+// just before Send in vanilla's own markup, in the toolbar of the four wrappers.
+import { recordedSpeech, setupSpeech } from '@aparte/plugin-speech';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import { runStreamAgent } from '@aparte/engine';
 import { setupCompaction } from '@aparte/plugin-compaction';
@@ -113,6 +116,18 @@ async function run(): Promise<SiteSetup> {
     //     tools below — `registerIcons` adds them to the set rather than replacing it.
     aparteGlobalConfig.setIconProvider({ send: () => arrowUpIcon, paperclip: () => plusIcon });
     aparteGlobalConfig.registerIcons({ search: () => searchIcon, globe: () => globeIcon });
+
+    // 0c. Dictation: the browser's own speech recognition needs nothing. `?speech=recorded` is an
+    //     engine of the app's instead: the voice is recorded and handed to a function, which
+    //     would call your server. This one has none, so it says what it was given.
+    if (new URLSearchParams(location.search).get('speech') === 'recorded') {
+        setupSpeech({
+            engine: recordedSpeech(async ({ audio, lang }) => {
+                await new Promise((resolve) => { setTimeout(resolve, 900); });
+                return `[${Math.max(1, Math.round(audio.size / 1024))} KB of ${audio.type.split(';')[0]}, ${lang}]`;
+            }),
+        });
+    }
 
     // 1. Renderers + Markdown rendering for assistant replies.
     registerDefaultRenderers();
@@ -459,7 +474,9 @@ export function mountModelSelector(slot: HTMLElement | null, fallback?: HTMLElem
         // At the end of the row: DOM order plus `margin-inline-start: auto`, the one
         // placement rule the toolbar has (no left/right — a logical property, so the
         // control changes sides with the reading direction).
-        selector.style.marginInlineStart = 'auto';
+        // The microphone, where a wrapper's toolbar has it, already holds that margin: two would
+        // share the space and leave it in the middle of the row.
+        if (!fallback?.querySelector('aparte-dictation')) selector.style.marginInlineStart = 'auto';
         fallback?.append(selector, reasoning);
     });
 }

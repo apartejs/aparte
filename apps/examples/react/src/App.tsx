@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AparteChat, createAparteElement, useAparteChat } from '@aparte/react';
 import { approvalModeElement } from '@aparte/plugin-approval';
+import { dictationElement } from '@aparte/plugin-speech';
 import type { AparteConversationList, AparteConversationListItem } from '@aparte/core';
 import { mountModelSelector } from '../../_shared/site-setup';
 import { routeLink } from '../../_shared/links';
@@ -21,6 +22,8 @@ const SUGGESTIONS_JSON = JSON.stringify(WELCOME_SUGGESTIONS);
 // component of it — typed props, `labels` set as the property it is, an `onApprovalModeChange`.
 // At module level, so it is one component for the life of the page.
 const ApprovalMode = createAparteElement(approvalModeElement);
+// The microphone, made the same way.
+const Dictation = createAparteElement(dictationElement);
 // The site's own names for the modes; the ones it leaves out keep the plugin's.
 const APPROVAL_LABELS = { ask: 'Ask first' };
 
@@ -167,10 +170,14 @@ export default function App({ scenarioMode }: { scenarioMode: boolean }) {
                         // `?links=route` a same-site one is the app's to open (the shared
                         // `routeLink`), so the event is cancelled; another site keeps its new tab.
                         onLinkClick={(detail, event) => { if (routeLink(detail.href)) event.preventDefault(); }}
-                        // The toolbar row under the composer: the approval switch, and the
-                        // model selector too under `?selector=toolbar`. The switch is the
-                        // component made from the plugin's spec, above.
-                        toolbar={<ApprovalMode labels={APPROVAL_LABELS} />}
+                        // The toolbar row under the composer: the approval switch, the
+                        // microphone at its end, and the model selector too under
+                        // `?selector=toolbar`. The first two are the components made from the
+                        // plugins' specs, above.
+                        toolbar={<>
+                            <ApprovalMode labels={APPROVAL_LABELS} />
+                            <Dictation style={{ marginInlineStart: 'auto' }} />
+                        </>}
                         emptyState={
                             <div className="welcome" id="welcome">
                                 <div className="welcome__body">
