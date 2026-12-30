@@ -327,6 +327,7 @@
     "aparte-views": {
       "package": "@aparte/core",
       "attributes": [
+        "conversation",
         "for",
         "label",
         "visible"

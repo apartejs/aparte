@@ -333,9 +333,18 @@ describe('the element directives', () => {
 
         <aparte-suggestions suggestions='["Hi"]' target="t" [emptyOnly]="true" mode="fill"
             (suggestion)="seen['suggestion'] = true"></aparte-suggestions>
+
+        <aparte-views for="t" label="Beside the chat" [visible]="true" [restore]="restore" [conversation]="'c1'"
+            (viewClose)="seen['viewClose'] = true" (viewsChange)="seen['viewsChange'] = true"></aparte-views>
+
+        <aparte-browser url="about:blank" [resolve]="resolve" [starts]="starts"
+            (browserNavigate)="seen['browserNavigate'] = true"></aparte-browser>
     `,
 })
 class EverythingHost {
+    readonly restore = (): null => null;
+    readonly resolve = (): { srcdoc: string } => ({ srcdoc: '<p>Hi</p>' });
+    readonly starts = [{ label: 'The app', act: (): void => {} }];
     readonly seen: Record<string, boolean> = {};
     lastAction: { actionId?: string } | null = null;
 }
@@ -412,10 +421,20 @@ describe('the element directives, across the whole surface', () => {
         ['aparte-suggestions', 'target', 't'],
         ['aparte-suggestions', 'empty-only', ''],
         ['aparte-suggestions', 'mode', 'fill'],
+        ['aparte-views', 'for', 't'],
+        ['aparte-views', 'label', 'Beside the chat'],
+        ['aparte-views', 'visible', ''],
+        ['aparte-browser', 'url', 'about:blank'],
     ];
 
     it.each(ATTRS)('%s writes [%s]', (tag, attr, expected) => {
         expect(at(tag).getAttribute(attr)).toBe(expected);
+    });
+
+    it('hands the pane and the browser what only a property can carry', () => {
+        const { restore, resolve, starts } = fixture.componentInstance;
+        expect(at('aparte-views')).toMatchObject({ restore, conversation: 'c1' });
+        expect(at('aparte-browser')).toMatchObject({ resolve, starts });
     });
 
     /** tag, event name, the key the host records it under. */
@@ -452,6 +471,9 @@ describe('the element directives, across the whole surface', () => {
         ['aparte-sidebar', 'aparte-sidebar-toggle', 'sidebarToggle'],
         ['aparte-split', 'aparte-split-resize', 'splitResize'],
         ['aparte-suggestions', 'aparte-suggestion', 'suggestion'],
+        ['aparte-views', 'aparte-view-close', 'viewClose'],
+        ['aparte-views', 'aparte-views-change', 'viewsChange'],
+        ['aparte-browser', 'aparte-browser-navigate', 'browserNavigate'],
     ];
 
     it.each(EVENTS)('%s forwards %s', (tag, event, key) => {

@@ -119,6 +119,7 @@ const onPage = new Set<Neighbour>();
  * @attr {string} for - The `id` of the chat the views go with. Without it, the chat of the `<aparte-split>` around them.
  * @attr {string} label - The row's accessible name. Defaults to the locale's `viewsLabel`.
  * @attr {boolean} visible - The pane is on screen. Reflected.
+ * @attr {string | null} conversation - The conversation whose views are on screen. Set it when no conversation controller holds the chat; without it, it is one that has no message yet.
  *
  * @fires {CustomEvent<AparteViewsChangeDetail>} aparte-views-change - A view was opened, shown, renamed or closed, or the pane shown or hidden: `{ open, shown, visible, conversation, by }`, for the conversation it names. Bubbles.
  * @fires {CustomEvent<AparteViewCloseDetail>} aparte-view-close - A view is about to close, `{ id, type, by }`. Cancelable: `preventDefault()` keeps it open. Bubbles.
@@ -157,7 +158,7 @@ const onPage = new Set<Neighbour>();
  */
 export class AparteViews extends HTMLElement {
     static get observedAttributes(): string[] {
-        return ['for', 'label', 'visible'];
+        return ['for', 'label', 'visible', 'conversation'];
     }
 
     /** The kinds told to this pane alone, and all of them with its config's. */
@@ -320,6 +321,12 @@ export class AparteViews extends HTMLElement {
     }
 
     set conversation(id: string | null) {
+        const pane = this._panes.get(null);
+        // Shown before its first conversation was named, as a template may do: it is that one's pane.
+        if (!this._told && id !== null && pane?.views.visible && pane.views.open.length === 0 && !this._panes.has(id)) {
+            pane.asked = false;
+            this._name(pane, id);
+        }
         this._told = true;
         this._go(id);
     }
@@ -393,7 +400,9 @@ export class AparteViews extends HTMLElement {
     }
 
     attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
-        if (previous === value || !this._ready || this._reflecting) return;
+        if (previous === value) return;
+        if (name === 'conversation') { this.conversation = value; return; }
+        if (!this._ready || this._reflecting) return;
         if (name === 'visible') { this._setVisible(value !== null, 'app'); return; }
         if (name === 'for') { this._listen(); this._watchChat(); this._readKinds(); }
         this._draw();
@@ -484,15 +493,18 @@ export class AparteViews extends HTMLElement {
         const pane = this._panes.get(null);
         const there = this._panes.get(id);
         // Named already, by an app that says the conversation first: its place is there, and empty.
-        if (pane && pane.views.open.length > 0 && !there?.views.open.length) {
-            this._panes.delete(null);
-            this._panes.set(id, pane);
-            // What was kept for the one with no name is not the next one's.
-            this._tell({ open: [], shown: null, visible: false, conversation: null, by: 'app' });
-            this._announce('app', pane);
-        }
+        if (pane && pane.views.open.length > 0 && !there?.views.open.length) this._name(pane, id);
         if (this._conversation === null) this._go(id);
         else this._arrive();
+    }
+
+    /** The pane that had no conversation is `id`'s. */
+    private _name(pane: Pane, id: string): void {
+        this._panes.delete(null);
+        this._panes.set(id, pane);
+        // What was kept for the one with no name is not the next one's.
+        this._tell({ open: [], shown: null, visible: false, conversation: null, by: 'app' });
+        this._announce('app', pane);
     }
 
     // ─── Opening and closing ──────────────────────────────────────────────

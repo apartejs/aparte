@@ -174,7 +174,7 @@ describe('on the real manifest', () => {
         expect(withProperties.map((m) => [m.tag, m.properties.map((p) => p.name)])).toEqual([
             ['aparte-browser', ['resolve', 'starts']],
             ['aparte-conversation-list', ['conversations', 'moveTargets', 'renderMeta']],
-            ['aparte-views', ['restore', 'conversation']],
+            ['aparte-views', ['restore']],
         ]);
     });
 });

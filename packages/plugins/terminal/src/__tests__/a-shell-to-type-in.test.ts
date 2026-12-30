@@ -34,6 +34,17 @@ describe('<aparte-shell>', () => {
         expect(cwd()).toBe('~/app');
     });
 
+    it('moves to the folder the app gives, and says which one it is in', async () => {
+        const run = vi.fn<AparteShellRun>(() => ({ cwd: '~/app/src' }));
+        shell.run = run;
+        expect(shell.run).toBe(run);
+        shell.cwd = '~/site';
+        expect(cwd()).toBe('~/site');
+        await type('cd src');
+        expect(run.mock.calls[0]![1].cwd).toBe('~/site');
+        expect(shell.cwd).toBe('~/app/src');
+    });
+
     it('runs a line, shows what it writes, and moves to the folder it ends in', async () => {
         const run = vi.fn<AparteShellRun>(async (_line, { write }) => { write('one\n'); await tick(); write('\u001b[31mtwo\u001b[0m'); return { exitCode: 0, cwd: '~/app/src' }; });
         shell.run = run;

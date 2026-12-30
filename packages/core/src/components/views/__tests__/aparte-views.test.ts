@@ -352,6 +352,43 @@ describe('<aparte-views>', () => {
 });
 
 describe('the views of each conversation', () => {
+    it('stays shown when its first conversation is named after it was, and only that once', () => {
+        document.body.innerHTML = '<aparte-views></aparte-views>';
+        const views = document.querySelector<AparteViews>('aparte-views')!;
+        views.setAttribute('visible', '');
+        views.setAttribute('conversation', 'one');
+        expect(views.visible).toBe(true);
+        expect(views.hasAttribute('visible')).toBe(true);
+        views.setAttribute('conversation', 'two');
+        expect(views.visible).toBe(false);
+        // What the app kept of the first one has the last word.
+        document.body.innerHTML = '<aparte-views></aparte-views>';
+        const kept = document.querySelector<AparteViews>('aparte-views')!;
+        kept.restore = (id) => (id === 'one' ? { open: [], shown: null, visible: false } : null);
+        kept.setAttribute('visible', '');
+        kept.setAttribute('conversation', 'one');
+        expect(kept.visible).toBe(false);
+    });
+
+    it('takes the conversation from its attribute too, in the page from the start or written since', () => {
+        document.body.innerHTML = '<aparte-views conversation="one"></aparte-views>';
+        const views = document.querySelector<AparteViews>('aparte-views')!;
+        expect(views.conversation).toBe('one');
+        views.registerView({ id: 'note', label: 'Note', mount: () => ({ update() {}, destroy() {} }) });
+        views.open('note');
+        views.setAttribute('conversation', 'two');
+        expect(views.conversation).toBe('two');
+        expect(views.state.open).toEqual([]);
+        views.setAttribute('conversation', 'one');
+        expect(views.state.open).toHaveLength(1);
+        views.removeAttribute('conversation');
+        expect(views.conversation).toBeNull();
+        // Moved in the page, it keeps what the app said since.
+        views.conversation = 'two';
+        document.body.append(views);
+        expect(views.conversation).toBe('two');
+    });
+
     it('hides them, alive, when another opens, and shows them again', () => {
         views.conversation = 'one';
         views.open('terminal');
