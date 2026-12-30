@@ -563,6 +563,8 @@ export class AparteConversationController {
         this._onPageHidden = (e: Event) => {
             if (e.type === 'visibilitychange' && document.visibilityState !== 'hidden') return;
             this._saveMidStream();
+            // What the store refused, here or in a conversation that was left, and nobody has asked it again since.
+            this._manager()?.writeOwed?.();
         };
         if (typeof window !== 'undefined') window.addEventListener('pagehide', this._onPageHidden);
         if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this._onPageHidden);
@@ -762,10 +764,14 @@ export class AparteConversationController {
         // Until the next draft is back, the field still shows the one put away: a switch
         // during that load must not file it under the conversation being opened.
         if (!this._draftAway) this._stashDraft();
+        this._leaveFiles();
         this._draftAway = true;
         try {
             await this._openConversation(id);
-            if (call === this._draftCalls) await this._restoreDraft(call);
+            if (call === this._draftCalls) {
+                this._giveFilesBack();
+                await this._restoreDraft(call);
+            }
         } finally {
             if (call === this._draftCalls) this._draftAway = false;
         }
@@ -787,6 +793,24 @@ export class AparteConversationController {
         if (!waiting) return;
         this._queues.delete(id ?? '');
         this._composer?._backToField(waiting);
+    }
+
+    /** By conversation, the files attached and not sent; the empty key as for {@link _drafts}. In memory, as the page holds them. */
+    private readonly _files = new Map<string, File[]>();
+
+    /** The files of the draft go with it, off the field: left there, they would be sent with another conversation's question. */
+    private _leaveFiles(): void {
+        const composer = this._composer, files = [...composer?.attachments ?? []];
+        if (files.length === 0) return;
+        this._files.set(this._openId() ?? '', files);
+        composer!.clearAttachments();
+    }
+
+    private _giveFilesBack(): void {
+        const key = this._openId() ?? '', files = this._files.get(key), composer = this._composer;
+        if (!files || !composer) return;
+        this._files.delete(key);
+        composer.addAttachments(files);
     }
 
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */

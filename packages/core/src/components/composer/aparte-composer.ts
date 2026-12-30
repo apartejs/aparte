@@ -560,6 +560,7 @@ export class AparteComposer extends HTMLElement {
     /** Append files to the pending attachments and notify. Does not de-duplicate. */
     addAttachments(files: FileList | File[]): void {
         this._attachments = [...this._attachments, ...Array.from(files)];
+        this._syncUploading();
         this._emit('attachments-change', { attachments: this._attachments });
     }
 

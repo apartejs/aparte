@@ -214,7 +214,7 @@ export class AparteConversationManager {
     private _writing = new Map<string, Promise<void>>();
     /**
      * What a write the store refused was counted from, for the next one to carry both; `null` for a
-     * conversation it never took. For a store with `update` alone: a `save` is the whole record.
+     * conversation it never took. See {@link writeOwed}.
      */
     private _owed = new Map<string, AparteConversation | null>();
     /** The list on its way: a conversation created meanwhile waits for it, or the list would replace it. */
@@ -517,17 +517,28 @@ export class AparteConversationManager {
      */
     private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
-        if (!this._adapter.update) return this._inOrder(id, () => this._adapter.save(next));
         return this._inOrder(id, async () => {
             const from = this._owed.has(id) ? this._owed.get(id)! : base;
             try {
-                await (from ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                await (from && this._adapter.update ? this._writeAmongTabs(next, from) : this._adapter.save(next));
                 this._owed.delete(id);
             } catch (err) {
                 this._owed.set(id, from);
                 throw err;
             }
+            this.writeOwed();
         });
+    }
+
+    /**
+     * @internal What the store refused, whichever conversation it is of, tried once more: a write has just
+     * landed, or the page goes. Nobody may come back to that conversation to save it again.
+     */
+    writeOwed(): void {
+        for (const [id, base] of [...this._owed]) {
+            const row = this._find(id);
+            if (row && !this._writing.has(id)) this._write(row, base).catch(() => { /* still owed: with the next one */ });
+        }
     }
 
     private async _writeAmongTabs(next: AparteConversation, base: AparteConversation): Promise<void> {
