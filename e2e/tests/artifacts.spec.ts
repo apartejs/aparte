@@ -13,7 +13,9 @@ import { test, expect, type Page } from '@playwright/test';
 import { installLlmMock, MOCK_ARTIFACT_MARK, MOCK_ARTIFACT_TITLE } from '../helpers/mock-llm.js';
 import { collectPageErrors } from '../helpers/actions.js';
 import { ChatPage } from '../helpers/chat.js';
-import { buildSafePreviewDocument, heldInPlace } from '../../packages/plugins/artifacts/src/preview-document';
+
+/** The card's own document builders. Loaded by the test that uses them: they read core's build, which the job that only lists the tests has not. */
+const builders = () => import('../../packages/plugins/artifacts/src/preview-document');
 
 test('an <artifact> tag in the prose renders as a card that opens on Code, with the prose around it intact', async ({ page }) => {
     const errors = collectPageErrors(page);
@@ -170,6 +172,7 @@ for (const [how, markup] of [
     test(`a previewed document runs, and cannot leave by ${how}`, async ({ page }) => {
         const left: string[] = [];
         await page.route(/attacker\.example/, (route) => { left.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: 'gone' }); });
+        const { buildSafePreviewDocument, heldInPlace } = await builders();
         const srcdoc = heldInPlace(buildSafePreviewDocument('html', `<h1>A document</h1><script>console.log('it ran')</script>${markup}`, 'Page'), 'Page');
         await page.route('https://app.example/', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>App</title><iframe class="held" sandbox="allow-scripts" srcdoc="${srcdoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>` }));
         // Said, not read on its page: Chromium leaves an empty frame where a document tried to go.
@@ -191,12 +194,14 @@ async function previewIn(page: Page, srcdoc: string): Promise<void> {
 }
 
 test('a document an app built still talks with its page, one frame further', async ({ page }) => {
+    const { heldInPlace } = await builders();
     await previewIn(page, heldInPlace("<p id=p>x</p><script>addEventListener('message', (e) => { p.textContent = e.data; }); parent.postMessage({ height: 123 }, '*')</script>", 'Page'));
     await expect(page.frameLocator('#card').frameLocator('iframe').locator('p')).toHaveText('noted');
     expect(await page.evaluate('heard')).toEqual([[true, { height: 123 }]]);
 });
 
 test('a link to a heading of the document goes to it', async ({ page }) => {
+    const { buildSafePreviewDocument, heldInPlace } = await builders();
     await previewIn(page, heldInPlace(buildSafePreviewDocument('html', '<a href="#end">To the end</a><div style="height:2000px"></div><h2 id="end">The end</h2>', 'Page'), 'Page'));
     const doc = page.frameLocator('#card').frameLocator('iframe');
     await doc.getByRole('link').click();
