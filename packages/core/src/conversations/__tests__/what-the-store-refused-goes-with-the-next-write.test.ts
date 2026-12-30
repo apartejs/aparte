@@ -99,6 +99,17 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         expect(manager.conversations.map((c) => c.id)).toEqual([b.id]);
     });
 
+    it('one refused as it was made is kept by a store that answers an unknown conversation with an error', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const { adapter } = manager, { loadFull } = adapter;
+        adapter.loadFull = async (id) => { if (!disk.rows.has(id)) throw new Error('404'); return loadFull!.call(adapter, id); };
+        refused.add('a');
+        const a = await manager.createNew('a');
+        refused.clear();
+        await manager.updateMessages(a.id, [asked('a1')]);
+        expect(disk.kept(a.id)).toEqual(['a1']);
+    });
+
     it('one the store took without being able to say so is not written over', async () => {
         const { disk, manager, answerLost } = await managed(update);
         const b = await manager.createNew('b');

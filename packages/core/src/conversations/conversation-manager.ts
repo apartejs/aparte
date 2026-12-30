@@ -564,7 +564,10 @@ export class AparteConversationManager {
         };
         if (this._adapter.update && base) await this._adapter.update(id, change);
         else {
-            const stored = this._adapter.loadFull ? await this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id);
+            const read = async (): Promise<AparteConversation | null | undefined> =>
+                (this._adapter.loadFull ? this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id));
+            // One it never said it took is most often not there, which a store may say by an error (a 404).
+            const stored = base ? await read() : await read().catch(() => null);
             const record = change(stored ? { ...stored, messages: stored.messages ?? [] } : null);
             if (record) await this._adapter.save(record);
         }
