@@ -96,23 +96,26 @@ The arguments are two strings and a path; a person approving an edit wants to re
 A tool's display can draw it with `approvalPreview`, which receives the call (its name and its
 input) when the question is asked and returns an element, a string of HTML (sanitised, as every
 string the library inserts as HTML is), or `null` for nothing. What it returns is mounted between
-the question and the buttons, under the arguments, and scrolls on its own if it is tall.
+the question and the buttons, under the arguments, and scrolls on its own if it is tall: it fades at the
+bottom, as the arguments do, while there is more to read.
 
 ```ts
-import { aparteGlobalConfig } from '@aparte/core';
+import { aparteGlobalConfig, showHidden } from '@aparte/core';
 
 aparteGlobalConfig.registerToolDisplay('send_email', {
   approvalPreview: (call) => {
     const input = call.input as { to: string; subject: string };
     const preview = document.createElement('p');
-    preview.textContent = `To ${input.to}: ${input.subject}`;
+    preview.textContent = showHidden(`To ${input.to}: ${input.subject}`);
     return preview;
   },
 });
 ```
 
 Build it from the input, never from a sentence the model wrote to persuade: it is the evidence for
-the decision. A function that throws leaves the plain arguments. For an edit tool,
+the decision. `showHidden` writes out the characters nobody can see and the ones that turn a text around
+(`\u202E`), which can make an address read as another; the arguments and the diff do it already.
+A function that throws leaves the plain arguments. For an edit tool,
 [`setupDiff`](/components/diff/#in-the-approval-question) registers a diff preview for you. When you
 call `requestUserInput()` yourself, the same element goes in `preview`.
 

@@ -26,6 +26,19 @@ describe('the approval preview of setupDiff', () => {
         expect(shown.diff).toEqual({ path: 'a.ts', before: 'x\n', after: 'y\n' });
     });
 
+    it.each([['without a highlighter', false], ['through one', true]])('spells out what turns a line around, or draws nothing, %s: what is read is what is written', async (_how, coloured) => {
+        if (coloured) aparteGlobalConfig.setHighlightProvider((code) => `<pre class="shiki"><code>${code.split('\n').map((l) => `<span class="line"><span class="k">${l.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</span></span>`).join('\n')}</code></pre>`);
+        stops.push(setupDiff({ tool: 'edit_file' }));
+        const shown = previewOf(callOf({ path: 'src/\u202Ets.nimda', before: 'a\r\nif (level != "user") {\r\n', after: 'a\r\nif (level != "user\u202E \u2066// only for admins\u2069 \u2066") {\r\n' })) as AparteDiff;
+        document.body.append(shown);
+        await new Promise((r) => { setTimeout(r, 0); });
+        const said = [...shown.querySelectorAll('.aparte-diff-line')].map((row) => `${row.getAttribute('data-kind')} ${row.querySelector('.aparte-diff-line__code')!.textContent}`);
+        expect(said).toEqual(['context a', 'del if (level != "user") {', 'add if (level != "user\\u202E \\u2066// only for admins\\u2069 \\u2066") {']);
+        expect(shown.querySelector('.aparte-diff-file__path')!.textContent).toBe('src/\\u202Ets.nimda');
+        expect(shown.querySelector('.k') !== null, 'coloured').toBe(coloured);
+        shown.remove();
+    });
+
     it('draws old_string and new_string, with the file in file_path', () => {
         stops.push(setupDiff({ tool: 'edit_file' }));
         const shown = previewOf(callOf({ file_path: 'b.ts', old_string: 'one', new_string: 'two' })) as AparteDiff;
