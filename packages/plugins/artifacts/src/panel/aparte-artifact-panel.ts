@@ -361,7 +361,8 @@ export class AparteArtifactPanel extends ElementBase {
         // Close and the body last. The grid places each (panel.css).
         this.prepend(this._title, this._versions);
         this.append(close, this._body);
-        this.setAttribute('role', 'region');
+        // A tab beside the chat is a region of its name already.
+        this.setAttribute('role', this.closest('aparte-views') ? 'group' : 'region');
 
         // In the page now: the kit that draws them is the one of the chat this shows.
         this._wearChat();

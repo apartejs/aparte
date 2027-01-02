@@ -59,7 +59,7 @@ export function changesKind(project: Project, sendReview: (text: string) => bool
                 project.proposal?.answer(yes);
             };
             asked.append(
-                bar(el('span', '', 'The agent asks to make this change.'), button('Reject', 'aparte-btn--ghost', answer(false)), button('Allow', 'aparte-btn--primary aparte-btn--solid', answer(true))),
+                bar(el('span', '', 'The agent asks to make this change.'), button('Deny', 'aparte-btn--ghost', answer(false)), button('Allow', 'aparte-btn--primary aparte-btn--solid', answer(true))),
                 proposed,
             );
 
