@@ -332,3 +332,50 @@ it('a token stream cut as its chat leaves: the next chat given the list says it 
     expect(kept.content).toBe('half');
     expect({ status: kept.status, interrupted: kept.interrupted, streaming: Boolean(kept.isStreaming) }).toEqual({ status: 'completed', interrupted: 'page', streaming: false });
 });
+
+describe('a reply cut with its chat, in the list its parent keeps', () => {
+    /** A chat leaves during its reply; its parent holds the list as it was told last. */
+    const left = async () => {
+        const w = await space();
+        const chat = wrapper({ config: w.config });
+        await settle();
+        (await chat.send(w.replies, 'q1')).say('half');
+        await settle(20);
+        const list = chat.state.told.at(-1)!;
+        return { w, chat, list };
+    };
+    const end = (m: AparteMessage) => [words(m), m.status, m.interrupted];
+
+    it('one that its owner went on writing is not taken back to where it was cut', async () => {
+        const { w, chat, list } = await left();
+        chat.unbind();
+        const reply = list.at(-1)!;
+        const more = [...list.slice(0, -1), { ...reply, segments: reply.segments!.map((s) => ({ ...s, content: 'half and the rest' })) } as AparteMessage];
+        const next = wrapper({ config: w.config }, more);
+        await settle(20);
+        expect([words(next.host.getMessages().at(-1)!), next.state.told]).toEqual(['half and the rest', []]);
+    });
+
+    it('stays cut when its parent hands the older copy back, in an array of its own', async () => {
+        const { w, chat, list } = await left();
+        chat.unbind();
+        const next = wrapper({ config: w.config }, list);
+        await settle(20);
+        next.state.list = list.map((m) => ({ ...m }));
+        next.host.syncBubbles();
+        await settle(20);
+        expect(end(next.host.getMessages().at(-1)!)).toEqual(['half', 'completed', 'page']);
+    });
+
+    it('is taken by a chat that shows it already, and by the one given the list of the chat that left', async () => {
+        const { w, chat, list } = await left();
+        const beside = wrapper({ config: w.config }, list);
+        await settle(20);
+        chat.unbind();
+        await settle(20);
+        expect(end(beside.host.getMessages().at(-1)!)).toEqual(['half', 'completed', 'page']);
+        const next = wrapper({ config: w.config }, list);
+        await settle(20);
+        expect(end(next.state.told.at(-1)!.at(-1)!)).toEqual(['half', 'completed', 'page']);
+    });
+});

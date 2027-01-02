@@ -6,6 +6,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { requestUserInput } from '../../../index.js';
 import type { AparteElicitationPending } from '../../../elicitation/types.js';
+import { defineViews, type AparteViews } from '../../../components/views/aparte-views.js';
 import { Disk, asked, conversation, openPage, settle } from '../pages-on-one-disk.js';
 
 let page: Awaited<ReturnType<typeof openPage>>;
@@ -107,4 +108,24 @@ it('a question a tool asks of itself is told too, and takes its answer from ther
     inbox.at(-1)!.respond({ action: 'accept', content: 'blue' });
     await settle(40);
     expect(got).toEqual([{ action: 'accept', content: 'blue' }]);
+});
+
+it('the pane beside the chat says that somebody waits for the person in the conversation on screen only', async () => {
+    const w = await world();
+    defineViews();
+    const pane = document.createElement('aparte-views') as AparteViews;
+    pane.setAttribute('for', page.chat.el.id);
+    document.body.append(pane);
+    await settle(10);
+    /** What its « Waiting for you » button goes by. */
+    const waits = (): number => (pane as unknown as { _asking: number })._asking;
+    await page.chat.open('b');
+    await w.ask();
+    expect([w.inbox.length, waits()]).toEqual([1, 0]);
+    await page.chat.open('a');
+    await settle(60);
+    expect(waits()).toBe(1);
+    await page.chat.open('b');
+    await settle(40);
+    expect(waits()).toBe(0);
 });

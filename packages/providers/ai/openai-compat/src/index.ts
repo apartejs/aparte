@@ -147,7 +147,7 @@ export interface OpenAICompatProviderOptions {
 }
 
 /** The body fields `buildRequest` writes itself: `extraBody` cannot replace them. */
-const ADAPTER_FIELDS = new Set(['model', 'messages', 'temperature', 'max_tokens', 'max_completion_tokens', 'stream', 'stream_options', 'seed', 'tools', 'tool_choice']);
+const ADAPTER_FIELDS = new Set(['model', 'messages', 'temperature', 'max_tokens', 'stream', 'stream_options', 'seed', 'tools', 'tool_choice']);
 
 // ─── Message / tool shaping (the format half) ────────────────────────────────
 
@@ -623,7 +623,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 model: request.modelId,
                 messages: toOpenAIMessages(request.messages, opts.sendNames === true),
                 temperature: request.temperature,
-                [opts.maxTokensField ?? 'max_tokens']: request.maxTokens,
+                // Absent, it leaves what `extraBody` says of it.
+                ...(request.maxTokens !== undefined ? { [opts.maxTokensField ?? 'max_tokens']: request.maxTokens } : {}),
                 stream: request.stream ?? true,
                 ...((request.stream ?? true) ? { stream_options: { include_usage: true } } : {}),
                 ...(request.seed !== undefined ? { seed: request.seed } : {}),

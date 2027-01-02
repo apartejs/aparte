@@ -40,13 +40,17 @@ it('the page stops, the vendor\'s stream fails with it, and nothing is left unha
 
 it('what a vendor refused with is in the server\'s log, and not in the page', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const said = { error: { message: 'Incorrect API key provided: sk-proj-****abcd', code: 'invalid_api_key' } };
+    const said = { error: { message: `Incorrect API key provided: sk-proj-****abcd, at /chat?key=my-key. ${'x'.repeat(5000)}`, code: 'invalid_api_key' } };
     const handler = createAparteChatHandler({
-        providers: { p: provider((body) => body as never) }, resolveKey: () => 'k', authorize: () => true,
+        providers: { p: provider((body) => body as never) }, resolveKey: () => 'my-key', authorize: () => true,
         fetchImpl: (async () => new Response(JSON.stringify(said), { status: 401 })) as never,
     });
     const response = await handler(post());
     const text = await response.text();
     expect([response.status, text.includes('sk-proj')]).toEqual([401, false]);
-    expect(error.mock.calls.flat()).toEqual(['[aparte] the vendor answered HTTP 401', said]);
+    const [what, words] = error.mock.calls[0] as [string, string];
+    expect(what).toBe('[aparte] the vendor answered HTTP 401');
+    expect(words).toContain('Incorrect API key provided');
+    expect(words).toContain('?key=[key]');
+    expect(words.length).toBeLessThan(2100);
 });

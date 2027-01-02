@@ -528,9 +528,9 @@ export class AparteChatHost {
         const kept = savedCopy(message, true);
         // One paused for a server's answer is not cut: its pause is kept.
         const cut = kept.interrupted ? { ...kept, status: 'completed' as const, isStreaming: false } : kept;
-        let shown = false;
-        for (const other of bound) if (other !== this && other._store !== this._store) shown = other._store.takeCut(cut) || shown;
-        if (!shown) keepCut(cut);
+        for (const other of bound) if (other !== this && other._store !== this._store) other._store.takeCut(cut);
+        // Kept all the same: the list of this chat's parent may be another one than theirs.
+        keepCut(cut);
     }
 
     // ── streaming state ────────────────────────────────────────────────────

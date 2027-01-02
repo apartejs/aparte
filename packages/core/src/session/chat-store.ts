@@ -744,12 +744,15 @@ export class ChatStore implements ChatWrites {
         for (const one of list) {
             let given = readable(one);
             const known = this._repo.getMessage(given.id);
-            const cut = known ? undefined : cutReplies.get(given.id);
+            const cut = cutReplies.get(given.id);
             if (cut) {
                 cutReplies.delete(given.id);
-                if (isUnderWay(given)) {
-                    given = cut;
+                // Only the copy this reply was cut from: one that says more was written since, by its owner.
+                if (!this.busy && isUnderWay(given) && isBehind(given, cut)) {
                     refused = this.tookCut = true;
+                    if (!known || isUnderWay(known.message)) given = cut;
+                    // An older copy may still come after this one.
+                    this._written.add(given.id);
                 }
             }
             if (!known) {

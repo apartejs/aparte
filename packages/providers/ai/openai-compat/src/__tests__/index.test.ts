@@ -197,6 +197,9 @@ describe('createOpenAICompatProvider — factory', () => {
         expect(sent(presets.OPENAI)).not.toHaveProperty('max_tokens');
         expect(sent(presets.MISTRAL)).toMatchObject({ max_tokens: 512 });
         expect(sent(presets.MISTRAL)).not.toHaveProperty('max_completion_tokens');
+        // The app's own, in `extraBody`, when the request caps nothing.
+        const free = createOpenAICompatProvider({ ...presets.OPENAI, extraBody: { max_completion_tokens: 800 } });
+        expect(free.buildRequest!({ modelId: 'm', messages: [{ role: 'user', content: 'hi' }] } as never).body).toMatchObject({ max_completion_tokens: 800 });
     });
 
     it('always includes max_tokens and seed when set (kills the lmstudio/zai drift bugs)', () => {

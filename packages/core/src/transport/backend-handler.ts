@@ -167,7 +167,8 @@ export function createAparteChatHandler(
                 code = parsed?.error?.code;
                 type = parsed?.error?.type;
             } catch { /* not JSON — nothing to salvage, and nothing to leak */ }
-            console.error(`[aparte] the vendor answered HTTP ${vendor.status}`, body ?? raw);
+            // Its first words, and never the key: one that echoes the address it was called at gives it back (`authQuery`).
+            console.error(`[aparte] the vendor answered HTTP ${vendor.status}`, (key ? raw.replaceAll(key, '[key]') : raw).slice(0, 2000));
             // The adapter's reading of the body travels as the code, in the vendor's place: the
             // client acts on it (an overflowing prompt is compacted and resent) and could not
             // read it from a vendor string it has never heard of. The adapter is third-party
