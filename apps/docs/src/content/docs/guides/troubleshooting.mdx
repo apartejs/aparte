@@ -79,7 +79,9 @@ keep the composer from sending until a model is chosen,
 `aparteGlobalConfig.setRequireModelSelection(true)`.
 
 A page that never calls `new AparteClient().start()` looks the same from the outside: nothing
-streams, because nothing answers the send.
+streams, because nothing answers the send. A few seconds later the console says it: `nobody answers
+this chat`. It also says `Two clients answer the same chat` when a second one was started beside the one
+your framework's hook starts.
 
 ## The warning about an API key sent from the browser
 

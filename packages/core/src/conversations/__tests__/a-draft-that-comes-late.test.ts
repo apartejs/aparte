@@ -22,7 +22,7 @@ async function slowDrafts(drafts: Record<string, string>, slow = 20) {
     adapter.loadDraft = async (id) => { await settle(slow); return kept.get(id) ?? null; };
     adapter.saveDraft = async (id, text) => { kept.set(id, text); };
     const page = await openPage(disk, { adapter, keepDrafts: true });
-    return { page, kept, chat: page.chat, field: () => [page.chat.composer.value, page.chat.composer.attachments.map((f) => f.name)] };
+    return { disk, page, kept, chat: page.chat, field: () => [page.chat.composer.value, page.chat.composer.attachments.map((f) => f.name)] };
 }
 
 it('what was drafted in one is not sent in the other by an Enter pressed before the draft comes', async () => {
@@ -59,9 +59,90 @@ it('left before its draft came, a conversation keeps both, and the files attache
     chat.composer.addAttachments([file('one.txt')]);
     await chat.open('a');
     expect(field()).toEqual(['', []]);
-    expect(kept.get('b')).toBe('draft of b');
+    // In the store already: the page may close before the person comes back.
+    expect(kept.get('b')).toBe('draft of b\n\ntyped since');
     await chat.open('b');
     expect(field()).toEqual(['draft of b\n\ntyped since', ['one.txt']]);
+});
+
+/** The page goes at once after: what was typed is nowhere else. */
+const closes = async (page: { close(): void }): Promise<void> => {
+    window.dispatchEvent(new Event('pagehide'));
+    page.close();
+    await settle(50);
+};
+
+it.each([['none was kept', {}, 'typed since'], ['one was kept', { b: 'draft of b' }, 'draft of b\n\ntyped since']])('what is typed before the draft comes is kept when the page closes: %s', async (_what, kept, whole) => {
+    const at = await slowDrafts(kept as Record<string, string>);
+    await at.chat.open('a');
+    void at.chat.open('b');
+    await settle(5);
+    at.chat.composer.setValue('typed since');
+    await closes(at.page);
+    expect(at.kept.get('b')).toBe(whole);
+});
+
+it('and when its conversation was left before, then the page closes', async () => {
+    const { chat, kept, page } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    void chat.open('b');
+    await settle(5);
+    chat.composer.setValue('typed since');
+    await chat.open('a');
+    await closes(page);
+    expect(kept.get('b')).toBe('draft of b\n\ntyped since');
+});
+
+it('a page only hidden while the draft is on its way goes on with it once, and what is taken away since is gone', async () => {
+    const { chat, kept, field } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    const opening = chat.open('b');
+    await settle(5);
+    chat.composer.setValue('typed since');
+    window.dispatchEvent(new Event('pagehide'));
+    await opening;
+    await settle(50);
+    expect(field()).toEqual(['draft of b\n\ntyped since', []]);
+    expect(kept.get('b')).toBe('draft of b\n\ntyped since');
+    // Left as it is, then opened again: whole.
+    await chat.open('a');
+    await chat.open('b');
+    expect(field()).toEqual(['draft of b\n\ntyped since', []]);
+    chat.composer.setValue('draft of b');
+    await chat.open('a');
+    await settle(5);
+    expect(kept.get('b')).toBe('draft of b');
+});
+
+it('a page hidden while a draft of this visit is put back loses none of it', async () => {
+    const { disk, page, chat, field } = await slowDrafts({});
+    await chat.open('b');
+    chat.composer.setValue('draft of b');
+    await chat.open('a');
+    // Its messages are read again, and still on their way when the page is hidden.
+    (page.manager as unknown as { _loaded: Set<string> })._loaded.delete('b');
+    disk.slow = 20;
+    const opening = chat.open('b');
+    await settle(2);
+    chat.composer.setValue('typed since');
+    window.dispatchEvent(new Event('pagehide'));
+    await opening;
+    await settle(50);
+    expect(field()).toEqual(['draft of b\n\ntyped since', []]);
+    await chat.open('a');
+    await chat.open('b');
+    expect(field()).toEqual(['draft of b\n\ntyped since', []]);
+});
+
+it('a store that cannot be read is not written over', async () => {
+    const { chat, kept, page } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    page.manager.adapter.loadDraft = async () => { await settle(20); throw new Error('down'); };
+    void chat.open('b');
+    await settle(5);
+    chat.composer.setValue('typed since');
+    await closes(page);
+    expect(kept.get('b')).toBe('draft of b');
 });
 
 it('left the moment its draft is back, a conversation keeps it once', async () => {

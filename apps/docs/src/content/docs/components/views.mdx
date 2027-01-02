@@ -166,7 +166,7 @@ state while its tab is out of sight.
 | `items(conversation)` | What [a conversation has of it](#what-the-conversation-holds), listed by name. |
 | `opens` | The tools whose lines in the chat [open it](#from-a-line-of-the-chat). |
 | `follows` | The tools [it goes with](#when-the-agent-works). |
-| `mount(host, view)` | Fills the box. It returns `update(view)`, `destroy()`, and `focus()` if the person starts somewhere in it. In a component, `data-autofocus` says where. |
+| `mount(host, view)` | Fills the box. It returns `update(view)`, `destroy()`, and `focus()` if the person starts somewhere in it. In a component, `data-autofocus` says where. One that throws says “Failed” in its box, the error on the console, and is tried again once it is closed and opened. |
 
 Call `registerView` again with the same `id` to change a word of it: the views open on it stay. It
 returns the function that takes the kind back. The second argument is a config, for the chat that has
@@ -300,8 +300,8 @@ views.restore = (conversation) =>
   JSON.parse(localStorage.getItem(`views ${conversation}`) ?? 'null') as AparteViewsState | null;
 ```
 
-`restore` may return a promise, for a store that takes time. What the person opens meanwhile wins. A
-framework has both as it has any element's: `onViewsChange` and `restore` in React,
+`restore` may return a promise, for a store that takes time. What the person opens meanwhile wins; what
+the agent alone opened goes behind what comes back. A framework has both as it has any element's: `onViewsChange` and `restore` in React,
 `@aparte-views-change` and `:restore` in Vue, `(viewsChange)` and `[restore]` in Angular.
 
 `detail.by` says who changed it: the `person`, the `app` or the `agent`. A view given back is drawn

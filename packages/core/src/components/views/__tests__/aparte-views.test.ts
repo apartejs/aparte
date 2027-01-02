@@ -349,6 +349,31 @@ describe('<aparte-views>', () => {
         expect(row()).toEqual([]);
         error.mockRestore();
     });
+
+    it('says in its box that a view failed to open, and tries again once it is closed and opened', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        let fails = true;
+        const sound = kind('log2', { unique: true });
+        views.registerView({ ...sound, mount: (host, view) => {
+            host.innerHTML = '<p>half</p>';
+            if (fails) throw new Error('no map');
+            return sound.mount(host, view);
+        } });
+        views.open('log2');
+        expect(shown()).toEqual(['Failed']);
+        expect(views.querySelector('.aparte-views__view:not([hidden]) [role="alert"]')).not.toBeNull();
+        // Said in the words of the chat, whenever they change.
+        aparteGlobalConfig.extendLocale({ toolFailed: 'Échec' });
+        return tick().then(() => {
+            expect(shown()).toEqual(['Échec']);
+            aparteGlobalConfig.extendLocale({ toolFailed: 'Failed' });
+            fails = false;
+            views.close('log2');
+            views.open('log2');
+            expect(shown()).toEqual(['Log2']);
+            error.mockRestore();
+        });
+    });
 });
 
 describe('the views of each conversation', () => {
@@ -439,6 +464,73 @@ describe('the views of each conversation', () => {
         views.open('terminal');
         await tick();
         expect(row()).toEqual(['Terminal']);
+    });
+
+    describe('the agent opens its own before the store answers', () => {
+        let give!: (state: AparteViewsState | null) => void;
+        const slow = (): void => { views.restore = () => new Promise((done) => { give = done; }); };
+        const works = async (): Promise<void> => {
+            say({ type: 'tool-start', toolCallId: 'c1', name: 'run_command', input: {} });
+            say({ type: 'tool-resolved', toolCallId: 'c1' });
+            await tick();
+        };
+        const kept: AparteViewsState = { open: [{ id: 'd', type: 'document', label: 'Plan' }, { id: 'terminal-1', type: 'terminal' }], shown: 'd', visible: true };
+
+        it('what was kept comes back, with the agent’s behind it, still marked', async () => {
+            slow();
+            await works();
+            changes.length = 0;
+            give(kept);
+            await tick();
+            expect(row()).toEqual(['Plan', 'Terminal', 'Log']);
+            expect(shown()).toEqual(['Plan']);
+            expect(views.querySelectorAll('[data-mark="new"]')).toHaveLength(1);
+            // The app kept the agent's alone a moment ago: it is told of the whole.
+            expect(changes.map(({ open, by }) => [open.map((view) => view.type), by])).toEqual([[['document', 'terminal', 'log'], 'agent']]);
+        });
+
+        it('one that is both stays the one that lives, in its place, with what was kept of it', async () => {
+            slow();
+            views.open('terminal', { id: 'terminal-1', by: 'agent' });
+            const mine = seen.get('/terminal-1')!;
+            give({ open: [{ id: 'terminal-1', type: 'terminal', label: 'pnpm dev' }, { id: 'd', type: 'document' }], shown: 'd', visible: true });
+            await tick();
+            expect(row()).toEqual(['pnpm dev', 'Document']);
+            expect(mine.destroyed).toBe(0);
+            expect(mine.told.at(-1)!.title).toBe('pnpm dev');
+        });
+
+        it('the agent’s keeps its name when a kept one of another kind has it', async () => {
+            slow();
+            views.open('terminal', { id: 'd', by: 'agent' });
+            give({ open: [{ id: 'd', type: 'document' }], shown: 'd', visible: true });
+            await tick();
+            expect(row()).toEqual(['Document', 'Terminal']);
+            expect(shown()).toEqual(['Document']);
+            expect(seen.get('/d')!.destroyed).toBe(0);
+        });
+
+        it('what the person went to look at meanwhile stays on screen', async () => {
+            slow();
+            await works();
+            button.click();
+            expect(shown()).toEqual(['Log']);
+            give({ ...kept, visible: false });
+            await tick();
+            expect(row()).toEqual(['Plan', 'Terminal', 'Log']);
+            expect(shown()).toEqual(['Log']);
+            expect(views.visible).toBe(true);
+        });
+
+        it('nothing kept: the agent’s stays, and nothing more is said', async () => {
+            slow();
+            await works();
+            changes.length = 0;
+            give(null);
+            await tick();
+            expect(row()).toEqual(['Log']);
+            expect(changes).toEqual([]);
+        });
     });
 
     it('says what was not read, and goes on', () => {

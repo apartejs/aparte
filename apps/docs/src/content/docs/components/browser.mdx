@@ -106,7 +106,9 @@ of script in it and speak to them through `browser.contentWindow`, as the
 <Usage />
 
 `reload()`, `back()` and `forward()` do what the buttons do. Back and forward go through the addresses
-opened in the bar, not the links followed inside the page. `aparte-browser-navigate` gives the address
+opened in the bar, not the links followed inside the page. A page that loads another by itself, or
+loads again, leaves the address empty: the browser does not say where it went, and the address it left
+would vouch for it. Reload goes back to that one. `aparte-browser-navigate` gives the address
 and the title of each page shown: name a [tab](/components/views/) after it.
 
 ## Customize
@@ -123,7 +125,7 @@ The buttons and the address are drawn by your [kit](/guides/your-own-kit/). Its 
 
 ## Accessibility
 
-- The page is a frame named by its title, or by its address.
+- The page is a frame named by its title, or by its address; by its own title once it went elsewhere.
 - Every button has a name, and one that leads nowhere is off.
 
 ## Related

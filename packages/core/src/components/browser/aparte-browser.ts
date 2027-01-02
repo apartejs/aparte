@@ -76,7 +76,9 @@ function addressOf(typed: string): string | null {
  * in another page, and most large ones do: its own button opens it in a new tab.
  *
  * What is shown is kept apart: its scripts run, and do not reach your page. Back and forward go
- * through the addresses opened here, not the links followed inside a page, which stay the page's.
+ * through the addresses opened here, not the links followed inside a page, which stay the page's. A page
+ * that loads another by itself leaves the address empty: where it went is not for this one to know, and
+ * the address it left would vouch for it. Reload goes back to the one that was opened.
  *
  * When the agent uses the page, `point` shows where it is, as a mouse that glides there. It only shows:
  * what types and clicks is yours, in the page itself (`contentWindow`) or in the browser you drive.
@@ -115,6 +117,10 @@ export class AparteBrowser extends HTMLElement {
     private _why: string | null = null;
     private _asked = 0;
     private _due = false;
+    /** The next load is the one asked for here: any other is the page's own doing. */
+    private _expected = false;
+    /** The page went somewhere by itself. */
+    private _strayed = false;
 
     private _bar: HTMLElement | null = null;
     private _none!: HTMLElement;
@@ -214,6 +220,9 @@ export class AparteBrowser extends HTMLElement {
         this._ready = true;
         this._unhear = subscribeConfigChange(this, () => this._draw());
         const url = this.getAttribute('url');
+        // Put back in the page, a frame starts again at the address it was given.
+        this._expected = this._frame !== null;
+        if (this._strayed && this._expected) { this._strayed = false; if (!this._typed) this._typed = this.url; }
         if (url && this._at < 0) this._go(url);
         else if (this._at >= 0 && !this._frame) this._soon();
         this._draw();
@@ -308,12 +317,24 @@ export class AparteBrowser extends HTMLElement {
             frame.className = 'aparte-browser__page';
             frame.setAttribute('sandbox', sandbox);
             const shown = frame;
-            frame.addEventListener('load', () => { if (this._frame === shown) this.removeAttribute('data-loading'); });
+            frame.addEventListener('load', () => { if (this._frame === shown) this._loaded(); });
             this._frame = frame;
         }
-        if (srcdoc !== null) { frame.removeAttribute('src'); frame.srcdoc = srcdoc; }
-        else { frame.removeAttribute('srcdoc'); frame.src = src!; }
+        // The new one before the old one goes: a frame left with neither loads an empty page in between.
+        if (srcdoc !== null) { frame.srcdoc = srcdoc; frame.removeAttribute('src'); }
+        else { frame.src = src!; frame.removeAttribute('srcdoc'); }
         if (frame.parentNode !== this._stage) this._stage.prepend(frame);
+        this._expected = true;
+        this._strayed = false;
+    }
+
+    private _loaded(): void {
+        this.removeAttribute('data-loading');
+        if (this._expected) { this._expected = false; return; }
+        // A link, a script, or the page read again: nothing tells them apart from here, so nothing is claimed.
+        this._strayed = true;
+        if (this._typed === this.url) this._typed = '';
+        this._draw();
     }
 
     private _makePointer(): HTMLElement {
@@ -368,7 +389,9 @@ export class AparteBrowser extends HTMLElement {
         };
         if (this._field) this._field.update(field);
         else this._field = mountField(this._boxes.get('address')!, field, { owner: this });
-        if (this._frame) this._frame.title = this._title ?? this.url;
+        // A page that went elsewhere goes by its own title, which a screen reader reads in it.
+        if (this._strayed) this._frame?.removeAttribute('title');
+        else if (this._frame) this._frame.title = this._title ?? this.url;
         const empty = this._frame === null;
         this._stage.hidden = empty;
         this.toggleAttribute('data-empty', empty);

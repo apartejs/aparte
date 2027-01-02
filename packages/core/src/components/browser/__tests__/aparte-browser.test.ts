@@ -155,6 +155,46 @@ describe('<aparte-browser>', () => {
         expect(page).toHaveBeenCalledOnce();
     });
 
+    describe('a page that goes elsewhere by itself', () => {
+        const loads = (): void => { frame()!.dispatchEvent(new Event('load')); };
+        const opened = async (): Promise<void> => {
+            browser.resolve = (url) => ({ src: url, title: 'Preview' });
+            await type('localhost:5173');
+            loads();
+        };
+
+        it('its address is no longer said: where it went is not known', async () => {
+            await opened();
+            expect(address().value).toBe('http://localhost:5173/');
+            loads();
+            expect(address().value).toBe('');
+            expect(frame()!.hasAttribute('title')).toBe(false);
+            // The element still goes back to where it was sent.
+            expect(browser.url).toBe('http://localhost:5173/');
+            button('Reload').click();
+            await tick();
+            expect(address().value).toBe('http://localhost:5173/');
+            loads();
+            expect(address().value).toBe('http://localhost:5173/');
+            expect(frame()!.title).toBe('Preview');
+        });
+
+        it('what is being typed stays', async () => {
+            await opened();
+            address().value = 'localhost:9';
+            address().dispatchEvent(new Event('input', { bubbles: true }));
+            loads();
+            expect(address().value).toBe('localhost:9');
+        });
+
+        it('one that starts again because it was moved in the page has gone nowhere', async () => {
+            await opened();
+            document.body.append(browser);
+            loads();
+            expect(address().value).toBe('http://localhost:5173/');
+        });
+    });
+
     it('waits to be in the page, and draws its address over it', async () => {
         const mine = document.createElement('aparte-browser') as AparteBrowser;
         mine.url = 'localhost:5173?tab=1#top';

@@ -78,6 +78,34 @@ export class OpenViews {
         this.shown = this.find(state?.shown ?? null)?.id ?? this.open[0]?.id ?? null;
     }
 
+    /**
+     * What was kept came late: it takes its place before what was opened meanwhile. One that is both (the same `id`, or
+     * a kind that opens once) is the one that is open, where it was kept, and keeps what nothing new was said of.
+     */
+    putBefore(kept: AparteViewsState): void {
+        const now = this.open, looked = this.visible ? this._shown : null;
+        this.state = kept;
+        const name = (at: number, view: AparteOpenView): void => {
+            const was = this.open[at]!;
+            this.open[at] = view;
+            if (this._shown === was.id) this.shown = view.id;
+        };
+        for (const view of now) {
+            const same = this.open.findIndex((one) => one.type === view.type && (one.id === view.id || this._kindOf(view.type)?.unique === true));
+            // Another kind was kept under its id, which what is open is known by.
+            const taken = this.open.findIndex((one, at) => one.id === view.id && at !== same);
+            if (taken >= 0) name(taken, { ...this.open[taken]!, id: this._id(this.open[taken]!.type) });
+            if (same < 0) { this._put(view); continue; }
+            const { number } = this.open[same]!;
+            name(same, { ...this.open[same]!, ...view });
+            this.open[same] = shape(this.open[same]!, view.label ? this._free(this.open[same]!) : number);
+        }
+        // Somebody looks at one already: it stays on screen.
+        if (looked === null) return;
+        this.shown = looked;
+        this.visible = true;
+    }
+
     /** The views that can be drawn: their kind is known. */
     get ready(): AparteOpenView[] {
         return this.open.filter((view) => this._kindOf(view.type) !== null);

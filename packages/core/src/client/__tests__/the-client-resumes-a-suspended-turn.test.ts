@@ -782,6 +782,27 @@ describe('a conversation opened on a paused server run', () => {
         expect(p.ran).toEqual(['x1']);
     });
 
+    it.each([['at once', (r: unknown) => r], ['in its own time', async (r: unknown) => r]])('with nobody to ask, one the rule says nothing would ever stop goes on, a rule that answers %s', async (_when, by) => {
+        const p = opened(left('gated', 'external'));
+        p.cfg.setApprovalPolicy((() => by({ verdict: 'allow', ungated: true })) as never);
+        expect(await p.c.resumeDeferred(p.el)).toBe(true);
+        expect(p.ran).toEqual(['x1']);
+    });
+
+    it.each([
+        ['one the rule only allows waits beside it', (call: { id: string }) => ({ verdict: 'allow', ...(call.id === 'x1' ? { ungated: true } : {}) })],
+        ['one the rule allows in its own time', async (call: { id: string }) => ({ verdict: 'allow', ...(call.id === 'x1' ? { ungated: true } : {}) })],
+        ['the rule refuses', () => ({ verdict: 'deny' })],
+        ['the rule breaks', () => { throw new Error('no rule'); }],
+    ])('with nobody to ask, nothing runs and nothing is written: %s', async (_what, rule) => {
+        const p = opened(left('gated', 'external', 'gated'));
+        const before = structuredClone(p.messages);
+        p.cfg.setApprovalPolicy(rule as never);
+        expect(await p.c.resumeDeferred(p.el)).toBe(false);
+        expect(p.ran).toEqual([]);
+        expect(p.messages).toEqual(before);
+    });
+
     it('a tool nothing gates, under no rule, goes on by itself, with somebody to ask or not', async () => {
         const p = opened(left('free', 'external'));
         p.cfg.setApprovalPolicy(null);

@@ -50,6 +50,8 @@ interface Box {
     readonly host: HTMLElement;
     mounted: AparteViewMounted<never> | null;
     told: AparteView;
+    /** What it says in place of a view that failed to open. */
+    failed: HTMLElement | null;
 }
 
 /** One conversation's views. */
@@ -64,6 +66,8 @@ interface Pane {
     readonly badges: Map<string, string>;
     /** `restore` was asked for it. */
     asked: boolean;
+    /** Somebody other than the agent opened something: what `restore` gives after that comes too late. */
+    own: boolean;
     /** Hidden by a window too narrow for two sides: it comes back with the room. */
     wide: boolean;
 }
@@ -447,7 +451,7 @@ export class AparteViews extends HTMLElement {
         if (!pane) {
             pane = {
                 views: new OpenViews((type) => this._types.get(type) ?? null),
-                boxes: new Map(), working: new Map(), unseen: new Set(), shut: new Set(), badges: new Map(), asked: false, wide: false,
+                boxes: new Map(), working: new Map(), unseen: new Set(), shut: new Set(), badges: new Map(), asked: false, own: false, wide: false,
             };
             this._panes.set(this._conversation, pane);
         }
@@ -484,18 +488,22 @@ export class AparteViews extends HTMLElement {
         this._draw();
     }
 
-    /** Ask the app once for what was open, unless the person was faster. */
+    /** Ask the app once for what was open, unless the person was faster. The agent's alone goes behind it. */
     private _give(): void {
         const pane = this._pane;
         if (!this._restore || !this._ready || pane.asked) return;
         pane.asked = true;
         const take = (state: AparteViewsState | null | undefined): void => {
-            if (!state || pane.views.open.length > 0) return;
-            pane.views.state = state;
-            if (pane !== this._pane || !this._ready) return;
-            this._fit();
-            this._place();
-            this._draw();
+            const late = pane.views.open.length > 0;
+            if (!state || (late && pane.own)) return;
+            if (late) pane.views.putBefore(state); else pane.views.state = state;
+            if (pane === this._pane && this._ready) {
+                this._fit();
+                this._place();
+                this._draw();
+            }
+            // What the app keeps by now is the agent's alone.
+            if (late) this._announce('agent', pane);
         };
         const failed = (error: unknown): void => { console.error('[aparte] what was open beside the chat could not be read.', error); };
         try {
@@ -538,6 +546,7 @@ export class AparteViews extends HTMLElement {
     private _openOne(type: string, init: AparteViewInit, by: AparteViewsCause, focus = false): string {
         const { views, shut, unseen } = this._pane;
         const behind = by === 'agent';
+        if (!behind) this._pane.own = true;
         const view = views.add(type, init, behind);
         if (!behind) {
             shut.delete(type);
@@ -648,7 +657,7 @@ export class AparteViews extends HTMLElement {
         const host = this.ownerDocument.createElement('div');
         host.className = 'aparte-views__view';
         host.setAttribute('role', 'region');
-        const box: Box = { host, mounted: null, told: this._viewOf(pane, view) };
+        const box: Box = { host, mounted: null, told: this._viewOf(pane, view), failed: null };
         pane.boxes.set(id, box);
         this._dressBox(pane, id, box);
         // In the page before it is filled: what draws by measuring has something to measure.
@@ -659,12 +668,20 @@ export class AparteViews extends HTMLElement {
             if (pane.boxes.get(id) !== box) box.mounted.destroy();
         } catch (error) {
             console.error(`[aparte] the view "${view.type}" failed to open.`, error);
+            // Not what it had begun to draw, which answers nothing. Closed, then opened, it tries again.
+            box.failed = this.ownerDocument.createElement('p');
+            box.failed.className = 'aparte-views__failed';
+            box.failed.setAttribute('role', 'alert');
+            host.replaceChildren(box.failed);
+            this._dressBox(pane, id, box);
         }
     }
 
     private _dressBox(pane: Pane, id: string, box: Box): void {
         box.host.hidden = !(pane === this._pane && pane.views.current?.id === id);
         box.host.setAttribute('aria-label', box.told.title);
+        const said = this._word('toolFailed');
+        if (box.failed && box.failed.textContent !== said) box.failed.textContent = said;
     }
 
     private _destroy(pane: Pane, id: string): void {
