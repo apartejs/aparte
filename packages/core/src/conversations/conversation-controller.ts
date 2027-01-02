@@ -104,8 +104,14 @@ export interface AparteConversationControllerOptions {
     onConversationCreated?: (id: string) => void;
 }
 
-/** What a chat puts away, by conversation: the messages that waited for a reply it left, and the drafts, their files beside. */
-interface PutAway { readonly queues: Map<string, AparteQueuedMessage[]>; readonly drafts: Map<string, string>; readonly files: Map<string, File[]> }
+/**
+ * What a chat puts away, by conversation: the messages that waited for a reply it left, and the drafts, their files
+ * beside. `typed`: what was written in one that was left before its draft had come; that one is read first, and this goes after.
+ */
+interface PutAway {
+    readonly queues: Map<string, AparteQueuedMessage[]>; readonly drafts: Map<string, string>;
+    readonly files: Map<string, File[]>; readonly typed: Map<string, string>;
+}
 /** By chat, which has another controller once it is taken back, and by manager: another account has its own. */
 const putAway = new WeakMap<Element, WeakMap<object, PutAway>>();
 const NO_MANAGER = {};
@@ -113,10 +119,13 @@ const NO_MANAGER = {};
 const putAwayOf = (chat: Element, manager: object | null | undefined): PutAway => {
     const all = putAway.get(chat) ?? new WeakMap<object, PutAway>(), whose = manager ?? NO_MANAGER;
     putAway.set(chat, all);
-    const kept = all.get(whose) ?? { queues: new Map(), drafts: new Map(), files: new Map() };
+    const kept = all.get(whose) ?? { queues: new Map(), drafts: new Map(), files: new Map(), typed: new Map() };
     all.set(whose, kept);
     return kept;
 };
+
+/** What there is of them, a blank line between. */
+const paragraphs = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join('\n\n');
 
 /** The store refused: the manager holds what it held, and the next save carries it. */
 const notSaved = (error: unknown): void => console.warn('[ConversationController] the conversation could not be saved; the next save tries again.', error);
@@ -206,10 +215,13 @@ export class AparteConversationController {
             this._persistActive(cut);
             this._leaveQueue();
             if (this._options.keepDrafts) {
-                this._stashOpenDraft();
+                this._leaveDraft();
                 this._leaveFiles();
                 this._composer?.setValue('');
                 this._draftKept = '';
+                // Its draft was still on its way: it comes back with it, and not in this field.
+                this._draftCalls++;
+                this._draftDue = null;
             }
         }
         this._keeper.opened(null);
@@ -824,6 +836,7 @@ export class AparteConversationController {
         const unseen = this._unseen;
         this._unseen = null;
         if (unseen !== null && this._openId() === null) void this.setConversationId(unseen);
+        else if (unseen !== null) this._draftDue = null;
         // So the client, which sits beside the chat and not in it, can say which
         // conversation a turn belongs to (`StreamRunOptions.conversationId`).
         this._withdrawOpenConversation = offerOpenConversation(host, () => this._openId());
@@ -832,6 +845,7 @@ export class AparteConversationController {
             away: () => {
                 this._awaited?.stop();
                 this._awaited = null;
+                this._draftDue = null;
                 void this._openConversation(null);
             },
             back: () => {
@@ -987,28 +1001,34 @@ export class AparteConversationController {
         if (givenSession(this._binding.host)) return;
         // It is here, and ahead of the copy that was saved: read again, it would lose what came since.
         if (id !== null && id === this._openId() && this._ahead()) return;
-        if (!this._options.keepDrafts || id === this._openId()) {
+        if (!this._options.keepDrafts || (id === this._openId() && this._draftDue === null)) {
             await this._openConversation(id);
             this._giveQueueBack(id);
             return;
         }
         const call = ++this._draftCalls;
-        // Until the next draft is back, the field still shows the one put away: a switch
-        // during that load must not file it under the conversation being opened. What was
-        // typed there since is that conversation's.
-        const shown = this._composer?.value ?? '';
-        this._stashOpenDraft();
-        this._leaveFiles();
-        this._draftAway = shown;
+        // Asked for again once the list is read: what is in the field was written for this one already.
+        if (this._draftDue !== (id ?? '')) {
+            this._leaveDraft();
+            this._leaveFiles();
+            this._draftDue = id ?? '';
+            // From now, not once the next draft is back: until then an Enter would send this one there. What was
+            // typed in that one before its draft had come is there at once.
+            const { typed } = putAwayOf(this._binding.host, this._manager());
+            this._composer?.setValue(typed.get(this._draftDue) ?? '');
+            typed.delete(this._draftDue);
+        }
+        // The list is on its way, and this comes again with it. Over a conversation that is open, that one stays
+        // on screen until then, and so does what is in its field.
+        const waits = (): boolean => this._awaited !== null && this._openId() === null;
         try {
             await this._openConversation(id);
-            // Its draft may come later than its messages: until then the field shows the other one's.
-            if (call === this._draftCalls) {
-                this._giveFilesBack();
-                await this._restoreDraft(call);
-            }
+            if (call !== this._draftCalls || waits()) return;
+            this._draftDue = this._openId() ?? '';
+            this._giveFilesBack();
+            await this._restoreDraft(call);
         } finally {
-            if (call === this._draftCalls) this._draftAway = null;
+            if (call === this._draftCalls && !waits()) this._draftDue = null;
         }
         if (call === this._draftCalls) this._giveQueueBack(id);
     }
@@ -1042,11 +1062,12 @@ export class AparteConversationController {
     private _leaveFiles(): void {
         const composer = this._composer, files = [...composer?.attachments ?? []];
         if (files.length === 0) return;
-        putAwayOf(this._binding.host, this._manager()).files.set(this._openId() ?? '', files);
+        const { files: away } = putAwayOf(this._binding.host, this._manager()), key = this._draftKey();
+        away.set(key, [...away.get(key) ?? [], ...files]);
         composer!.clearAttachments();
     }
     private _giveFilesBack(): void {
-        const { files } = putAwayOf(this._binding.host, this._manager()), key = this._openId() ?? '';
+        const { files } = putAwayOf(this._binding.host, this._manager()), key = this._draftKey();
         const waiting = files.get(key), composer = this._composer;
         if (!waiting || !composer) return;
         files.delete(key);
@@ -1056,8 +1077,9 @@ export class AparteConversationController {
     /** Drafts by conversation; the empty key is a chat that has no conversation yet. */
     private get _drafts(): PutAway['drafts'] { return putAwayOf(this._binding.host, this._manager()).drafts; }
     private _draftCalls = 0;
-    /** The text put away that the field still shows, while the next draft is read. */
-    private _draftAway: string | null = null;
+    /** The conversation whose draft is on its way, when one is; what is in the field meanwhile was written for it. */
+    private _draftDue: string | null = null;
+    private _draftKey(): string { return this._draftDue ?? this._openId() ?? ''; }
 
     private get _composer(): AparteComposer | null {
         const { host, hostId } = this._binding;
@@ -1065,11 +1087,16 @@ export class AparteConversationController {
             ?? document.querySelector<AparteComposer>(`aparte-composer[target="${cssEscape(hostId)}"]`); // safe-attr: a selector, through cssEscape
     }
 
-    /** The page goes, or the chat, or its conversation is left: what is being typed there is kept, unless the field still shows another one's. */
+    /** The page goes, or the chat: what is being typed there is kept. Not while its draft is on its way: that one is still to be read. */
     private _stashOpenDraft(): void {
         if (!this._options.keepDrafts) return;
-        const now = this._composer?.value;
-        if (now !== this._draftAway && now !== this._draftKept) this._stashDraft();
+        if (this._draftDue === null && this._composer?.value !== this._draftKept) this._stashDraft();
+    }
+    /** Its conversation is left: the same, and what was typed before its draft had come waits to go after it. */
+    private _leaveDraft(): void {
+        if (this._draftDue === null) { this._stashOpenDraft(); return; }
+        const { typed } = putAwayOf(this._binding.host, this._manager()), text = this._composer?.value.trim();
+        if (text) typed.set(this._draftDue, paragraphs(typed.get(this._draftDue), text));
     }
     /** What the store has of it: the text as it was read, or as this chat last kept it. A field nobody touched here is not a draft: another tab may hold one. */
     private _draftKept = '';
@@ -1088,6 +1115,13 @@ export class AparteConversationController {
     /** A message was sent: what it was drafted from must not come back, in this tab or the next. */
     private _forgetDraft(): void {
         if (!this._options.keepDrafts) return;
+        if (this._draftDue !== null) {
+            // Sent before the draft of its conversation came: that one is still to come back.
+            // Or the list is still awaited: this message opens a conversation of its own, what is typed next is that
+            // one's, and what was in the field before the address waits at home.
+            if (this._awaited && this._openId() === null) this._draftDue = null;
+            return;
+        }
         const key = this._openId() ?? '';
         this._drafts.delete(key);
         this._saveDraft(key, '');
@@ -1104,7 +1138,7 @@ export class AparteConversationController {
     }
 
     private async _restoreDraft(call: number): Promise<void> {
-        const key = this._openId() ?? '';
+        const key = this._draftKey();
         const adapter = this._draftAdapter();
         let text = this._drafts.get(key);
         if (text === undefined && key && adapter) {
@@ -1114,10 +1148,13 @@ export class AparteConversationController {
                 console.warn('[ConversationController] the draft could not be read:', key, error);
             }
         }
-        if (call !== this._draftCalls) return;
+        const composer = this._composer;
+        if (call !== this._draftCalls || !composer) return;
+        // It is here: left from now on, the field holds the draft whole.
+        this._draftDue = null;
         this._draftKept = text ?? '';
-        // Not over what the person typed meanwhile.
-        if (this._composer?.value === this._draftAway) this._composer?.setValue(this._draftKept);
+        // Before what was typed while it was on its way.
+        if (text) composer.setValue(composer.value.trim() ? paragraphs(text, composer.value.trim()) : text);
     }
 
     private _draftAdapter(): AparteStorageAdapter | null {
@@ -1226,7 +1263,7 @@ export class AparteConversationController {
                     stop();
                     this._awaited = null;
                     // A message sent meanwhile has a conversation of its own, on screen: nothing opens over it.
-                    if (this._openId() !== shown) return;
+                    if (this._openId() !== shown) { this._draftDue = null; return; }
                     // Only retry if the id has become known. Otherwise let the
                     // next emit (or a later setConversationId call) handle it.
                     if (manager.conversations.some((c: AparteConversation) => c.id === id)) {
@@ -1238,6 +1275,12 @@ export class AparteConversationController {
                         manager.clearActive();
                         this._binding.clearMessages();
                         this._showWait(false);
+                        // Home again, where the field was put away for it.
+                        if (this._draftDue !== null) {
+                            this._draftDue = '';
+                            this._giveFilesBack();
+                            void this._restoreDraft(this._draftCalls);
+                        }
                     }
                 });
                 this._awaited = { id, stop };

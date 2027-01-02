@@ -169,6 +169,14 @@
         "target"
       ]
     },
+    "aparte-dictation": {
+      "package": "@aparte/plugin-speech",
+      "attributes": [
+        "data-empty",
+        "data-state",
+        "speech-lang"
+      ]
+    },
     "aparte-diff": {
       "package": "@aparte/plugin-diff",
       "attributes": [
@@ -1086,6 +1094,14 @@
       "aparteCodeTheme",
       "setupShikiProvider",
       "setupShikiProviderFromHighlighter"
+    ],
+    "@aparte/plugin-speech": [
+      "AparteDictation",
+      "SpeechError",
+      "browserSpeech",
+      "dictationElement",
+      "recordedSpeech",
+      "setupSpeech"
     ],
     "@aparte/plugin-storage-idb": [
       "createIdbStorage"

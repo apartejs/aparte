@@ -26,6 +26,7 @@
         "@aparte/plugin-cards": "workspace:*",
         "@aparte/plugin-diff": "workspace:*",
         "@aparte/plugin-model-selector": "workspace:*",
+        "@aparte/plugin-speech": "workspace:*",
         "@aparte/plugin-streaming-markdown": "workspace:*",
         "@aparte/plugin-subagents": "workspace:*",
         "@aparte/plugin-terminal": "workspace:*",

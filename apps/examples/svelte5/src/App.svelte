@@ -186,10 +186,11 @@
           </div>
         </div>
       {/snippet}
-      <!-- The toolbar row under the composer: the approval switch, and the model
-           selector too under `?selector=toolbar`. -->
+      <!-- The toolbar row under the composer: the approval switch, the microphone at its
+           end, and the model selector too under `?selector=toolbar`. -->
       {#snippet toolbar()}
         <aparte-approval-mode></aparte-approval-mode>
+        <aparte-dictation style="margin-inline-start: auto"></aparte-dictation>
       {/snippet}
     </AparteChat>
   </main>

@@ -1,0 +1,49 @@
+---
+/**
+ * `@aparte/plugin-speech` for a demo frame: the import defines `<aparte-dictation>`.
+ *
+ * With one thing of the site's own, `scripted()`: an engine that opens no microphone and says a
+ * sentence the demo gives it. The site forbids the microphone to its own pages, and a demo that
+ * listened to a reader would be a poor way to show a button about consent.
+ */
+---
+
+<script>
+    import * as speech from '@aparte/plugin-speech';
+    import type { SpeechEngine } from '@aparte/plugin-speech';
+
+    const WORD_MS = 300;
+
+    /** `live`: the words come as they are "said". Otherwise the text comes once it has finished. */
+    function scripted(sentence: string, { live = true } = {}): SpeechEngine {
+        const words = sentence.split(' ');
+        return {
+            supported: () => true,
+            async start({ signal, onText, onLevel, onClosed }) {
+                let said = 0;
+                let settle!: (text: string) => void;
+                const ended = new Promise<string>((resolve) => { settle = resolve; });
+                const beat = setInterval(() => onLevel(said < words.length ? 0.3 + Math.random() * 0.7 : 0.05), 90);
+                const talk = setInterval(() => {
+                    said += 1;
+                    if (said > words.length + 2) { onClosed(); finish(); return; }
+                    if (!live || said > words.length) return;
+                    const sure = words.slice(0, Math.max(0, said - 2)).join(' ');
+                    onText(words.slice(0, said).join(' '), sure.length);
+                }, WORD_MS);
+                const quiet = (): void => { clearInterval(beat); clearInterval(talk); };
+                const finish = (): void => {
+                    quiet();
+                    const text = words.slice(0, said).join(' ');
+                    if (live) settle(text);
+                    else setTimeout(() => settle(text), 1100);
+                };
+                signal.addEventListener('abort', quiet);
+                return { ended, finish };
+            },
+        };
+    }
+
+    const host = window as unknown as { apartePlugins?: Record<string, unknown> };
+    (host.apartePlugins ??= {}).speech = { ...speech, scripted };
+</script>

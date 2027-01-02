@@ -50,7 +50,7 @@ apartejs/
 │   ├── providers/            ai/: @aparte/provider-{openai-compat, ai-sdk, transformers, scenario}
 │   │                         agent/: @aparte/runner-ag-ui (AG-UI agents, TanStack AI), runner-n8n (Chat Trigger)
 │   ├── plugins/              @aparte/kit (our look: the sheet) + @aparte/plugin-{marked, streaming-markdown, shiki,
-│   │                         model-selector (light), ask-user, approval, compaction, a2ui, terminal}
+│   │                         model-selector (light), ask-user, approval, compaction, a2ui, terminal, speech}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
 │   └── wrappers/             @aparte/{react, vue, svelte, angular} + kit-material (Angular Material draws the eight roles);
 │                             @aparte/react-native (Expo, experimental)
@@ -120,7 +120,8 @@ apartejs/
   the tree or of the saving, the session lacks something: it goes in core, with its test in Node.
 
 **Out of scope** (added only on real demand): the consuming product app, the
-markdown/highlight micro-packages, an eval harness, voice.
+markdown/highlight micro-packages, an eval harness, spoken conversation (dictation is
+`@aparte/plugin-speech`).
 
 **Deferred, with the trigger that would start them** — each was reasoned through and
 put down on purpose, so a future session does not re-derive the answer from scratch:

@@ -185,6 +185,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-subagents` | An agent's sub-agents, one line each — name, task, what it is doing now — with its conversation under the line or in a pane |
 | `@aparte/plugin-diff` | A file change as hunks with line numbers, in the reply or beside it, with comments on a line for a review |
 | `@aparte/plugin-terminal` | The commands an agent runs: what each one writes under its line, live, and all of them in a pane beside the chat |
+| `@aparte/plugin-speech` | A microphone button for the composer: what the person says is written in the field, by the browser's speech recognition or your own transcription |
 | `@aparte/plugin-storage-idb` | Keep conversations in the browser: an IndexedDB storage adapter, attachments kept as files, no server |
 | `@aparte/plugin-titler` | A title for every conversation, from a small model that runs in the browser |
 | `@aparte/locales` | The UI strings in nine languages — French, Spanish, Portuguese (Brazil), German, Italian, Russian, Japanese, Korean, Chinese (Simplified); English is core's built-in default |

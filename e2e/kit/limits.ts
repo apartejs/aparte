@@ -54,8 +54,11 @@ const BY_PROJECT: Record<string, Partial<Limits>> = {
      * As it shows a hint, Ant Design compares the roots of the button and of the hint. A reply that leaves in
      * the same drawing is out of the page by then: the hint goes ten milliseconds later, before it was seen
      * ("a hint on its way when its reply leaves…"). This page has no shadow root: the words mean nothing else.
+     *
+     * It also measures a text box of several lines once it is drawn. One that left before that ("a comment on
+     * a diff": opened, and sent within a frame or two) has no style to read, and the height of what is gone is NaN.
      */
-    'kit-antd': { darkPart: null, ownColours: /ant-btn-color-primary/, noise: /trigger element and popup element should in same shadow root/ },
+    'kit-antd': { darkPart: null, ownColours: /ant-btn-color-primary/, noise: /trigger element and popup element should in same shadow root|`NaN` is an invalid value for the `%s` css style property\. height/ },
     /**
      * These two lay a veil on the page behind a dialog and leave it there for a reader: axe measures its words through the veil.
      *

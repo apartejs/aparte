@@ -43,12 +43,12 @@ describe('drafts, with a store that keeps them', () => {
         expect(p.composer().value).toBe('the draft of b');
     });
 
-    it('what is typed before the draft was read is this conversation\'s, and the draft does not take its place', async () => {
+    it('what is typed before the draft was read is this conversation\'s, and goes after the draft', async () => {
         const { p, a, b, kept, answer } = await drafts();
         const passing = p.open(b);
         await tick(5);
         p.composer().setValue('typed in b');
-        // Back in the first, whose own draft is not read either: the field shows what it showed.
+        // Back in the first, whose own draft is not read either, then here again: what was typed is there at once.
         const back = p.open(a);
         await tick(5);
         const again = p.open(b);
@@ -58,8 +58,8 @@ describe('drafts, with a store that keeps them', () => {
         answer();
         await Promise.all([passing, back, again]);
         await tick(5);
-        expect(p.composer().value).toBe('typed in b, and more');
-        expect(kept.get(b)).toBe('typed in b');
+        expect(p.composer().value).toBe('the draft of b\n\ntyped in b, and more');
+        expect(kept.get(b)).toBe('the draft of b');
         expect(kept.has(a)).toBe(false);
     });
 });

@@ -1,7 +1,7 @@
 {
     "before": {
-        "alone": 129968,
-        "whole": 138255,
+        "alone": 130063,
+        "whole": 138368,
         "wrappers": {
             "react/dist/index.js": 7739,
             "vue/dist/index.js": 5280,

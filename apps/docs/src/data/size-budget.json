@@ -4,7 +4,7 @@
         "css": 0
     },
     "@aparte/core": {
-        "js": 419840,
+        "js": 420864,
         "css": 28160
     },
     "@aparte/docs-mcp": {
@@ -81,6 +81,10 @@
     },
     "@aparte/plugin-shiki": {
         "js": 2304,
+        "css": 0
+    },
+    "@aparte/plugin-speech": {
+        "js": 16896,
         "css": 0
     },
     "@aparte/plugin-storage-idb": {

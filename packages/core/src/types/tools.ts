@@ -131,6 +131,12 @@ export interface AparteApprovalRuling {
     verdict: 'allow' | 'ask' | 'deny';
     reason?: string;
     /**
+     * With `allow`: nothing would have stopped this call under any rule of yours (a read, a tool that is itself
+     * a question to the person). When a saved conversation is opened on a call a server's loop paused, one that a
+     * rule allows today is put to the person first; one that is `ungated` goes on by itself.
+     */
+    ungated?: true;
+    /**
      * With `ask`: what a yes may cover beyond this call, each an answer of its own between yes and no.
      * Offer only what you keep: core remembers none of it, it tells `granted` and asks again next time.
      * For the policy of a page: a server handler's `approvalPolicy` offers none, the page that answers does.

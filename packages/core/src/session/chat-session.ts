@@ -1301,6 +1301,9 @@ export class ChatSession {
             // call itself: a vendor that sends no ids has them minted per stream, so a later call
             // can carry an id approved earlier in the turn, and that approval was not for it.
             let approvedAtLastPause = new Set<string>();
+            // A turn that goes on from a saved conversation is a person's to answer, not today's rule's: until they
+            // have said yes to something here. A no, or a tool that went on by itself, is not one.
+            const person = { asked: opts?.resume !== undefined && !this._options.approvalResolver, yes: false };
             const rowEvents = this._writer(messageId, opts?.conversationId ? { conversationId: opts.conversationId } : {});
             while (result.suspended) {
                 const stopped = own.signal.aborted;
@@ -1312,8 +1315,9 @@ export class ChatSession {
                 const approvedNow = new Set<string>();
                 const outcomes = stopped
                     ? undefined
-                    : await this._answerDeferred(turn, result.suspended.pending, own.signal, rowEvents, approvedAtLastPause, approvedNow, opts?.resume !== undefined && resumes === 1);
+                    : await this._answerDeferred(turn, result.suspended.pending, own.signal, rowEvents, approvedAtLastPause, approvedNow, person);
                 approvedAtLastPause = approvedNow;
+                if (person.yes) person.asked = false;
                 if (!outcomes) {
                     // Nobody will answer them — a Stop, or a channel that gave up: the calls
                     // do not run. And no run is left to say the turn stopped, so say it here.
@@ -1764,13 +1768,13 @@ export class ChatSession {
      * the tool's `needsApproval` — reads a tool the page does not have, and said
      * "allow": the page approved, silently, what the server wanted a person to decide.
      *
-     * `theirs`: while it says so, a rule that allows does not answer for the person.
+     * `theirs`: a rule that allows does not answer for the person.
      */
     private _approvalResolverFor(
         turn: AparteTurnContext,
         gatedElsewhere = false,
         ruled?: Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number }>,
-        theirs?: () => boolean,
+        theirs = false,
     ): StreamApprovalResolver {
         // The host's own resolver is told the turn; the loop that calls it knows none.
         const host = this._options.approvalResolver;
@@ -1791,7 +1795,7 @@ export class ChatSession {
                 const ruling: AparteApprovalRuling = gatedElsewhere
                     ? ((await ruledUntil(Promise.resolve(this._policy?.(call, this._config.getTools().find((t) => t.name === call.name), turn)).catch(() => undefined), sig)) ?? { verdict: 'ask' })
                     : await ruledUntil(gateRuled ? known.ruling : this._config.ruleOnToolCallNow(call, turn, this._policy), sig);
-                if (ruling.verdict === 'allow') return theirs?.() ? this._ask(call, sig, turn) : { approved: true };
+                if (ruling.verdict === 'allow') return theirs ? this._ask(call, sig, turn) : { approved: true };
                 if (ruling.verdict === 'deny') {
                     // Truthiness, not `??`: an empty reason would otherwise be the whole
                     // `tool` message, or fall through to "the user rejected this" downstream.
@@ -2003,9 +2007,11 @@ export class ChatSession {
      * nobody answered — the turn was stopped, or the channel gave up — and there is no
      * resume. A channel that CRASHES fails the turn, as it does for a run in the page.
      *
-     * `opened`: these calls were read from the disk. Opening a conversation, however old, runs nothing:
-     * the person is asked first, even where the rule of today allows. After one yes here the rules answer
-     * again. An app's own resolver decides as it does in a live run, and a tool nothing gates goes on.
+     * `person.asked`: this turn goes on from the disk. Opening a conversation, however old, runs nothing the
+     * person has not agreed to: they are asked, even where the rule of today allows, and about each of these
+     * calls, since a yes to `ls` is not one to the `rm` that waited beside it. `person.yes` tells the turn that
+     * they agreed to one, and the rule answers again from the next pause. An app's own resolver decides as it
+     * does in a live run, and a tool nothing gates goes on.
      */
     private async _answerDeferred(
         turn: AparteTurnContext,
@@ -2014,12 +2020,11 @@ export class ChatSession {
         rowEvents?: AparteStreamRunEmitter,
         approvedBefore: ReadonlySet<string> = new Set(),
         approvedNow: Set<string> = new Set(),
-        opened = false,
+        person: { readonly asked: boolean; yes: boolean } = { asked: false, yes: false },
     ): Promise<Record<string, StreamDeferredOutcome> | undefined> {
         const outcomes: Record<string, StreamDeferredOutcome> = {};
         const { messageId } = turn;
-        let theirs = opened && !this._options.approvalResolver;
-        const resolver = this._approvalResolverFor(turn, true, undefined, () => theirs);
+        const resolver = this._approvalResolverFor(turn, true, undefined, person.asked);
         // A tool of the page that ran already, here or in a page that closed since: the server is handed what
         // it gave, or that nobody saw it end. Never a second run nobody asked for, nor "not run".
         const ranBefore = (p: StreamDeferredCall): Extract<StreamDeferredOutcome, { kind: 'result' }> | undefined => {
@@ -2056,7 +2061,7 @@ export class ChatSession {
                 }
                 if (!decision || signal.aborted) return undefined;
                 outcomes[p.toolCallId] = { kind: 'decision', ...decision };
-                if (decision.approved) { theirs = false; approvedNow.add(approvalKey(call, p.agentId)); }
+                if (decision.approved) { person.yes = true; approvedNow.add(approvalKey(call, p.agentId)); }
                 else { endTheRest(index, 'earlier-refusal'); break; }
             } else if (p.reason === 'external') {
                 const tool = this._config.getTools().find((t) => t.name === p.name);
@@ -2073,8 +2078,8 @@ export class ChatSession {
                 const key = approvalKey(call, p.agentId);
                 if (!approvedBefore.has(key) && !approvedNow.has(key)) {
                     try {
-                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents, theirs && this._mayBeAsked(p.name, p.reason));
-                        if (gate?.approved) theirs = false;
+                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents, person.asked);
+                        if (gate?.approved) person.yes = true;
                     } catch (error: unknown) {
                         if (!signal.aborted && (error as { name?: string } | undefined)?.name !== 'AbortError') throw error;
                         gate = undefined;
@@ -2234,7 +2239,7 @@ export class ChatSession {
      * to ask and the resolver answers; without one, the approval policy and `needsApproval`
      * rule (`ruleOnToolCall`) and the default channel asks. `null` when nothing gates the
      * call, the decision when something did, `undefined` when nobody answered. `theirs`: asked
-     * even where the rule allows.
+     * even where the rule allows, unless it says that nothing would ever stop this call (`ungated`).
      */
     private async _gateBrowserTool(
         call: AparteToolCall & Pick<Parameters<StreamApprovalResolver>[0], 'agent'>,
@@ -2245,7 +2250,7 @@ export class ChatSession {
     ): Promise<Awaited<ReturnType<StreamApprovalResolver>> | null | undefined> {
         // Ruled once: the channel below answers with this ruling, never a second lookup.
         const today = this._options.approvalResolver ? undefined : await ruledUntil(this._config.ruleOnToolCallNow(call, turn, this._policy), signal);
-        const ruled = theirs && today?.verdict === 'allow' ? { verdict: 'ask' as const } : today;
+        const ruled = theirs && today?.verdict === 'allow' && !today.ungated ? { verdict: 'ask' as const } : today;
         const ruling = ruled
             ? ruled.verdict
             : (this._config.getTools().find((t) => t.name === call.name)?.needsApproval ? 'ask' : 'allow');
