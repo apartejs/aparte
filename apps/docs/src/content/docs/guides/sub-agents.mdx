@@ -135,7 +135,7 @@ const handleResearch: AparteToolHandler = async (call, signal, context) => {
     name: 'Researcher',
     description: question,
     request: {
-      modelId: 'gpt-4.1-mini',
+      modelId: 'gpt-6-luna',
       messages: [
         { role: 'system', content: 'Answer one question about the project. Read the files you need.' },
         { role: 'user', content: question },
@@ -181,7 +181,7 @@ import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-com
 
 export const POST = createAparteAgentHandler({
   providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
-  defaultModel: 'gpt-4.1-mini',
+  defaultModel: 'gpt-6-luna',
   resolveKey: () => process.env.OPENAI_API_KEY,
   authorize: (req) => isSignedIn(req),
   secret: process.env.AGENT_SECRET!,
@@ -233,7 +233,7 @@ const handleResearch: AparteToolHandler = async (call, _signal, context) => {
   startSubAgent(context!.run!, {
     name: 'Researcher',
     description: String(call.input['question']),
-    request: { modelId: 'gpt-4.1-mini', messages: [{ role: 'user', content: String(call.input['question']) }] },
+    request: { modelId: 'gpt-6-luna', messages: [{ role: 'user', content: String(call.input['question']) }] },
   });
   return { toolCallId: call.id, content: 'The researcher is on it. Go on; its answer comes back to you.' };
 };

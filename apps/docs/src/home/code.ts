@@ -140,9 +140,19 @@ new AparteClient().start();`)}
 export const SERVER = `// app/api/chat/route.ts
 import { createAparteChatHandler } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+import { getSession } from '@/lib/session'; // yours: who is signed in
 
 export const POST = createAparteChatHandler({
   providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
   resolveKey: () => process.env.OPENAI_KEY,
   authorize: async (req) => Boolean(await getSession(req)),
 });`;
+
+/** What takes the place of the scripted model in the page: the id the route knows, a model, the address. */
+export const TO_SERVER = `// in the page, in place of the line that registers the script
+import { aparteGlobalConfig, AparteBackendTransport } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-6-luna' });
+aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));`;

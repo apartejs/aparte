@@ -81,11 +81,13 @@ onMounted(() => bubble.value?.setSiblings(2, 0));
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare function showVersion(navigation: unknown): void;   // yours
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { AparteChatBubble } from '@aparte/core';
-
-  declare function showVersion(navigation: unknown): void;   // yours
 
   let bubble: AparteChatBubble;
   onMount(() => bubble.setSiblings(2, 0));

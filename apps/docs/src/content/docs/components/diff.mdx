@@ -85,13 +85,14 @@ show them under their lines, each with its state, `pending` or `sent`.
 <TabItem label="Vanilla">
 
 ```ts
+import { uuid } from '@aparte/core';
 import type { AparteDiffComment } from '@aparte/plugin-diff';
 
 const view = document.querySelector('aparte-diff')!;
 const review: AparteDiffComment[] = [];
 
 view.addEventListener('aparte-diff-comment', (event) => {
-  review.push({ ...event.detail, id: crypto.randomUUID(), state: 'pending' });
+  review.push({ ...event.detail, id: uuid(), state: 'pending' });
   view.comments = review;
 });
 
@@ -114,6 +115,7 @@ function sendReview(send: (text: string) => void): void {
 
 ```tsx
 import { useRef, useState } from 'react';
+import { uuid } from '@aparte/core';
 import { AparteUi, useAparteEvent, type AparteUiHandle } from '@aparte/react';
 import type { AparteDiffComment } from '@aparte/plugin-diff';
 
@@ -122,7 +124,7 @@ export function Review({ send }: { send: (text: string) => void }) {
   const [review, setReview] = useState<AparteDiffComment[]>([]);
 
   useAparteEvent(view, 'aparte-diff-comment', (event) => {
-    setReview((all) => [...all, { ...event.detail, id: crypto.randomUUID(), state: 'pending' }]);
+    setReview((all) => [...all, { ...event.detail, id: uuid(), state: 'pending' }]);
   });
 
   // A "Send review" button of yours: every comment, as one message to the agent.
@@ -150,11 +152,16 @@ export function Review({ send }: { send: (text: string) => void }) {
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue';
+import { uuid } from '@aparte/core';
 import '@aparte/plugin-diff';
-import type { AparteDiffComment } from '@aparte/plugin-diff';
+import type { AparteDiffComment, AparteDiffCommentEventDetail } from '@aparte/plugin-diff';
 
 const props = defineProps<{ send: (text: string) => void }>();
 const review = ref<AparteDiffComment[]>([]);
+
+function keep({ detail }: CustomEvent<AparteDiffCommentEventDetail>) {
+  review.value.push({ ...detail, id: uuid(), state: 'pending' });
+}
 
 // A "Send review" button of yours: every comment, as one message to the agent.
 function sendReview() {
@@ -171,7 +178,7 @@ function sendReview() {
   <aparte-diff
     commentable
     :comments.prop="review"
-    @aparte-diff-comment="(event) => review.push({ ...event.detail, id: crypto.randomUUID(), state: 'pending' })"
+    @aparte-diff-comment="keep"
   />
   <button @click="sendReview">Send review</button>
 </template>
@@ -182,6 +189,7 @@ function sendReview() {
 
 ```svelte
 <script lang="ts">
+  import { uuid } from '@aparte/core';
   import '@aparte/plugin-diff';
   import type { AparteDiffComment } from '@aparte/plugin-diff';
 
@@ -202,7 +210,7 @@ function sendReview() {
 <aparte-diff
   commentable
   comments={review}
-  onaparte-diff-comment={(event) => review.push({ ...event.detail, id: crypto.randomUUID(), state: 'pending' })}
+  onaparte-diff-comment={(event) => review.push({ ...event.detail, id: uuid(), state: 'pending' })}
 ></aparte-diff>
 <button onclick={sendReview}>Send review</button>
 ```
@@ -212,6 +220,7 @@ function sendReview() {
 
 ```ts
 import { Component, CUSTOM_ELEMENTS_SCHEMA, input } from '@angular/core';
+import { uuid } from '@aparte/core';
 import '@aparte/plugin-diff';
 import type { AparteDiffComment, AparteDiffCommentEventDetail } from '@aparte/plugin-diff';
 
@@ -229,7 +238,7 @@ export class ReviewComponent {
   review: AparteDiffComment[] = [];
 
   add(detail: AparteDiffCommentEventDetail) {
-    this.review = [...this.review, { ...detail, id: crypto.randomUUID(), state: 'pending' }];
+    this.review = [...this.review, { ...detail, id: uuid(), state: 'pending' }];
   }
 
   // A "Send review" button of yours: every comment, as one message to the agent.

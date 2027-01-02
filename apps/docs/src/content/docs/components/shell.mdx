@@ -36,12 +36,23 @@ const shell = document.querySelector('aparte-shell')!;
 
 shell.cwd = '~/app';
 shell.run = async (line, { write, signal, cwd }) => {
-  const response = await fetch('/api/shell', { method: 'POST', body: JSON.stringify({ line, cwd }), signal });
+  const response = await fetch('/api/shell', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ line, cwd }),
+    signal,
+  });
   const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
   for (let part = await reader.read(); !part.done; part = await reader.read()) write(part.value);
   return { exitCode: 0 };
 };
 ```
+
+:::caution[This route runs commands]
+Any page a person visits can send a request to a server on their machine. Before the route runs a line, check
+who is signed in, refuse a request whose `Origin` is not your app's, and refuse one whose `content-type` is not
+`application/json`: a page of another site cannot send that one without your server's permission.
+:::
 
 `run` (`AparteShellRun`) takes the line, and what it needs to run it (`AparteShellContext`):
 
@@ -88,8 +99,8 @@ for one, and `busy` says whether a command runs.
 | <kbd>Ctrl</kbd> <kbd>L</kbd> | Empties the screen, as `clear` does. |
 
 While a command runs, a Stop button does the same as Ctrl C, for a hand with no keyboard. A command that
-failed or was stopped offers to run again. Several lines pasted at once run one after the other, and the
-last one waits for Enter.
+failed or was stopped offers to run again. Nothing runs on a paste: of several lines, each waits in the prompt
+for its Enter, which brings the next. <kbd>Ctrl</kbd> <kbd>C</kbd> drops those that are left.
 
 ## In a framework
 

@@ -435,11 +435,13 @@ function onLinkClick(detail: AparteLinkClickEventDetail, event: CustomEvent<Apar
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare const router: { push(path: string): void };   // your app's router
+</script>
+
 <script lang="ts">
   import { AparteChat } from '@aparte/svelte';
   import type { AparteLinkClickEventDetail } from '@aparte/core';
-
-  declare const router: { push(path: string): void };   // your app's router
 
   function onLinkClick(detail: AparteLinkClickEventDetail, event: CustomEvent<AparteLinkClickEventDetail>) {
     const url = new URL(detail.href, location.href);

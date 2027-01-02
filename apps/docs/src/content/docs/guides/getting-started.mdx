@@ -221,27 +221,76 @@ whole window ([Give the chat a height](/guides/layout/#give-the-chat-a-height)).
 
 ## Wire a real model
 
-Replace the scripted lines with these:
+```bash
+npm install @aparte/provider-openai-compat
+```
+
+These lines take the place of the one that registers the script:
 
 ```ts
-import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';
+import { aparteGlobalConfig, AparteDirectTransport } from '@aparte/core';
 import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
 import { OPENROUTER } from '@aparte/provider-openai-compat/presets';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(OPENROUTER));
 aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
+```
 
+Then tell the client you already have where the key is. Do not start a second one: both would answer.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+{/* doc-check: skip excerpt — the line of the page above, with its key */}
+```ts
 new AparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') }).start();
 ```
 
-Your key can stay on your server instead: [Key on your server](/guides/backend-transport/). For a
-model on your own machine, see [Local models](/guides/local-models/).
+</TabItem>
+<TabItem label="React">
+
+{/* doc-check: skip excerpt — the line of the component above, with its key */}
+```tsx
+useAparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') });
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+{/* doc-check: skip excerpt — the line of App.vue above, with its key */}
+```ts
+useAparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') });
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+{/* doc-check: skip excerpt — the line of the component above, with its key */}
+```ts
+createAparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') });
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+{/* doc-check: skip excerpt — the line of main.ts above, with its key */}
+```ts
+provideAparte({ clientOptions: { keyResolver: () => localStorage.getItem('openrouter-key') } }),
+```
+
+</TabItem>
+</Tabs>
+
+Your key can stay on your server instead, and the page then asks for none:
+[Key on your server](/guides/backend-transport/). For a model on your own machine, see
+[Local models](/guides/local-models/).
 
 ## What you may want to change
 
 | I want to… | Go to |
 | --- | --- |
+| Keep the key on my server | [Key on your server](/guides/backend-transport/) |
 | Show bold, lists and tables | [Render Markdown](#render-markdown) |
 | Add copy, retry and edit buttons | [`setBubbleActions`](#turn-on-copy-retry-and-edit) |
 | Change the colours, or take a ready look | [Compose your chat](/compose/) |
@@ -323,8 +372,8 @@ wears the browser's own buttons and fields. When your page's markup is static HT
 stylesheet the `<head>` links instead — `@import '@aparte/kit/styles.css';` — so the page never paints without them.
 
 What goes around a chat is not in `@aparte/core`. To write a launcher, a sidebar, a split, the list of conversations,
-suggestions, a context gauge or a scroll rail as a tag, import `@aparte/core/all` instead: it is the same package, with
-those seven defined. In React and Angular you change nothing: a component and a directive define their own element.
+suggestions, a context gauge, a scroll rail, tabs of views or a browser as a tag, import `@aparte/core/all` instead: it
+is the same package, with those nine defined. In React and Angular you change nothing: a component and a directive define their own element.
 
 ## Add the markup
 

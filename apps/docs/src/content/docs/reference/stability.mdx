@@ -63,11 +63,11 @@ never rise in a patch. A minor raises one only to drop a runtime its vendor no l
 and says so on the first line of its changelog entry; any other raise
 waits for a major.
 
-Every `@aparte` package ships at the same version, and each one's peer range on another is that
+The `@aparte` packages ship at the same version, and each one's peer range on another is that
 version up to the next major: `@aparte/react` 2.1.0 asks for `@aparte/core` `>=2.1.0 <3.0.0`.
 
-One exception: `@aparte/react-native` is experimental and has a number of its own, on 0.x. A name of it
-may change in a minor, and its peer range says which `@aparte/core` it takes.
+Two have a number of their own, `@aparte/kit-material` and `@aparte/react-native`: the peer range of each says
+which `@aparte/core` it takes. `@aparte/react-native` is experimental, on 0.x: a name of it may change in a minor.
 
 ## The beta, 0.17 to 0.32
 

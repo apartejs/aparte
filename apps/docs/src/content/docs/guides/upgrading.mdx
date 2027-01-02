@@ -66,7 +66,7 @@ Read the left column. If none of it is your app, there is nothing more to change
 | You use `<aparte-select>` or `<aparte-progress-spinner>` | [They are in `@aparte/kit`](#the-list-and-the-ring-are-in-apartekit) |
 | You import `@aparte/plugin-model-selector/react`, `/vue`, `/svelte` or `/angular` | [Take its description instead](#the-model-selector-has-one-entry) |
 | A widget on the page brings its own aparté 1.x, such as the n8n chat | [Load yours first](#a-widget-on-1x-in-the-same-page) |
-| You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new) |
+| You set `--aparte-*` variables, or styled our classes | [Three variables reach further, and the titles have a face of their own](#the-default-look-is-new), [the parts that changed shape](#if-you-styled-our-parts) |
 | You styled one of our buttons, or a script presses it | [Its class names the place around it](#reach-the-other-buttons-of-a-chat-through-their-place), [in a diff, a document or a sub-agent too](#reach-inside-a-diff-a-document-or-a-sub-agent-by-its-role) |
 | You import `@aparte/svelte` | [Svelte 5.29, and one set of components](#svelte-5-and-one-set-of-components) |
 | You are on Angular 19 or 20 | [Angular 21 or 22](#angular-21-or-22) |
@@ -264,6 +264,21 @@ width of your own for that, remove them.
 
 **Code wears the chat's colours**, light and dark, where `setupShikiProvider()` with no theme used
 `github-dark` in both. `setupShikiProvider({ theme: 'github-dark' })` keeps it.
+
+### If you styled our parts
+
+The chat is drawn again, and a rule of yours may now sit on another shape. Look at the parts you styled, or take the
+measures of 1.x back with the skin `classic` ([Choose your look](#choose-your-look)).
+
+| You styled, or read | What to look at |
+| --- | --- |
+| `.aparte-tool-*`, `.aparte-thinking-*` | A step is one line of 32px, on the edge of the text, with its chevron at the end. A step that worked no longer shows "Done" |
+| `.aparte-composer-shell`, `.aparte-composer-row`, `.aparte-thumb` | The message box is one piece, with no line inside. Remove the `--aparte-select-*` you had set to quiet its pickers |
+| The parts of a card, such as `.aparte-product__…` | The cards take the chat's sizes and corners. Their switch is a checkbox: read `checked`, not `aria-checked` |
+| An avatar, a menu, a switch | An avatar is round: `--aparte-avatar-radius-ratio: 0.28` for the old corner. The labels of a menu are no longer in capitals. The switch has `--aparte-switch-width` and `--aparte-switch-height` |
+| A bar of buttons filled to its edge | A button keeps 12px on each side: `--aparte-btn-padding`, `-sm` and `-lg`. An icon no longer follows `--aparte-font-scale` |
+| The colours of a chart | Chart.js, ECharts and Mermaid share one palette, and `SERIES_HUES` has new values. A colour set in a chart's own config wins |
+| `.aparte-dictation-button` | It is the box around the microphone, which your kit draws. Colour its bars with `.aparte-dictation-bars` |
 
 ### Svelte 5, and one set of components
 

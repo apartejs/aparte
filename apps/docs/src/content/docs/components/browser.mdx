@@ -48,8 +48,12 @@ Without `resolve`, it shows the address itself. A site decides whether it may be
 page, and most large ones refuse: the page stays blank, and nothing can tell your app so. The last
 button of the bar opens the address in a new tab. For a site to be shown for sure, use one of yours.
 
-What is shown is kept apart from your page. Its scripts run, and cannot read your page, its storage or
-its cookies. The keys pressed in it are its own: a [shortcut](/components/views/#say-what-a-kind-is) of your page
+What is shown is kept apart from your page. Its scripts run, and cannot read your page or its storage. Cookies
+are another matter: a browser shares them between the ports of one machine, so a page at `localhost:5173` has
+those your app set at `localhost:3000`. When your app has a session there, show the page under another name,
+`http://127.0.0.1:5173`, or a domain of its own.
+
+The keys pressed in it are its own: a [shortcut](/components/views/#say-what-a-kind-is) of your page
 is not heard there.
 
 ## Start with something
