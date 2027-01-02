@@ -288,6 +288,8 @@ const PLACES: Record<string, () => void | Promise<void>> = {
 export interface Places {
     /** Puts one of the places below, by its name. */
     put(name: string): Promise<void>;
+    /** The last one put, once it is there; or what went wrong. */
+    placed: string | null;
     /** Takes away what `put` put, and any word a test changed. */
     clear(): Promise<void>;
     count: typeof count;
@@ -338,10 +340,17 @@ HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
 };
 
 window.places = {
+    placed: null,
     async put(name) {
-        const place = PLACES[name];
-        if (!place) throw new Error(`no place is called "${name}"`);
-        await place();
+        this.placed = null;
+        try {
+            const place = PLACES[name];
+            if (!place) throw new Error(`no place is called "${name}"`);
+            await place();
+            this.placed = name;
+        } catch (error) {
+            this.placed = String(error);
+        }
     },
     async clear() {
         const { frame, show } = window.realchat;

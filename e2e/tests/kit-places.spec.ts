@@ -42,7 +42,14 @@ async function open(page: Page, kit: Kit, query = ''): Promise<void> {
     await page.waitForFunction(() => document.documentElement.dataset['realchat'] === 'ready');
     await page.addScriptTag({ content: await (script ??= placesInPage()) });
 }
-const put = (page: Page, name: string): Promise<void> => page.evaluate((n) => window.places.put(n), name);
+/**
+ * Put, then asked about until it is there. Chrome can lose the answer it waits for itself when it clears
+ * its memory just then ("Promise was collected", which Playwright reads as a page that left).
+ */
+async function put(page: Page, name: string): Promise<void> {
+    await page.evaluate((n) => { void window.places.put(n); }, name);
+    await expect.poll(() => page.evaluate(() => window.places.placed), `${name} is on the page`).toBe(name);
+}
 
 /** What the app was asked, one line an act. */
 const acts = (page: Page): Promise<string[]> => page.evaluate(() => window.places.acts);
