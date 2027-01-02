@@ -342,14 +342,14 @@ HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
 window.places = {
     placed: null,
     async put(name) {
-        this.placed = null;
+        window.places.placed = null;
         try {
             const place = PLACES[name];
             if (!place) throw new Error(`no place is called "${name}"`);
             await place();
-            this.placed = name;
+            window.places.placed = name;
         } catch (error) {
-            this.placed = String(error);
+            window.places.placed = String(error);
         }
     },
     async clear() {
