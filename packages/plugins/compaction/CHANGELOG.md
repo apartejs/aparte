@@ -1,5 +1,7 @@
 # @aparte/plugin-compaction
 
+## 1.22.1
+
 ## 1.22.0
 
 ## 1.21.1

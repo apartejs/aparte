@@ -1,5 +1,15 @@
 # @aparte-workspace/ssr-angular22
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [e882fbb]
+- Updated dependencies [e882fbb]
+  - @aparte/core@1.22.1
+  - @aparte/provider-scenario@1.22.1
+  - @aparte/angular@1.22.1
+
 ## 0.0.3
 
 ### Patch Changes
