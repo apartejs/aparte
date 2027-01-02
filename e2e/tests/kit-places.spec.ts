@@ -391,10 +391,15 @@ const GESTURES: Record<string, (page: Page) => Promise<void>> = {
         const tab = (name: string): Locator => row.getByRole('button', { name, exact: true });
         const on = (name: string): Promise<void> => expect(tab(name)).toHaveAttribute('aria-pressed', 'true');
         const plus = views.getByRole('button', { name: 'Open a view', exact: true });
+        // Vuetify opens nothing in the 50 ms after a menu closed. Counted in the page, after its own count began.
+        const handsPace = (): Promise<void> => page.evaluate(() => new Promise<void>((done) => { setTimeout(done, 100); }));
         const pick = async (name: RegExp): Promise<void> => {
+            await handsPace();
             await plus.focus();
             await page.keyboard.press('Enter');
-            // A library may give the focus to its menu a moment after it is drawn.
+            // A library gives the focus to its first entry a moment after the menu is drawn. Sooner than that,
+            // the key meant for this entry goes to that one: no hand is that quick, a busy machine's robot is.
+            await expect(page.locator('[role^="menuitem"]:focus')).toHaveCount(1);
             await page.getByRole('menuitem', { name }).press('Enter');
             await expect(page.getByRole('menu')).toHaveCount(0);
         };
@@ -412,6 +417,7 @@ const GESTURES: Record<string, (page: Page) => Promise<void>> = {
         await expect(views.locator('.aparte-views__tab')).toHaveCount(4);
 
         // The list says the shortcut at the far edge, on the line of the name, and the page hears it.
+        await handsPace();
         await plus.click();
         const entry = page.getByRole('menuitem', { name: /^Notes/ });
         await expect(entry).toHaveAttribute('aria-keyshortcuts', 'Ctrl+Shift+U');
