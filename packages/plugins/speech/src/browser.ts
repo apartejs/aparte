@@ -101,6 +101,7 @@ function start({ lang, signal, onText }: SpeechStartOptions, service: Service): 
         let finishing = false;
         let over = false;
         let timer: ReturnType<typeof setTimeout> | undefined;
+        const calm = (): void => { clearTimeout(timer); timer = undefined; };
         let settle!: (text: string) => void;
         let fail!: (error: SpeechError) => void;
         const ended = new Promise<string>((resolve, reject) => { settle = resolve; fail = reject; });
@@ -137,11 +138,13 @@ function start({ lang, signal, onText }: SpeechStartOptions, service: Service): 
         };
         const drop = (): void => { cut(listening ? undefined : new SpeechError('failed', { cause: signal.reason })); };
 
+        const listenOut = (): void => { timer ??= setTimeout(() => cut(new SpeechError('no-speech')), DEAF_MS); };
+
         recognition.onstart = () => {
             if (listening) return;
             listening = true;
             since = Date.now();
-            timer = setTimeout(() => cut(new SpeechError('no-speech')), DEAF_MS);
+            listenOut();
             ready({
                 ended,
                 finish() {
@@ -155,10 +158,8 @@ function start({ lang, signal, onText }: SpeechStartOptions, service: Service): 
             });
         };
         // It hears something: whoever thought for seven seconds is not cut in their first sentence.
-        recognition.onspeechstart = recognition.onsoundstart = () => { if (!finishing) clearTimeout(timer); };
+        recognition.onspeechstart = recognition.onsoundstart = () => { if (!finishing) calm(); };
         recognition.onresult = ({ results }) => {
-            if (!finishing) clearTimeout(timer);
-            service.silences = 0;
             // The whole list, each time: a browser changes what it said, and never says by how much.
             let sure = '';
             let maybe = '';
@@ -168,6 +169,10 @@ function start({ lang, signal, onText }: SpeechStartOptions, service: Service): 
                 else maybe = join(maybe, piece);
             }
             text = join(sure, maybe);
+            // Edge answers silence with empty results, one every five seconds: nothing was heard for all that.
+            if (text) service.silences = 0;
+            if (!finishing && text) calm();
+            else if (!finishing) listenOut();
             onText(text, sure.length);
         };
         recognition.onerror = ({ error }) => {

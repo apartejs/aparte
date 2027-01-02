@@ -150,6 +150,36 @@ describe('the browser’s speech recognition', () => {
         expect(rec.abort).toHaveBeenCalled();
     });
 
+    it('is told too where the browser answers the silence with empty results, as Edge does every five seconds', async () => {
+        const { rec, session } = await listen();
+        const code = codeOf(session.ended);
+        const empty: Array<[string, boolean]> = [];
+        for (let at = 5000; at < 15_000; at += 5000) {
+            await vi.advanceTimersByTimeAsync(5000);
+            if (at === 5000) { rec.onsoundstart?.({}); rec.onspeechstart?.({}); }
+            empty.push(['', true]);
+            rec.says(...empty);
+        }
+        expect(rec.abort).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(await code).toBe('no-speech');
+        expect(rec.abort).toHaveBeenCalled();
+    });
+
+    it('an empty result first does not cut the words that follow', async () => {
+        const { rec, session } = await listen();
+        await vi.advanceTimersByTimeAsync(5000);
+        rec.onspeechstart?.({});
+        rec.says(['', true]);
+        await vi.advanceTimersByTimeAsync(6000);
+        rec.says(['', true], ['une phrase', false]);
+        await vi.advanceTimersByTimeAsync(20_000);
+        expect(rec.abort).not.toHaveBeenCalled();
+        rec.says(['', true], ['une phrase', true]);
+        rec.onend?.({});
+        await expect(session.ended).resolves.toBe('une phrase');
+    });
+
     it('waits longer for the only words there are', async () => {
         const { rec, session } = await listen();
         await vi.advanceTimersByTimeAsync(3000);

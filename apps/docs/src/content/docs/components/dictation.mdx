@@ -301,6 +301,9 @@ button gives up after eight seconds and says so. If your readers are on iPhones,
 Chromium may do the same without saying so; after a second try that reaches nothing, the button says that
 the browser cannot do dictation, and goes away. `recordedSpeech()` works in all of them.
 
+In Safari, in a chat that lives in a [shadow root of your own](/guides/theming/#inside-a-shadow-root-of-your-own),
+the words go at the end of the field rather than at the caret: Safari does not tell the page where it is.
+
 ## Customize
 
 The button is the kit's [button](/components/button/), so the composer's sizes and your colours reach
