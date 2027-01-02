@@ -117,7 +117,9 @@ const ElementBase = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement
  *
  *   const shell = document.querySelector('aparte-shell');
  *   shell.run = async (line, { write, signal, cwd }) => {
- *     const response = await fetch('/api/shell', { method: 'POST', body: JSON.stringify({ line, cwd }), signal });
+ *     const response = await fetch('/api/shell', {
+ *       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line, cwd }), signal,
+ *     });
  *     for await (const text of response.body.pipeThrough(new TextDecoderStream())) write(text);
  *     return { exitCode: 0 };
  *   };
@@ -145,6 +147,8 @@ export class AparteShell extends ElementBase {
     /** Where the arrows are in the history; at its end, the line being written. */
     private _at = 0;
     private _draft = '';
+    /** The lines of a paste that wait behind the one in the prompt. */
+    private _pasted: string[] = [];
 
     // ─── Public API ───────────────────────────────────────────────────────
 
@@ -340,7 +344,7 @@ export class AparteShell extends ElementBase {
             // One at a time: what is typed while a command runs waits in the line.
             if (this.busy) return;
             const line = input.value;
-            this._setLine('');
+            this._setLine(this._pasted.shift() ?? '');
             if (line.trim() && this._history[this._history.length - 1] !== line) this._history.push(line);
             this._at = this._history.length;
             void this.execute(line);
@@ -367,20 +371,24 @@ export class AparteShell extends ElementBase {
         event.preventDefault();
         if (this.busy) { this.stop(); return; }
         const line = this._input.value;
+        this._pasted = [];
         this._setLine('');
         this._at = this._history.length;
         this._add(`${line}^C`);
         this._follow?.keep();
     };
 
-    /** Several lines: each runs in turn, and the last waits to be sent, as it would be in a terminal. */
+    /**
+     * Nothing runs on a paste: it may hold more than what was seen when it was copied, and a line with its end would
+     * send itself. Of several lines, each waits in the prompt, and its Enter brings the next.
+     */
     private readonly _onPaste = (event: ClipboardEvent): void => {
         const text = event.clipboardData?.getData('text/plain') ?? '';
         if (!/[\r\n]/.test(text)) return;
         event.preventDefault();
-        const lines = (this._input.value + text).split(/\r\n|\r|\n/);
-        this._setLine(lines.pop()!);
-        for (const line of lines) if (line.trim()) { this._history.push(line); void this.execute(line); }
+        const [first = '', ...rest] = (this._input.value + text).split(/\r\n|\r|\n/).filter((line) => line.trim());
+        this._pasted = [...rest, ...this._pasted];
+        this._setLine(first);
         this._at = this._history.length;
     };
 

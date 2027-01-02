@@ -69,7 +69,10 @@ export class OpenViews {
             if (typeof view?.type !== 'string') continue;
             const id = typeof view.id === 'string' && !this.find(view.id) ? view.id : this._id(view.type);
             const number = typeof view.number === 'number' ? view.number : undefined;
-            this._put({ ...view, id, type: view.type }, number);
+            // An icon is a name or the app's own markup, and what was kept is data: its name only, else its kind's.
+            const { icon, ...kept } = view;
+            const named = typeof icon === 'string' && /^[\w:-]+$/.test(icon) ? { icon } : {};
+            this._put({ ...kept, ...named, id, type: view.type }, number);
         }
         this.visible = state?.visible === true;
         this.shown = this.find(state?.shown ?? null)?.id ?? this.open[0]?.id ?? null;

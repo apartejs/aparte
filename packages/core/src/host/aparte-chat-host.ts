@@ -964,7 +964,8 @@ export class AparteChatHost {
                 this._announceWrite(change.message, 'append');
                 return;
         }
-        const isText = change.type === 'segment-text' || (change.type === 'text' && !change.replace);
+        const isText = change.type === 'segment-text' || (change.type === 'text' && !change.replace)
+            || (change.type === 'segment-updated' && this._isMoreOfReply(change));
         // The frame that hands over the text before it takes this one along.
         if (isText && this._dirty) return;
         // A message off the path is written in the tree; the list does not hold it.
@@ -988,6 +989,12 @@ export class AparteChatHost {
         }
         this._report(this._hand(path));
         if (change.type === 'message-updated') this._announceWrite(change.message, 'update');
+    }
+
+    /** The client gives a segment its whole text with every word. What settles it, or says anything else of it, is no word. */
+    private _isMoreOfReply({ messageId, updates }: { messageId: string; updates: Partial<AparteSegment> }): boolean {
+        const message = this._store.getMessage(messageId);
+        return message?.status === 'streaming' && Object.keys(updates).every((key) => key === 'content' || key === 'meta');
     }
 
     /**

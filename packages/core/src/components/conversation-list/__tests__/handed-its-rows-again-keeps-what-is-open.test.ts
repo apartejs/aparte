@@ -111,3 +111,50 @@ describe('rows handed again', () => {
         expect(el.querySelector('.aparte-conv-item__meta')?.textContent).toBe('shared');
     });
 });
+
+describe('the same rows handed again', () => {
+    const items = (): AparteConversationListItem[] => [{ id: 'a', title: 'One', updatedAt: 1000 }, { id: 'b', title: 'Two', group: { key: 'g', label: 'Work' } }] as AparteConversationListItem[];
+
+    it('draw nothing: a save during a reply changes no row, however long the list', () => {
+        const el = mount(items());
+        const row = rowOf(el, 'a');
+        el.conversations = items().map((c) => ({ ...c, updatedAt: 2000 }) as AparteConversationListItem);
+        expect(rowOf(el, 'a')).toBe(row);
+    });
+
+    it('are drawn again for a title, a pin, or an array changed in place', () => {
+        const held = items();
+        const el = mount(held);
+        held[0]!.title = 'Uno';
+        el.conversations = held;
+        expect(rowOf(el, 'a').textContent).toContain('Uno');
+        el.conversations = [{ ...held[0]!, pinnedAt: 1 } as AparteConversationListItem, held[1]!];
+        expect(rowOf(el, 'a').classList.contains('aparte-conv-item--pinned')).toBe(true);
+    });
+
+    it('are drawn again for the app, whose own mark may say something else', () => {
+        const el = mount(items());
+        let count = 1;
+        el.renderMeta = () => String(count);
+        count = 2;
+        el.conversations = items();
+        expect(rowOf(el, 'a').querySelector('.aparte-conv-item__meta')!.textContent).toBe('2');
+    });
+
+    it('come back to a list something emptied', () => {
+        const el = mount(items());
+        el.replaceChildren();
+        el.conversations = items();
+        expect(rowOf(el, 'a')).toBeTruthy();
+    });
+
+    it('a menu acts on the row as it is now', () => {
+        const el = mount(items());
+        (el as unknown as { moveTargets: unknown }).moveTargets = [{ key: 'g', label: 'Work' }, { key: 'h', label: 'Home' }];
+        el.setAttribute('flat', '');
+        el.conversations = [items()[0]!, { ...items()[1]!, group: { key: 'h', label: 'Home' } }];
+        openMenu(rowOf(el, 'b'));
+        expect(menuIn(el)!.textContent).toContain('Home');
+        expect(menuIn(el)!.textContent).not.toContain('Remove from Work');
+    });
+});

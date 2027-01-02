@@ -28,9 +28,19 @@ export class AgentCalls<At> {
         return [...this._calls.values()].some((call) => call.reply === reply);
     }
 
+    /** Whether an event is worth finding its reply for. Most are its words. */
+    heeds(event: AparteStreamRunEvent, reply: string): boolean {
+        return event.type === 'tool-start' || this.has(reply);
+    }
+
+    /** The reply is over: so is what it had under way. */
+    over(reply: string): void {
+        for (const [id, call] of [...this._calls]) if (call.reply === reply) this._end(id, false);
+    }
+
     hear(event: AparteStreamRunEvent, reply: string): void {
         if (OVER.has(event.type) && !('agentId' in event && event.agentId)) {
-            for (const [id, call] of [...this._calls]) if (call.reply === reply) this._end(id, false);
+            this.over(reply);
             return;
         }
         // A sub-agent works on its own line: its tools move nothing here.

@@ -342,7 +342,10 @@ export class AparteViews extends HTMLElement {
         if (!pane) return;
         for (const id of [...pane.boxes.keys()]) this._destroy(pane, id);
         this._panes.delete(conversation);
-        if (this._conversation === conversation) this._arrive();
+        if (this._conversation !== conversation) return;
+        // Still on screen for a moment: what the app kept of it is not asked for, and does not come back alive.
+        this._pane.asked = true;
+        this._arrive();
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────
@@ -353,9 +356,13 @@ export class AparteViews extends HTMLElement {
         const doc = this.ownerDocument;
         doc.addEventListener('click', this._onPageClick);
         doc.addEventListener('keydown', this._onPageKey);
+        // A run that fails may say no end of its own (a server that breaks off): its reply does.
+        const onFailed = (event: Event): void => this._agent.over((event as CustomEvent<{ messageId: string }>).detail.messageId);
+        doc.addEventListener('aparte-message-error', onFailed);
         this._stops.push(() => {
             doc.removeEventListener('click', this._onPageClick);
             doc.removeEventListener('keydown', this._onPageKey);
+            doc.removeEventListener('aparte-message-error', onFailed);
             onPage.delete(this._me);
         }, subscribeConfigChange(this, () => { this._listen(); this._heedManager(); this._readKinds(); }), onKinds(() => this._readKinds()));
         onPage.add(this._me);
@@ -363,7 +370,15 @@ export class AparteViews extends HTMLElement {
         this._rowWatch ??= new MutationObserver(() => this._syncStops());
         this._rowWatch.observe(this._row, { childList: true, subtree: true });
         if (typeof ResizeObserver !== 'undefined') {
-            this._sizes ??= new ResizeObserver(() => { if (!this._scrolled) this._reveal(this._stop); });
+            this._sizes ??= new ResizeObserver(() => {
+                // A name too long for its tab fades at its end, and is whole in its tooltip.
+                for (const { box, boxes: [name] } of this._tabs.values()) {
+                    const cut = name.scrollWidth > name.clientWidth + 1;
+                    box.toggleAttribute('data-cut', cut);
+                    if (cut) name.title = name.textContent!.trim(); else name.removeAttribute('title');
+                }
+                if (!this._scrolled) this._reveal(this._stop);
+            });
             this._sizes.observe(this._row);
             for (const tab of this._tabs.values()) this._sizes.observe(tab.box);
         }
@@ -1090,6 +1105,9 @@ export class AparteViews extends HTMLElement {
         if (!chat) return;
         // The page's config hears every chat of the page: a chat with a config of its own tells it too.
         this._chatStops.push(aparteGlobalConfig.observeRunEvents((event, { messageId }) => {
+            // Told with every word: the reply is looked for in the whole thread, and only for what may change something.
+            const unnamed = !this._told && openConversationOf(chat) !== this._conversation;
+            if (!unnamed && !this._agent.heeds(event, messageId)) return;
             const here = !!chat.querySelector(`[message-id="${cssEscape(messageId)}"]`); // safe-attr: a selector, not markup — cssEscape() is the right escape here.
             if (here) this._sync(false);
             // A conversation that goes on out of sight opens nothing here; a call begun here ends wherever the chat is.

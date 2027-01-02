@@ -475,6 +475,19 @@ describe('the views of each conversation', () => {
         expect(changes.at(-1)).toMatchObject({ conversation: 'one', open: [{ label: 'pnpm dev' }] });
     });
 
+    it('a conversation forgotten on screen is not asked for again: what was kept of it would come back alive', () => {
+        const asked: (string | null)[] = [];
+        views.conversation = 'one';
+        views.open('terminal');
+        views.restore = (id) => { asked.push(id); return { open: [{ type: 'terminal' }], shown: null, visible: true } as never; };
+        asked.length = 0;
+        seen.clear();
+        views.forget('one');
+        expect(row()).toEqual([]);
+        expect(asked).toEqual([]);
+        expect(seen.size).toBe(0);
+    });
+
     it('goes with a conversation the manager deletes, or archives', async () => {
         const manager = new AparteConversationManager(memoryStore());
         await manager.init();
@@ -552,6 +565,25 @@ describe('the agent at work beside a chat', () => {
         expect(mark()).toBe('working');
         say({ type: 'tool-failed', toolCallId: 't1', error: 'x' });
         expect(mark()).toBeUndefined();
+    });
+
+    it('leaves no mark when the reply failed: a server that breaks off says no other end', () => {
+        views.open('terminal');
+        start();
+        const mark = (): string | undefined => tab('Log').closest<HTMLElement>('.aparte-views__tab')!.dataset['mark'];
+        chat.dispatchEvent(new CustomEvent('aparte-message-error', { bubbles: true, composed: true, detail: { messageId: 'other' } }));
+        expect(mark()).toBe('working');
+        chat.dispatchEvent(new CustomEvent('aparte-message-error', { bubbles: true, composed: true, detail: { messageId: 'a1' } }));
+        expect(mark()).toBe('new');
+    });
+
+    it('looks for the reply only when a call is concerned, and not with every word of it', () => {
+        const look = vi.spyOn(chat, 'querySelector');
+        for (let i = 0; i < 20; i++) say({ type: 'text', delta: 'word ' });
+        say({ type: 'tool-output', toolCallId: 'unheard', delta: 'x' });
+        expect(look).not.toHaveBeenCalled();
+        start();
+        expect(look).toHaveBeenCalled();
     });
 
     it('does nothing for a call that waits for a yes, nor for one refused, nor for a sub-agent', () => {

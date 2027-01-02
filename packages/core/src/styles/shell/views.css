@@ -59,6 +59,7 @@ aparte-views {
   display: inline-flex;
   flex: none;
   align-items: center;
+  max-inline-size: min(16rem, 100%);
   border-radius: var(--aparte-radius-sm);
   white-space: nowrap;
 }
@@ -75,6 +76,35 @@ aparte-views {
 .aparte-views__cross {
   display: inline-flex;
   align-items: center;
+}
+
+.aparte-views__name {
+  min-inline-size: 0;
+}
+
+.aparte-views__cross {
+  flex: none;
+}
+
+/* A name too long for its tab: from its start, and it fades where the cross begins. */
+.aparte-views__tab[data-cut] > .aparte-views__name {
+  justify-content: flex-start;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+}
+
+.aparte-views__tab[data-cut]:dir(rtl) > .aparte-views__name {
+  mask-image: linear-gradient(to left, #000 calc(100% - 1.5rem), transparent);
+}
+
+.aparte-views__tab[data-cut] > .aparte-views__name > * {
+  flex: none;
+}
+
+/* What fades the name would hide the ring around it: the tab wears it. */
+.aparte-views__tab[data-cut]:has(> .aparte-views__name :focus-visible) {
+  outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+  outline-offset: calc(-1 * var(--aparte-focus-outline-width));
 }
 
 /* The box says which one is chosen: the button on it, whichever kit drew it, says it to a reader. */

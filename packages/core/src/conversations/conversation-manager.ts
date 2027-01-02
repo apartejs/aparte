@@ -781,9 +781,15 @@ export class AparteConversationManager {
         // user typed (`updateTitle`) is not the manager's and stays.
         const retitled = conv.autoTitle && firstUser
             && (firstUser.content ?? '') !== (conv.messages.find(isTitleSource)?.content ?? '') ? firstUser : undefined;
-        // Nothing changed, and the store has it: nothing to write. A conversation opened and left keeps its
-        // record byte for byte, and its place in the list.
-        if (!contentChanged && !treeChanged && !retitled && !this._owed.has(convId)) return;
+        // Nothing changed: nothing to write. A conversation opened and left keeps its record byte for byte, and its
+        // place in the list. What the store refused goes as any other late write does, which reads it first: another
+        // device may have written there since, or deleted it.
+        if (!contentChanged && !treeChanged && !retitled) {
+            if (!this._owed.has(convId)) return;
+            this.writeOwed();
+            await this._writing.get(convId);
+            return;
+        }
         const updated: AparteConversation = {
             ...conv,
             // What is stored is what the caller sent: segments a viewport DERIVED on

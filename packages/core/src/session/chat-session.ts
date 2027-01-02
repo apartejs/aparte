@@ -873,6 +873,8 @@ export class ChatSession {
                 const at = now.findIndex((m) => m.id === last.id);
                 return at >= 0 ? this._prompt.resumed(now, at, byId) : this._prompt.resumed(messages, messages.indexOf(last), byId);
             };
+            // With no server to run it, a call that says it waits its turn is this page's to gate.
+            if (!this.modelRunsElsewhere) for (const c of pending) if (c.reason === 'queued') this._behind.add(c.toolCallId);
             await this._turn(own, last.id, provider, await base(), modelId, authConfig, {
                 resume: { pending, ticket },
                 rebuild: base,
@@ -882,6 +884,7 @@ export class ChatSession {
             });
         } finally {
             this._resuming.delete(last.id);
+            for (const s of open) this._behind.delete(s.toolCall.id);
         }
         return { messageId: last.id };
     }
@@ -949,7 +952,7 @@ export class ChatSession {
             const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
-            for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
+            for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c); else this._behind.add(c.toolCallId);
             await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last), byId), modelId, authConfig, {
                 again: new Set(calls.map((c) => c.toolCallId)),
                 ...ran,
@@ -957,7 +960,7 @@ export class ChatSession {
             });
         } finally {
             this._resuming.delete(last.id);
-            for (const c of calls) this._reopened.delete(c.toolCallId);
+            for (const c of calls) { this._reopened.delete(c.toolCallId); this._behind.delete(c.toolCallId); }
             // Given back once what was done is where another page reads it.
             if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
@@ -1651,9 +1654,17 @@ export class ChatSession {
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
                         const today = this._config.ruleOnToolCallNow(call, turn, this._policy);
-                        const asked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'allow' ? { verdict: 'ask' } : r);
-                        const ruling = !this._reopened.has(call.id) ? today : today instanceof Promise ? today.then(asked) : asked(today);
-                        ruled.set(call.id, { input: call.input, ruling, yeses: this._yeses });
+                        // One saved behind it was never asked about: it is now, unless nothing gates its tool.
+                        const again = this._reopened.has(call.id), behind = this._behind.has(call.id);
+                        const known: { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number } = { input: call.input, ruling: today, yeses: this._yeses };
+                        const asked = (r: AparteApprovalRuling): AparteApprovalRuling => {
+                            if (r.verdict !== 'allow' || (!again && r.ungated)) return r;
+                            // The rule allowed it already: no yes to another call answers for this one.
+                            delete known.yeses;
+                            return { verdict: 'ask' };
+                        };
+                        const ruling = known.ruling = !again && !behind ? today : today instanceof Promise ? today.then(asked) : asked(today);
+                        ruled.set(call.id, known);
                         const gate = (r: AparteApprovalRuling) => (r.verdict === 'allow' ? false : r.verdict);
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
                     },
@@ -1817,6 +1828,8 @@ export class ChatSession {
     private _yeses = 0;
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
+    /** By call: those a saved reply has behind one of these, that nobody was asked about yet. */
+    private readonly _behind = new Set<string>();
     /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
     private async _right(asked: Promise<(() => void) | null>, signal: AbortSignal): Promise<(() => void) | null | undefined> {
         const given = await this._inTime(asked, signal).catch(() => undefined);
@@ -2023,8 +2036,10 @@ export class ChatSession {
         person: { readonly asked: boolean; yes: boolean } = { asked: false, yes: false },
     ): Promise<Record<string, StreamDeferredOutcome> | undefined> {
         const outcomes: Record<string, StreamDeferredOutcome> = {};
+        /** By call, not by id: two sub-agents may number theirs alike, and each is asked about. */
+        const settled = new Set<StreamDeferredCall>();
         const { messageId } = turn;
-        const resolver = this._approvalResolverFor(turn, true, undefined, person.asked);
+        const resolver = (p: StreamDeferredCall): StreamApprovalResolver => this._approvalResolverFor(turn, true, undefined, person.asked || this._behind.has(p.toolCallId));
         // A tool of the page that ran already, here or in a page that closed since: the server is handed what
         // it gave, or that nobody saw it end. Never a second run nobody asked for, nor "not run".
         const ranBefore = (p: StreamDeferredCall): Extract<StreamDeferredOutcome, { kind: 'result' }> | undefined => {
@@ -2040,12 +2055,13 @@ export class ChatSession {
         const endTheRest = (after: number, by: 'earlier-refusal' | 'earlier-failure'): void => {
             for (const rest of pending.slice(after + 1)) {
                 if (by === 'earlier-failure' && rest.agentId !== pending[after]!.agentId) continue;
+                settled.add(rest);
                 outcomes[rest.toolCallId] = ranBefore(rest) ?? { kind: 'decision', approved: false, reason: toolRefusal({ by }).reason, by };
             }
         };
         for (const [index, p] of pending.entries()) {
             if (signal.aborted) break;
-            if (outcomes[p.toolCallId]) continue;
+            if (settled.has(p)) continue;
             const call = { id: p.toolCallId, name: p.name, input: (p.input ?? {}) as Record<string, unknown> };
             // A sub-agent's call is asked about as its: by name, when its `agent-start` gave one.
             const agentName = p.agentId === undefined ? undefined : this._agentNames.get(messageId)?.get(p.agentId);
@@ -2053,7 +2069,7 @@ export class ChatSession {
             if (p.reason === 'approval') {
                 let decision: Awaited<ReturnType<StreamApprovalResolver>> | undefined;
                 try {
-                    decision = await resolver(asked, signal);
+                    decision = await resolver(p)(asked, signal);
                 } catch (error: unknown) {
                     // Resuming without the answer only paused the same call again. The
                     // turn's error exit closes the calls.
