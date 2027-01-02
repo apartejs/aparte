@@ -278,7 +278,7 @@ export class AparteLogicConfig {
             // re-render every component on the page for nothing (the levels are compared by
             // content, since a provider may build a new object on every fetch).
             if (this.getCurrentModel()?.contextWindow !== windowBefore
-                || JSON.stringify(this.getCurrentModel()?.reasoning) !== levelsBefore) this._notify();
+                || JSON.stringify(this.getCurrentModel()?.reasoning) !== levelsBefore) this._notify(true);
             return models;
         } catch (error) {
             console.warn(`[AparteConfig] Failed to refresh models for ${providerId}`, error);
@@ -523,7 +523,7 @@ export class AparteLogicConfig {
             this._modelPreferenceProvider.save(this._modelConfig.defaultProvider, this._modelConfig.defaultModel);
         }
 
-        this._notify();
+        this._notify(true);
     }
 
     /**
@@ -535,7 +535,8 @@ export class AparteLogicConfig {
         return () => this._listeners.delete(callback);
     }
 
-    protected _notify(): void {
+    /** `_model`: nothing but the model chosen, or what is known of it, changed. For what draws: it hears it through the page. */
+    protected _notify(_model = false): void {
         // Each listener is isolated: one throwing/slow subscriber must not abort
         // the loop and starve the others of the notification.
         this._listeners.forEach(cb => {

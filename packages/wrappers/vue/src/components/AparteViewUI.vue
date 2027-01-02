@@ -33,9 +33,11 @@ const props = withDefaults(defineProps<{
     follows?: readonly string[];
     /** The tools whose lines in the chat open it, by name. */
     opens?: AparteViewType<D>['opens'];
+    /** What a conversation has of this kind, listed by name at the end of the `+`. */
+    items?: AparteViewType<D>['items'];
     /** The config to declare it on. Defaults to the global one. */
     config?: AparteConfig;
-}>(), { icon: undefined, keys: undefined, listed: true, hint: undefined, follows: undefined, opens: undefined, config: undefined });
+}>(), { icon: undefined, keys: undefined, listed: true, hint: undefined, follows: undefined, opens: undefined, items: undefined, config: undefined });
 
 defineSlots<{
     /** What to draw for one view: what it was opened on (`data`), and what to say of it (`update`, `close`). */
@@ -51,7 +53,7 @@ onMounted(() => {
     watch(
         [
             () => props.type, config, () => props.label, () => props.icon, () => props.keys, () => props.unique,
-            () => props.listed, () => props.hint, () => props.follows?.join(' '), () => tools().join(' '),
+            () => props.listed, () => props.hint, () => props.follows?.join(' '), () => tools().join(' '), () => props.items !== undefined,
         ],
         () => {
             const before = back;
@@ -61,6 +63,7 @@ onMounted(() => {
                 follows: [...(props.follows ?? [])],
                 // Read when a line is drawn or pressed: a function written in a render is the last one.
                 ...(tools().length ? { opens: Object.fromEntries(tools().map((tool) => [tool, (call) => props.opens?.[tool]?.(call)])) } : {}),
+                ...(props.items ? { items: (conversation) => props.items?.(conversation) ?? [] } : {}),
                 mount,
             }, config());
             before?.();

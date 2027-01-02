@@ -1761,10 +1761,11 @@
     "viewClose",
     "viewOpen",
     "viewOpenIn",
-    "viewsAgentIn",
     "viewsBack",
     "viewsEmpty",
+    "viewsInConversation",
     "viewsLabel",
+    "viewsNew",
     "yourMessage"
   ],
   "tokens": [

@@ -1,4 +1,5 @@
 /** Markdown read as text: blocks, then what a line holds. No component here. */
+import { showHidden } from '@aparte/core/logic';
 
 /** Not a line that closes its own marks: `` ```npm i``` `` is code in a line. */
 const FENCE = /^(\s*)(`{3,}(?!.*`)|~{3,})/;
@@ -105,6 +106,8 @@ export type Span = string | { readonly kind: 'bold' | 'italic'; readonly of: rea
 const MARK = /`+|\*+|!?\[|https?:\/\//g;
 const TARGET = /\(((?:[^()\s]|\([^()\s]*\))+)(?:\s+"[^"]*")?\)/y;
 const ADDRESS = /https?:\/\/[^\s<>()[\]]*[^\s<>()[\].,;:!?'"*_`]/y;
+/** More slashes than two are read as two. */
+const SCHEME = /^(https?:[/\\]*|mailto:)/i;
 /** Deeper than this, what is written stays as it is. */
 const DEEPEST = 4;
 
@@ -175,6 +178,18 @@ export function spansOf(text: string, depth = 0): readonly Span[] {
 
 const words = (spans: readonly Span[]): string =>
     spans.map((span) => (typeof span === 'string' ? span : 'of' in span ? words(span.of) : span.text)).join('');
+
+/**
+ * Where a link goes, to write after its words: a phone shows no address under a finger, and the words are the model's.
+ * The site alone, or the address of an e-mail. `null` when the words are the address already.
+ */
+export function placeOf({ url, of }: Extract<Span, { kind: 'link' }>): string | null {
+    const bare = (address: string): string => address.replace(SCHEME, '').replace(/\/$/, '').toLowerCase();
+    // What precedes an `@` is a name to log in with, and a browser reads a backslash as `/`. No `URL`: a phone's knows little.
+    const site = url.replace(SCHEME, '').split(/[/\\?#]/)[0]!, place = /^mailto:/i.test(url) ? site : site.split('@').pop()!;
+    // All of it, when it names no place. The words are the address only if it starts with where it goes.
+    return bare(words(of)) === bare(url) && site === place ? null : showHidden(place || url);
+}
 
 /** The text a voice reads: no marks, and no more than somebody would listen to. */
 export const spoken = (text: string): string =>

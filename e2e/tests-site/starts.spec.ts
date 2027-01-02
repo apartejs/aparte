@@ -35,7 +35,7 @@ test('the Agent finishes its work through a failure, a server that lets go, and 
     await question(page).getByRole('button', { name: 'Allow', exact: true }).click();
 
     // The server lets go here, and the work goes on. The same command is not asked about again.
-    await expect(page.locator('aparte-chat-bubble').last()).toContainText('Closes #42', { timeout: 30_000 });
+    await expect(page.locator('aparte-chat-bubble').last()).toContainText('It closes #42', { timeout: 30_000 });
     expect(await commands(page)).toEqual(['pnpm test tests/parse.test.js failed', 'pnpm test tests/parse.test.js done']);
     await expect(page.locator('.aparte-segment-error')).toHaveCount(0);
 

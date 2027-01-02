@@ -4,7 +4,7 @@
  * messages, the branches, the files they attached, a pin, a title they typed — and nothing
  * the list does not need is read to draw it.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { AparteConversationManager } from '@aparte/core';
 import type { AparteConversation, AparteMessage } from '@aparte/core';
@@ -57,6 +57,63 @@ describe('createIdbStorage', () => {
         const rows = await reloaded.loadAttachments('m1');
         expect(rows).toHaveLength(1);
         expect(rows[0]).toMatchObject({ id: 'f1', convId: 'c', msgId: 'm1', name: 'photo.png', mimeType: 'image/png', size: blob.size });
+    });
+
+    describe('the URLs it makes', () => {
+        const pictures = (id: string) => [{ id: `${id}1`, name: 'a.png', type: 'image/png', url: '', blob: new Blob(['a']) }, { id: `${id}2`, name: 'b.png', type: 'image/png', url: '', blob: new Blob(['b']) }];
+        const withPictures = (id: string): AparteConversation => conv(id, 1, [msg(`m${id}`, 'look', { attachments: pictures(id) } as Partial<AparteMessage>)]);
+        let made = 0;
+        const revoked: string[] = [];
+        const { createObjectURL, revokeObjectURL } = URL;
+        beforeEach(() => {
+            made = 0;
+            revoked.length = 0;
+            Object.assign(URL, { createObjectURL: () => `blob:here/${++made}`, revokeObjectURL: (url: string) => { revoked.push(url); } });
+        });
+        afterEach(() => { Object.assign(URL, { createObjectURL, revokeObjectURL }); });
+        const urlsOf = (c: AparteConversation | null): string[] => c!.messages.flatMap((m) => (m.attachments ?? []).map((a) => a.url!));
+
+        it('go with their conversation, each time it was read, and no other’s', async () => {
+            const storage = createIdbStorage({ indexedDB: fresh() });
+            for (const id of ['a', 'b']) await storage.save(withPictures(id));
+            const mine = [...urlsOf(await storage.loadFull('a')), ...urlsOf(await storage.loadFull('a'))];
+            await storage.loadFull('b');
+            expect(mine).toHaveLength(4);
+            expect(revoked).toEqual([]);
+            await storage.delete('a');
+            expect([...revoked].sort()).toEqual([...mine].sort());
+            await storage.delete('a');
+            expect(revoked).toHaveLength(4);
+        });
+
+        it('stay while a copy of the conversation shows them, and go with the last one', async () => {
+            const storage = createIdbStorage({ indexedDB: fresh() });
+            await storage.save(withPictures('a'));
+            const read = (await storage.loadFull('a'))!;
+            await storage.save({ ...read, id: 'copy' });
+            await storage.delete('a');
+            expect(revoked).toEqual([]);
+            await storage.delete('copy');
+            expect([...revoked].sort()).toEqual([...urlsOf(read)].sort());
+        });
+
+        it('stay when the deletion is refused', async () => {
+            const storage = createIdbStorage({ indexedDB: fresh() });
+            await storage.save(withPictures('a'));
+            await storage.loadFull('a');
+            const refused = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => { throw new Error('no'); });
+            await expect(storage.delete('a')).rejects.toThrow('no');
+            refused.mockRestore();
+            expect(revoked).toEqual([]);
+        });
+
+        it('are the app’s to let go of, when it makes them itself', async () => {
+            const storage = createIdbStorage({ indexedDB: fresh(), objectUrl: () => 'blob:mine' });
+            await storage.save(withPictures('a'));
+            await storage.loadFull('a');
+            await storage.delete('a');
+            expect(revoked).toEqual([]);
+        });
     });
 
     it('does not keep a blob: URL without its file, and keeps any other URL', async () => {

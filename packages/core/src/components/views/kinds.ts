@@ -38,6 +38,16 @@ export interface AparteViewMounted<D = unknown> extends AparteMountedView<Aparte
     focus?(): void;
 }
 
+/** A thing of the conversation that a kind opens on: a document, a sub-agent. */
+export interface AparteViewItem {
+    /** One tab for each: choosing it again goes back to it. */
+    readonly id: string;
+    readonly label: string;
+    /** Left out, its kind's. */
+    readonly icon?: IconName;
+    readonly data?: unknown;
+}
+
 /** A kind of view: what the `+` lists, and what fills the box of each one opened. */
 export interface AparteViewType<D = unknown> {
     /** Yours: `'terminal'`. */
@@ -53,6 +63,11 @@ export interface AparteViewType<D = unknown> {
     listed?: boolean;
     /** A word after its name in the list: `'+43 −15'`. */
     hint?: string;
+    /**
+     * What a conversation has of this kind: listed by name at the end of the `+`, under "In this
+     * conversation". Asked again as the list opens, and when the agent's tools answer.
+     */
+    items?(conversation: string | null): readonly AparteViewItem[];
     /** The tools it goes with. When the agent runs one, its tab joins the row, marked, and what is on screen stays. */
     follows?: readonly string[];
     /**

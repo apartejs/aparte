@@ -47,6 +47,17 @@ describe('<AparteViewUI> for Svelte 5', () => {
         expect(boxes()).toEqual([]);
     });
 
+    it('lists by name what a conversation has of it, each opening on itself', async () => {
+        render(ViewUIHost);
+        await settle();
+        pane().visible = true;
+        const place = [...pane().querySelectorAll<HTMLButtonElement>('.aparte-views__none button')].find((el) => el.textContent!.trim() === 'Lyon, null')!;
+        place.click();
+        await settle();
+        expect(tabs()).toEqual(['Lyon, null']);
+        expect(boxes()).toEqual(['Lyon brass 1 true']);
+    });
+
     it('keeps what is open when a word of the declaration changes, and takes it back when it goes', async () => {
         const { rerender } = render(ViewUIHost);
         await settle();

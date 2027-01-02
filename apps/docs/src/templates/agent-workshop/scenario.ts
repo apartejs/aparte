@@ -10,11 +10,9 @@
  */
 import { contentToText, type AparteChatRequest } from '@aparte/core';
 import type { PlanStatus } from '@aparte/plugin-cards/plan';
-import { diffTexts, formatUnifiedDiff } from '@aparte/plugin-diff';
 import type { Scenario, ScenarioStep, ScenarioSubagent, ScenarioTurn } from '@aparte/provider-scenario';
-import { initialFiles } from './repo';
 import { PLAN_TOOL, type PlanStep, type ToolName } from './tools';
-import { REVIEW_HEADING } from './views';
+import { REVIEW_HEADING } from './changes';
 
 /** What the landing's showcase types, and the first suggestion. */
 export const PLAY_QUESTION = 'Issue #42: the timesheet reads 1.5h as 60 minutes instead of 90. Find the cause and fix it.';
@@ -35,11 +33,22 @@ const DELEGATE = /sub-?agents?\b/i;
 const FIX_EDIT = { path: 'src/parse.js', find: 'parseInt(amount, 10)', replace: 'Number(amount)' };
 const PARSER_TESTS = 'pnpm test tests/parse.test.js';
 
-/** The patch the agent produces once the tests pass: the diff of its own edit. */
-const PATCH = (() => {
-    const before = initialFiles().get(FIX_EDIT.path)!;
-    return formatUnifiedDiff(diffTexts(before, before.replace(FIX_EDIT.find, FIX_EDIT.replace), { path: FIX_EDIT.path }));
-})();
+/** The pull request the agent writes once the page reads right: a document, opened beside the chat. */
+const PULL_REQUEST = `# Keep the fraction of a decimal amount
+
+Closes #42.
+
+\`parse('1.5h')\` returned one hour: the amount went through \`parseInt\`, which stops at the decimal point. It goes through \`Number\` now, and the pattern already let decimals in.
+
+## What changed
+
+- \`src/parse.js\`: one line.
+
+## How it was checked
+
+- \`${PARSER_TESTS}\`: 6 passed, *reads decimal amounts* among them.
+- On the page: \`1.5h\` typed in the timesheet reads 90 min.
+`;
 
 /**
  * The answer to a review sent from Changes (views.ts writes it, one line per comment): a
@@ -72,6 +81,7 @@ const FIX_STEPS = [
     ['Reproduce the bug with the parser’s tests', 'Reproducing the bug with the parser’s tests'],
     ['Keep the fraction of a decimal amount', 'Keeping the fraction of a decimal amount'],
     ['Run the parser’s tests again', 'Running the parser’s tests again'],
+    ['Try it on the page', 'Trying it on the page'],
 ] as const;
 
 /** An update_plan call: the fix's steps, each where it stands now (pending when not given). */
@@ -168,15 +178,27 @@ export const INVESTIGATORS: ScenarioSubagent[] = [
     },
 ];
 
+/** What the agent does on the page, as the person of the issue did. */
+const TRIED = { task: 'Reply to #42', spent: '1.5h' };
+
 /**
- * The tests pass after the fix: the plan's last update, then the patch. Reached from the fix run,
- * or from "apply it" after a Plan-mode answer, which never reproduced the bug.
+ * The tests pass after the fix: the page is tried next. Reached from the fix run, or from "apply it"
+ * after a Plan-mode answer, which never reproduced the bug.
  */
 function verified(reproduced: boolean): ScenarioTurn {
     return [
-        { text: 'All 6 tests pass.' },
-        plan('done', reproduced ? 'done' : 'skipped', 'done', 'done'),
-        { tool: 'create_artifact', input: { mimeType: 'application/vnd.ant.diff', title: 'fix-42.patch', content: PATCH } },
+        { text: 'All 6 tests pass. Now the page, the way the issue describes it.' },
+        plan('done', reproduced ? 'done' : 'skipped', 'done', 'done', 'in-progress'),
+        { tool: 'try_page', input: { steps: [{ fill: 'Task', with: TRIED.task }, { fill: 'Time spent', with: TRIED.spent }, { click: 'Add' }] } },
+    ];
+}
+
+/** The page reads it right: the plan's last update, then the pull request. */
+function tried(reproduced: boolean): ScenarioTurn {
+    return [
+        { text: `On the page, \`${TRIED.spent}\` now reads **90 min**.` },
+        plan('done', reproduced ? 'done' : 'skipped', 'done', 'done', 'done'),
+        { tool: 'create_artifact', input: { mimeType: 'text/markdown', title: 'Pull request', content: PULL_REQUEST } },
     ];
 }
 
@@ -263,10 +285,16 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     outage: { turn: [{ error: 'The model is overloaded.', code: 'PROVIDER_UNAVAILABLE' }] },
     verified: { turn: verified(true) },
     verifiedApplied: { turn: verified(false) },
+    tried: { after: 'try_page', turn: tried(true) },
+    triedApplied: { turn: tried(false) },
+    stillWrong: {
+        turn: reply(`The page still reads \`${TRIED.spent}\` wrong: the fix is not in \`src/parse.js\` any more. Tell me to *apply it* and I will put it back.`, 12100),
+    },
+    notTried: { turn: reply('The tests pass, but I could not try the page. The fix is in `src/parse.js`, for you to look at.', 12100) },
     wrapped: {
         after: 'create_artifact',
         turn: reply(
-            'Done: one line changed in `src/parse.js`, and the parser’s tests are green.\n\n**Pull request summary.** *Fix #42: keep the fraction of a decimal amount.* `parse("1.5h")` returned one hour because the amount went through `parseInt`, which stops at the decimal point; it now goes through `Number`. Tests: `pnpm test tests/parse.test.js`, 6 passed. Closes #42.',
+            'Done: one line changed in `src/parse.js`, the parser’s tests are green, and the page reads 90 minutes. The pull request is written, for you to read before it goes. It closes #42.',
             12600,
         ),
     },
@@ -373,6 +401,13 @@ export function route(request: AparteChatRequest): string | undefined {
         return FIX.test(asked) ? 'planned' : 'refused';
     }
     if (name === 'read_file' && EXPLAIN.test(asked)) return 'explained';
+    if (name === 'try_page') {
+        // What the page said, and not what the script hoped for.
+        const row = result.split('\n').find((line) => line.includes(TRIED.task));
+        if (!row) return 'notTried';
+        if (!row.includes('90 min')) return 'stillWrong';
+        return APPLY.test(asked) ? 'triedApplied' : 'tried';
+    }
     if (name === 'run_command') {
         const failing = /\d+ failed/.test(result);
         if (turn.some((m) => m.toolCalls?.some((call) => call.name === 'write_file'))) return APPLY.test(asked) ? 'verifiedApplied' : 'verified';

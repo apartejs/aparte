@@ -47,7 +47,7 @@ function innerRendererThatDrew(segment: AparteSegment, el: Element): AparteToolR
 import { writeStreamedMarkdown, replaceHighlighted, drawAppend, type AparteMarkdownStreamHost } from '../../renderers/markdown-stream.js';
 import { relabelCodeLanguages } from '../../renderers/code-languages.js';
 import { relabelCitations, renderSourceList } from '../../renderers/citations.js';
-import { AparteConfig, aparteGlobalConfig, configChanges, onRenderersChange, renderingVersionOf } from '../../config/aparte-config.js';
+import { AparteConfig, aparteGlobalConfig, configChanges, isModelChange, onRenderersChange, renderingVersionOf } from '../../config/aparte-config.js';
 import { isMountedRenderer } from '../../renderers/mounted-renderer.js';
 import { toolCallRenderer, toolRendererThatDrew } from '../../renderers/segments/tool-call.js';
 import { activityRenderer, activityRendererThatDrew } from '../../renderers/segments/activity.js';
@@ -477,6 +477,13 @@ export class AparteChatBubble extends HTMLElement implements AparteConfigAware {
     // or a global change while we resolve to an instance — must not touch us.
     // A bare dispatch (no detail.config) always rebuilds (e.g. manual notify).
     const detail = (e as CustomEvent).detail as { config?: unknown } | undefined;
+    // The model chosen says one thing of a message on screen: whether it could carry on a reply that stopped short,
+    // and that nobody knows the author of.
+    if (isModelChange()) {
+      const mayGoOn = this._providerId === null && (this._interrupted || this._finishReason === 'length' || goesOnAfterFailure(this._segments));
+      if (mayGoOn && detail?.config === this._cfg) this._updateFinishNote();
+      return;
+    }
     if (detail?.config && detail.config !== this._cfg) { this._followKit(); return; }
     this._readConfigAgain();
   };

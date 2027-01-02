@@ -199,8 +199,8 @@ export type { AparteScrollRailJumpDetail, AparteScrollRailEvery, AparteSidebarTo
 export type { AparteSplitResizeDetail } from './components/index.js';
 // Drawing one needs a page; telling of it does not, and a component written for both does it on both.
 export { registerView } from './components/views/kinds.js';
-export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
-export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserStart } from './components/index.js';
+export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewItem, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
+export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserPoint, AparteBrowserStart } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 export type { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
 export type { AparteIcon } from './primitives/icon/aparte-icon.js';

@@ -22,7 +22,7 @@
  *   attachment's `blob` taken out and its session-scoped `blob:` URL dropped.
  * - `attachments` — one row per file, keyed by conversation and attachment, indexed by
  *   message; the file is kept as its bytes, and `loadFull` gives each attachment its `Blob`
- *   back with a fresh object URL.
+ *   back with a fresh object URL, given back to the browser when the conversation is deleted.
  */
 import type {
     AparteAttachmentRow,
@@ -48,7 +48,8 @@ export interface IdbStorageOptions {
      * Turns a stored file back into a URL the chat can show, when a conversation is
      * loaded. `URL.createObjectURL` by default; where it does not exist, an attachment comes
      * back with its `blob` and an empty `url` (a `blob:` URL is not kept: it dies with its
-     * page). A `blob:` `thumbnailUrl` is not kept either, nor rebuilt.
+     * page). A `blob:` `thumbnailUrl` is not kept either, nor rebuilt. The URLs made by default are
+     * revoked when their conversation is deleted; those of your own function are yours to revoke.
      */
     objectUrl?: (blob: Blob) => string;
 }
@@ -212,8 +213,22 @@ const isNamed = (error: unknown, name: string): boolean => (error as { name?: un
  */
 export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
     const name = options.name ?? 'aparte';
-    const objectUrl = options.objectUrl
-        ?? (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? (blob: Blob) => URL.createObjectURL(blob) : undefined);
+    /** The URLs made here, each with the conversations whose messages carry it. An app that makes its own lets go of them itself. */
+    const made = new Map<string, Set<string>>();
+    const ownUrl = (blob: Blob): string => {
+        const url = URL.createObjectURL(blob);
+        made.set(url, new Set());
+        return url;
+    };
+    const objectUrl = options.objectUrl ?? (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function' ? ownUrl : undefined);
+    /** A conversation is gone: a URL keeps its file in memory until the page closes, unless it is given back. */
+    const letGoOfUrls = (convId: string): void => {
+        for (const [url, holders] of made) {
+            if (!holders.delete(convId) || holders.size > 0) continue;
+            made.delete(url);
+            URL.revokeObjectURL(url);
+        }
+    };
     let opening: Promise<IDBDatabase> | undefined;
 
     const db = (): Promise<IDBDatabase> => {
@@ -272,6 +287,7 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
             if (objectUrl) {
                 if (!urls.has(row.id)) urls.set(row.id, objectUrl(row.blob));
                 attachment.url = urls.get(row.id)!;
+                made.get(attachment.url as string)?.add(conv.id);
             }
         }
         return conv;
@@ -356,6 +372,8 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
                 // named by the first message it was found in.
                 const found = new Map<string, { attachment: Record<string, Json>; msgId: string }>();
                 for (const entry of attachmentsIn([conv.messages, conv.tree])) {
+                    // A copy of a conversation shows the files of the first under the same URLs.
+                    made.get(entry.attachment.url as string)?.add(id);
                     if (!found.has(entry.attachment.id as string)) found.set(entry.attachment.id as string, entry);
                 }
                 const stored = new Set(keys.map((key) => String((key as [string, string])[1])));
@@ -428,6 +446,7 @@ export function createIdbStorage(options: IdbStorageOptions = {}): IdbStorage {
                 const attachments = tx.objectStore(ATTACHMENTS);
                 for (const key of await done(attachments.index(BY_CONVERSATION).getAllKeys(id))) attachments.delete(key);
             });
+            letGoOfUrls(id);
         },
 
         archive: (id) => updateMeta(id, (meta) => { meta.archivedAt = Date.now(); }),

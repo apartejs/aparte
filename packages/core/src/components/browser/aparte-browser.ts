@@ -6,7 +6,7 @@ import { subscribeConfigChange } from '../../config/config-subscribe.js';
 import { wordOf } from '../../config/locale.js';
 import { mountButton, mountField, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import type { IconName } from '../../roles/contract.js';
-import { chevronLeftIcon, chevronRightIcon, externalLinkIcon } from '../../icons/extended.js';
+import { chevronLeftIcon, chevronRightIcon, cursorIcon, externalLinkIcon } from '../../icons/extended.js';
 import { activeElementIn } from '../../utils/event-target.js';
 import { deferHydrationOf } from '../../interop/defer-hydration.js';
 import styles from '../../styles/shell/browser.css?raw';
@@ -30,6 +30,16 @@ export interface AparteBrowserNavigateDetail {
     url: string;
     /** The page's, when `resolve` gave one. */
     title: string | null;
+}
+
+/** Where the agent is on the page, in the page's own pixels, from the top left of what it shows. */
+export interface AparteBrowserPoint {
+    readonly x: number;
+    readonly y: number;
+    /** A word beside it: what it is about to do. */
+    readonly label?: string;
+    /** It presses there. */
+    readonly press?: boolean;
 }
 
 type Part = 'back' | 'forward' | 'reload' | 'address' | 'outside';
@@ -66,7 +76,13 @@ function addressOf(typed: string): string | null {
  * in another page, and most large ones do: its own button opens it in a new tab.
  *
  * What is shown is kept apart: its scripts run, and do not reach your page. Back and forward go
- * through the addresses opened here, not the links followed inside a page, which stay the page's.
+ * through the addresses opened here, not the links followed inside a page, which stay the page's. Once it
+ * has loaded, a page that goes elsewhere by itself leaves the address empty: where it went is not for this
+ * one to know, and the address it left would vouch for it. Reload goes back to the one that was opened. One
+ * that leaves while it loads is not seen to leave, and its address stays: show pages you trust.
+ *
+ * When the agent uses the page, `point` shows where it is, as a mouse that glides there. It only shows:
+ * what types and clicks is yours, in the page itself (`contentWindow`) or in the browser you drive.
  *
  * @element aparte-browser
  *
@@ -102,10 +118,18 @@ export class AparteBrowser extends HTMLElement {
     private _why: string | null = null;
     private _asked = 0;
     private _due = false;
+    /** The next load is the one asked for here: any other is the page's own doing. */
+    private _expected = false;
+    /** The page went somewhere by itself. */
+    private _strayed = false;
 
     private _bar: HTMLElement | null = null;
     private _none!: HTMLElement;
+    /** What the page and the agent's pointer are in. */
+    private _stage!: HTMLElement;
     private _frame: HTMLIFrameElement | null = null;
+    private _pointer: HTMLElement | null = null;
+    private _pointed = 0;
     private readonly _boxes = new Map<Part, HTMLElement>();
     private readonly _buttons = new Map<Element, RoleHandle<'button'>>();
     private _field: RoleHandle<'field'> | null = null;
@@ -159,6 +183,31 @@ export class AparteBrowser extends HTMLElement {
         this._step(1);
     }
 
+    /** The window of the page shown, to send it a message; `null` while there is none. */
+    get contentWindow(): Window | null {
+        return this._frame?.contentWindow ?? null;
+    }
+
+    /**
+     * Show where the agent is on the page. It glides there, and the promise is kept once it has: act on
+     * the page then. `null` takes it away.
+     */
+    async point(at: AparteBrowserPoint | null): Promise<void> {
+        const mine = ++this._pointed;
+        if (!at) {
+            this._pointer?.remove();
+            this._pointer = null;
+            return;
+        }
+        const pointer = this._pointer ??= this._makePointer();
+        pointer.removeAttribute('data-press');
+        pointer.lastElementChild!.textContent = at.label ?? '';
+        pointer.style.translate = `${at.x}px ${at.y}px`;
+        await Promise.allSettled((pointer.getAnimations?.() ?? []).map((motion) => motion.finished));
+        // Sent elsewhere on its way: it does not press here.
+        if (at.press && mine === this._pointed) pointer.toggleAttribute('data-press', true);
+    }
+
     /** Go to the address. */
     override focus(): void {
         this._field?.focus();
@@ -172,10 +221,16 @@ export class AparteBrowser extends HTMLElement {
         this._ready = true;
         this._unhear = subscribeConfigChange(this, () => this._draw());
         const url = this.getAttribute('url');
+        // Put back in the page, a frame starts again at the address it was given.
+        this._expected = this._frame !== null;
+        if (this._strayed && this._expected) { this._strayed = false; if (!this._typed) this._typed = this.url; }
         if (url && this._at < 0) this._go(url);
         else if (this._at >= 0 && !this._frame) this._soon();
         this._draw();
     }
+
+    /** Moved without leaving the page (`moveBefore`), its frame goes on as it was: nothing starts again. */
+    connectedMoveCallback(): void {}
 
     disconnectedCallback(): void {
         this._ready = false;
@@ -266,12 +321,33 @@ export class AparteBrowser extends HTMLElement {
             frame.className = 'aparte-browser__page';
             frame.setAttribute('sandbox', sandbox);
             const shown = frame;
-            frame.addEventListener('load', () => { if (this._frame === shown) this.removeAttribute('data-loading'); });
+            frame.addEventListener('load', () => { if (this._frame === shown) this._loaded(); });
             this._frame = frame;
         }
-        if (srcdoc !== null) { frame.removeAttribute('src'); frame.srcdoc = srcdoc; }
-        else { frame.removeAttribute('srcdoc'); frame.src = src!; }
-        if (frame.parentNode !== this) this.append(frame);
+        // The new one before the old one goes: a frame left with neither loads an empty page in between.
+        if (srcdoc !== null) { frame.srcdoc = srcdoc; frame.removeAttribute('src'); }
+        else { frame.src = src!; frame.removeAttribute('srcdoc'); }
+        if (frame.parentNode !== this._stage) this._stage.prepend(frame);
+        this._expected = true;
+        this._strayed = false;
+    }
+
+    private _loaded(): void {
+        this.removeAttribute('data-loading');
+        if (this._expected) { this._expected = false; return; }
+        // A link, a script, or the page read again: nothing tells them apart from here, so nothing is claimed.
+        this._strayed = true;
+        if (this._typed === this.url) this._typed = '';
+        this._draw();
+    }
+
+    private _makePointer(): HTMLElement {
+        const pointer = this.ownerDocument.createElement('div');
+        pointer.className = 'aparte-browser__pointer';
+        pointer.setAttribute('aria-hidden', 'true');
+        pointer.innerHTML = `${cursorIcon}<span></span>`;
+        this._stage.append(pointer);
+        return pointer;
     }
 
     // ─── Drawing ──────────────────────────────────────────────────────────
@@ -287,7 +363,8 @@ export class AparteBrowser extends HTMLElement {
         for (const part of ['back', 'forward', 'reload', 'address', 'outside'] as const) this._boxes.set(part, make(part === 'address' ? part : 'act'));
         this._bar.append(...this._boxes.values());
         this._none = make('none');
-        this.append(this._bar, this._none);
+        this._stage = make('stage');
+        this.append(this._bar, this._none, this._stage);
     }
 
     private _button(box: HTMLElement, ask: Parameters<typeof mountButton>[1]): void {
@@ -316,8 +393,11 @@ export class AparteBrowser extends HTMLElement {
         };
         if (this._field) this._field.update(field);
         else this._field = mountField(this._boxes.get('address')!, field, { owner: this });
-        if (this._frame) this._frame.title = this._title ?? this.url;
+        // A page that went elsewhere goes by its own title, which a screen reader reads in it.
+        if (this._strayed) this._frame?.removeAttribute('title');
+        else if (this._frame) this._frame.title = this._title ?? this.url;
         const empty = this._frame === null;
+        this._stage.hidden = empty;
         this.toggleAttribute('data-empty', empty);
         this._drawNone(empty, word('browserEmpty'));
     }

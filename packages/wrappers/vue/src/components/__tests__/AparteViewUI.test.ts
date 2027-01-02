@@ -31,7 +31,7 @@ const App = defineComponent({
     props: { label: { type: String, default: 'Map' }, on: { type: Boolean, default: true } },
     setup(props) {
         provide('theme', 'brass');
-        return () => (props.on ? h(AparteViewUI as never, { type: 'map', label: props.label }, { default: ({ view }: { view: City }) => h(CityMap, { view }) }) : null);
+        return () => (props.on ? h(AparteViewUI as never, { type: 'map', label: props.label, items: (conversation: string | null) => [{ id: 'map:lyon', label: `Lyon, ${conversation}`, data: { city: 'Lyon' } }] }, { default: ({ view }: { view: City }) => h(CityMap, { view }) }) : null);
     },
 });
 const draw = () => mount(App, { global: { config: { compilerOptions: { isCustomElement: (tag: string) => isAparteElement(tag) || tag === 'count-connects' } } } as never });
@@ -65,6 +65,18 @@ describe('<AparteViewUI> (Vue)', () => {
         pane().close(id);
         await settle();
         expect(boxes()).toEqual([]);
+        app.unmount();
+    });
+
+    it('lists by name what a conversation has of it, each opening on itself', async () => {
+        const app = draw();
+        await settle();
+        pane().visible = true;
+        const place = [...pane().querySelectorAll<HTMLButtonElement>('.aparte-views__none button')].find((el) => el.textContent!.trim() === 'Lyon, null')!;
+        place.click();
+        await settle();
+        expect(tabs()).toEqual(['Lyon, null']);
+        expect(boxes()).toEqual(['Lyon brass 1 true']);
         app.unmount();
     });
 

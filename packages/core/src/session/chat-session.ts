@@ -244,11 +244,18 @@ export class ChatSession {
     /** Carry on a reply that was cut off. */
     continue(messageId: string): Promise<ActEnd> { return this._act((own) => this._continueOnce(messageId, own)); }
     /** Answer the turn a server loop paused, or ask again what a closed page of this chat's own loop left waiting. */
-    resume(): Promise<ActEnd> {
+    resume(): Promise<ActEnd> { return this._resumeFrom(new Set()); }
+    /** `free`: the calls a rule that takes its time said nobody has to be asked about. */
+    private _resumeFrom(free: ReadonlySet<string>): Promise<ActEnd> {
         // Another client of the page still holds it: its question is shown here, and it is the one that goes on.
         if (this._store.busy && !this.busy) return Promise.resolve(null);
-        const paused = this._paused(), left = paused ? null : this._leftOpen();
-        if (!paused && !left) return Promise.resolve(null);
+        const slow: Promise<string | null>[] = [];
+        const paused = this._paused(free, slow), left = paused ? null : this._leftOpen();
+        if (!paused && !left) {
+            if (slow.length === 0) return Promise.resolve(null);
+            // Read again once they are said: the person may have opened another conversation meanwhile.
+            return Promise.all(slow).then((said) => (said.includes(null) ? null : this._resumeFrom(new Set([...free, ...said as string[]]))));
+        }
         return this._goingOn = this._act((own) => (paused ? this._resume(paused, own) : this._goOn(left!, own)));
     }
     /** The last {@link resume}. `null` once it is over: somebody else had what was left. */
@@ -810,7 +817,7 @@ export class ChatSession {
     }
 
     /** The pause to answer, or `null`: asked before anything starts, so a chat opened on nothing to resume is free at once. */
-    private _paused() {
+    private _paused(free: ReadonlySet<string>, slow: Promise<string | null>[]) {
         // A resumed reply is a turn: none while the AI is off. It waits for the next load.
         if (!this._ports.autoReplies(this._ports.conversationId())) return null;
         const messages = this._store.getMessages();
@@ -827,13 +834,32 @@ export class ChatSession {
         // As in {@link _leftOpen}: the first of them is a person's to answer. An app that decides itself is asked
         // here, because the server's ticket runs out.
         if (!this._options.approvalResolver && !this._ports.canAsk() && !this.waits.watched
-            && (open.some((s) => this._mayBeAsked(s.toolCall.name, s.deferred!.reason)) || kept.some((c) => this._mayBeAsked(c.name, c.reason)))) return null;
+            && [
+                ...open.map((s) => this._mayBeAsked(last.id, s.toolCall, s.deferred!.reason, free, slow)),
+                ...kept.map((c) => this._mayBeAsked(last.id, {
+                    id: c.toolCallId, name: c.name, input: c.input as AparteToolCall['input'],
+                    ...(c.agentId === undefined ? {} : { agent: { id: c.agentId, ...(c.agentName ? { name: c.agentName } : {}) } }),
+                }, c.reason, free, slow)),
+            ].includes(true)) return null;
         return { messages, last, open, kept, ticket };
     }
 
-    /** Whether somebody or some rule decides on this call: of the page's tools, one with no gate at all, under no rule, does not wait for anybody. */
-    private _mayBeAsked(name: string, reason: StreamDeferredCall['reason']): boolean {
-        return reason !== 'external' || this._policy !== null || Boolean(this._config.getTools().find((t) => t.name === name)?.needsApproval);
+    /**
+     * Whether somebody decides on this call: of the page's tools, one that nothing would ever stop (`ungated`: the rule
+     * says so, or there is none and its tool has no gate) waits for nobody. The same answer as once somebody can be asked.
+     */
+    private _mayBeAsked(messageId: string, call: AparteToolCall, reason: StreamDeferredCall['reason'], free: ReadonlySet<string>, slow: Promise<string | null>[]): boolean {
+        const key = JSON.stringify([messageId, call]);
+        if (reason !== 'external') return true;
+        if (free.has(key)) return false;
+        const conversationId = this._ports.conversationId(), targetId = this._ports.chatId();
+        const asks = (r: AparteApprovalRuling): boolean => r.verdict !== 'allow' || !r.ungated;
+        try {
+            const ruling = this._config.ruleOnToolCallNow(call, { messageId, ...(conversationId ? { conversationId } : {}), ...(targetId ? { targetId } : {}) }, this._policy);
+            if (!(ruling instanceof Promise)) return asks(ruling);
+            slow.push(ruling.then((r) => (asks(r) ? null : key)));
+        } catch { /* a rule that breaks says nothing: a person does */ }
+        return true;
     }
 
     private async _resume({ messages, last, open, kept, ticket }: NonNullable<ReturnType<ChatSession['_paused']>>, own: AbortController): Promise<ActEnd> {

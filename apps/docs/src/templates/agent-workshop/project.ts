@@ -12,11 +12,17 @@ export const HOME = '~/spanwise';
 
 export interface Change { path: string; before: string; after: string }
 
+/** A change the agent asks to make, until somebody answers. */
+export interface Proposal extends Change { answer(yes: boolean): void }
+
 export interface Project {
     readonly files: Files;
     write(path: string, content: string): void;
     /** Every file that is not as the branch had it. */
     changes(): Change[];
+    readonly proposal: Proposal | null;
+    /** The agent asks to change a file; `null` once it has its answer. */
+    propose(proposal: Proposal | null): void;
     /** Another task: the files as the branch had them, and no server. */
     reset(): void;
     /** Run a dev server; `stop` ends it. A port that is taken gives the next one. */
@@ -25,7 +31,7 @@ export interface Project {
     readonly ports: ReadonlySet<number>;
     /** What an address shows here: the page, while a server runs on that port. */
     page(url: string): AparteBrowserPage;
-    /** Told when a file changes, and when a server comes or goes. Returns what stops it. */
+    /** Told when a file changes or is about to (`files`), and when a server comes or goes. Returns what stops it. */
     watch(changed: (what: 'files' | 'servers') => void): () => void;
 }
 
@@ -33,6 +39,7 @@ export function createProject(): Project {
     const original = initialFiles();
     const files: Files = new Map(original);
     const ports = new Set<number>();
+    let proposal: Proposal | null = null;
     const watchers = new Set<(what: 'files' | 'servers') => void>();
     const tell = (what: 'files' | 'servers'): void => { for (const watcher of [...watchers]) watcher(what); };
     return {
@@ -45,7 +52,13 @@ export function createProject(): Project {
         changes: () => [...files]
             .filter(([path, content]) => original.get(path) !== content)
             .map(([path, content]) => ({ path, before: original.get(path) ?? '', after: content })),
+        get proposal() { return proposal; },
+        propose(next) {
+            proposal = next;
+            tell('files');
+        },
         reset() {
+            proposal = null;
             files.clear();
             for (const [path, content] of original) files.set(path, content);
             tell('files');

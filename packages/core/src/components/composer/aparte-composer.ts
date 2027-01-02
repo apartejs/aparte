@@ -1,5 +1,6 @@
 import { ChatQueue } from '../../session/chat-queue.js';
 import { chatBoundaryOf, chatStoreNear } from '../../utils/chat-boundary.js';
+import { watchAnswer } from '../../client/who-answers.js';
 import { isTerminalStatus } from '../../utils/segments.js';
 import type { ChatStore } from '../../session/chat-store.js';
 import type { AparteComposerInput } from './aparte-composer-input.js';
@@ -910,7 +911,7 @@ export class AparteComposer extends HTMLElement {
         this.dispatchEvent(new CustomEvent<AparteSendEventDetail>('aparte-send', {
             bubbles: true,
             composed: true,
-            detail,
+            detail: watchAnswer(this, detail),
         }));
         return true;
     }

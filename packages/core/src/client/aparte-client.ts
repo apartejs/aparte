@@ -17,6 +17,7 @@ import { warnUndefinedElements } from '../utils/undefined-elements.js';
 import { warnOnce } from '../roles/page.js';
 import { askOnPage, askUnseen } from './approval-request.js';
 import { answers, answersToo, givenSession, lendConfig, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
+import { warnIfAnsweredTwice } from './who-answers.js';
 import { standIn } from '../session/stand-in.js';
 import { pagePorts, targetIdOf, type Seat } from './page-ports.js';
 
@@ -456,6 +457,7 @@ export class AparteClient {
             console.warn('[AparteClient] a message sent to a conversation that was left, or could not be read, is not sent.');
             return;
         }
+        if (this._started) warnIfAnsweredTwice(this._started, targetElement, targetId ?? targetIdOf(targetElement));
         await this._turnOf(targetElement).turn.send(event.detail as SessionDraft);
     }
 

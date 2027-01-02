@@ -761,8 +761,10 @@ export class AparteChatViewport extends HTMLElement {
         this._written = busy;
         // One that waits for a person is not over either, an app's own loop included.
         busy ||= this._store.asks;
-        this._busy = busy;
         this.toggleAttribute('data-busy', busy);
+        // Said with every message added: each bubble was told, or reads it as it comes.
+        if (busy === this._busy) return;
+        this._busy = busy;
         for (const bubble of this.querySelectorAll('aparte-chat-bubble')) {
             (bubble as unknown as { setTranscriptBusy?: (busy: boolean) => void }).setTranscriptBusy?.(busy);
         }

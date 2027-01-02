@@ -123,6 +123,9 @@ export const databaseIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="
 /** Remote / the network */
 export const globeIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a13 13 0 0 1 0 18a13 13 0 0 1 0-18"/></svg>`;
 
+/** A mouse's arrow: where an agent is on a page */
+export const cursorIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5 19 10l-6.2 2.1L10 18.5Z"/></svg>`;
+
 /** A credential */
 export const keyIcon = `<svg class="aparte-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M17 6l2.5 2.5M14.5 8.5l2 2"/></svg>`;
 
@@ -199,6 +202,7 @@ export const APARTE_EXTENDED_ICON_GLYPHS = {
     cpu: cpuIcon,
     database: databaseIcon,
     globe: globeIcon,
+    cursor: cursorIcon,
     key: keyIcon,
     mic: micIcon,
     micOff: micOffIcon,

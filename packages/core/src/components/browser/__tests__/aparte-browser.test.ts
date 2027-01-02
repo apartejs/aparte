@@ -155,6 +155,46 @@ describe('<aparte-browser>', () => {
         expect(page).toHaveBeenCalledOnce();
     });
 
+    describe('a page that goes elsewhere by itself', () => {
+        const loads = (): void => { frame()!.dispatchEvent(new Event('load')); };
+        const opened = async (): Promise<void> => {
+            browser.resolve = (url) => ({ src: url, title: 'Preview' });
+            await type('localhost:5173');
+            loads();
+        };
+
+        it('its address is no longer said: where it went is not known', async () => {
+            await opened();
+            expect(address().value).toBe('http://localhost:5173/');
+            loads();
+            expect(address().value).toBe('');
+            expect(frame()!.hasAttribute('title')).toBe(false);
+            // The element still goes back to where it was sent.
+            expect(browser.url).toBe('http://localhost:5173/');
+            button('Reload').click();
+            await tick();
+            expect(address().value).toBe('http://localhost:5173/');
+            loads();
+            expect(address().value).toBe('http://localhost:5173/');
+            expect(frame()!.title).toBe('Preview');
+        });
+
+        it('what is being typed stays', async () => {
+            await opened();
+            address().value = 'localhost:9';
+            address().dispatchEvent(new Event('input', { bubbles: true }));
+            loads();
+            expect(address().value).toBe('localhost:9');
+        });
+
+        it('one that starts again because it was moved in the page has gone nowhere', async () => {
+            await opened();
+            document.body.append(browser);
+            loads();
+            expect(address().value).toBe('http://localhost:5173/');
+        });
+    });
+
     it('waits to be in the page, and draws its address over it', async () => {
         const mine = document.createElement('aparte-browser') as AparteBrowser;
         mine.url = 'localhost:5173?tab=1#top';
@@ -172,6 +212,58 @@ describe('<aparte-browser>', () => {
         offer.click();
         await tick();
         expect(document.activeElement).toBe(frame());
+    });
+
+    it('shows where the agent is on the page, and says when it got there', async () => {
+        const pointer = (): HTMLElement | null => browser.querySelector('.aparte-browser__pointer');
+        browser.resolve = () => ({ srcdoc: '<button>Add</button>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        expect(pointer()).toBeNull();
+        await browser.point({ x: 40, y: 12.5, label: 'Add' });
+        expect(pointer()!.style.translate).toBe('40px 12.5px');
+        expect(pointer()!.textContent).toBe('Add');
+        // It is the line of the chat that says it: this is a picture.
+        expect(pointer()!.getAttribute('aria-hidden')).toBe('true');
+
+        // It glides to the next one: whoever acts on the page waits for it, and for the press.
+        let there!: () => void;
+        const glide = new Promise<void>((done) => { there = done; });
+        pointer()!.getAnimations = () => [{ finished: glide } as unknown as Animation];
+        const arrived = vi.fn();
+        const moved = browser.point({ x: 90, y: 30, press: true }).then(arrived);
+        await tick();
+        expect(arrived).not.toHaveBeenCalled();
+        expect(pointer()!.hasAttribute('data-press')).toBe(false);
+        there();
+        await moved;
+        expect(pointer()!.hasAttribute('data-press')).toBe(true);
+        expect(pointer()!.textContent).toBe('');
+
+        await browser.point(null);
+        expect(pointer()).toBeNull();
+    });
+
+    it('keeps the agent’s last place when it is sent elsewhere on its way', async () => {
+        browser.resolve = () => ({ srcdoc: '<button>Add</button>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        await browser.point({ x: 1, y: 1 });
+        const pointer = browser.querySelector<HTMLElement>('.aparte-browser__pointer')!;
+        pointer.getAnimations = () => [{ finished: Promise.reject(new DOMException('', 'AbortError')) } as unknown as Animation];
+        const first = browser.point({ x: 50, y: 50, press: true });
+        const second = browser.point({ x: 60, y: 60 });
+        await Promise.all([first, second]);
+        expect(pointer.style.translate).toBe('60px 60px');
+        expect(pointer.hasAttribute('data-press')).toBe(false);
+    });
+
+    it('gives the window of its page, to speak to it', async () => {
+        expect(browser.contentWindow).toBeNull();
+        browser.resolve = () => ({ srcdoc: '<p>Hi</p>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        expect(browser.contentWindow).toBe(frame()!.contentWindow);
     });
 
     it('takes its address from the page', async () => {

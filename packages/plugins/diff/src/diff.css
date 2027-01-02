@@ -177,6 +177,34 @@ button.aparte-diff-line__gutter:hover,
     color: var(--aparte-text);
 }
 
+/* A line under the pointer says that it takes a comment: a plus after its number, over the mark of the
+   line. It is the same button: the number and the plus are one thing to press. */
+@media (hover: hover) {
+    button.aparte-diff-line__gutter {
+        position: relative;
+    }
+
+    .aparte-diff-line:hover > button.aparte-diff-line__gutter::after {
+        content: '+' / '';
+        position: absolute;
+        inset-block-start: 50%;
+        inset-inline-start: 100%;
+        display: grid;
+        place-items: center;
+        box-sizing: border-box;
+        inline-size: 1.25rem;
+        block-size: 1.25rem;
+        border-radius: var(--aparte-radius-sm);
+        background: var(--aparte-text);
+        color: var(--aparte-surface-1);
+        font-family: var(--aparte-font-family);
+        font-size: 1rem;
+        line-height: 1;
+        margin-inline-start: 0.125rem;
+        translate: 0 -50%;
+    }
+}
+
 button.aparte-diff-line__gutter:focus-visible {
     outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
     outline-offset: calc(-1 * var(--aparte-focus-outline-width));

@@ -1,6 +1,6 @@
 import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { blocksOf, readBlock, spansOf, type Block, type Span } from './markdown-parse.js';
+import { blocksOf, placeOf, readBlock, spansOf, type Block, type Span } from './markdown-parse.js';
 import { useTheme, type AparteTheme } from './theme.js';
 
 /** What draws the text of a reply. */
@@ -28,12 +28,16 @@ function inline(spans: readonly Span[], t: AparteTheme): ReactNode[] {
             case 'code': return <Text key={i} style={{ fontFamily: MONO, backgroundColor: t.code }}>{span.text}</Text>;
             case 'bold': return <Text key={i} style={styles.bold}>{inline(span.of, t)}</Text>;
             case 'italic': return <Text key={i} style={styles.italic}>{inline(span.of, t)}</Text>;
-            case 'link': return (
-                <Text
-                    key={i} accessibilityRole="link" style={{ color: t.accent, textDecorationLine: 'underline' }}
-                    onPress={() => { Linking.openURL(span.url).catch(() => undefined); }}
-                >{inline(span.of, t)}</Text>
-            );
+            case 'link': {
+                const place = placeOf(span);
+                return (
+                    <Text key={i} accessibilityRole="link" onPress={() => { Linking.openURL(span.url).catch(() => undefined); }}>
+                        <Text style={{ color: t.accent, textDecorationLine: 'underline' }}>{inline(span.of, t)}</Text>
+                        {/* Set apart from the words: one of them may turn what follows it around. */}
+                        {place !== null && <Text style={{ color: t.muted }}>{`\u2066 (${place})\u2069`}</Text>}
+                    </Text>
+                );
+            }
         }
     });
 }
@@ -87,7 +91,8 @@ const OneBlock = memo(function OneBlock({ source }: { source: string }): ReactNo
 });
 
 /**
- * Headings, lists, tables, quotes, code, bold, italic, links to the web and to an e-mail address.
+ * Headings, lists, tables, quotes, code, bold, italic, links to the web and to an e-mail address, each
+ * followed by where it goes, when its words do not say it.
  * The rest shows as it is written. For more, give the chat your own: `<AparteChat markdown={Mine}>`.
  */
 export function AparteMarkdown({ text }: AparteMarkdownProps): ReactNode {

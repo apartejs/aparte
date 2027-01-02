@@ -243,6 +243,10 @@ let changes = 0;
 /** How many times a config of the page, or a registry of renderers, has changed: what was read before the last one is behind. */
 export const configChanges = (): number => changes;
 
+let modelOnly = false;
+/** Whether the `aparte-config-change` being heard is about the model alone: what is on screen was drawn without it, nearly all of it. */
+export const isModelChange = (): boolean => modelOnly;
+
 export function notifyRenderersChanged(cfg: AparteConfig): void {
     if (pendingRendererChanges.size === 0) {
         queueMicrotask(() => {
@@ -1944,17 +1948,23 @@ export class AparteConfig extends AparteLogicConfig {
     }
 
     /** Its own listeners first, then the page. */
-    protected override _notify(): void {
+    protected override _notify(model = false): void {
         changes++;
         super._notify();
         // Then the page, for maximum agnosticism. `config` lets
         // listeners ignore changes to a config that isn't theirs — components
         // resolving to a different instance (or the global) skip the rebuild
         // instead of every bubble on the page reacting to every config's change.
-        if (hasPageEvents()) {
+        if (!hasPageEvents()) return;
+        // A listener may change something else in the same breath, which tells of itself.
+        const was = modelOnly;
+        modelOnly = model;
+        try {
             window.dispatchEvent(new CustomEvent<AparteConfigChangeEventDetail>('aparte-config-change', {
                 detail: { config: this, modelConfig: this._modelConfig },
             }));
+        } finally {
+            modelOnly = was;
         }
     }
 

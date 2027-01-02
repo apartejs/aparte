@@ -25,7 +25,7 @@ function City({ view }: { view: AparteView<{ city: string }> }) {
 }
 const App = ({ label = 'Map', on = true }: { label?: string; on?: boolean }) => (
     <Theme.Provider value="brass">
-        {on && <AparteViewUI<{ city: string }> type="map" label={label} opens={{ locate: (call) => ({ data: { city: String(call.toolCall.input['city']) } }) }}>{(view) => <City view={view} />}</AparteViewUI>}
+        {on && <AparteViewUI<{ city: string }> type="map" label={label} opens={{ locate: (call) => ({ data: { city: String(call.toolCall.input['city']) } }) }} items={(conversation) => [{ id: 'map:lyon', label: `Lyon, ${conversation}`, data: { city: 'Lyon' } }]}>{(view) => <City view={view} />}</AparteViewUI>}
     </Theme.Provider>
 );
 
@@ -57,6 +57,17 @@ describe('<AparteViewUI>', () => {
         pane().close(id);
         await settle();
         expect(boxes()).toEqual([]);
+    });
+
+    it('lists by name what a conversation has of it, each opening on itself', async () => {
+        render(<App />);
+        await settle();
+        pane().visible = true;
+        const place = [...pane().querySelectorAll<HTMLButtonElement>('.aparte-views__none button')].find((el) => el.textContent!.trim() === 'Lyon, null')!;
+        place.click();
+        await settle();
+        expect(tabs()).toEqual(['Lyon, null']);
+        expect(boxes()).toEqual(['Lyon brass 1 true']);
     });
 
     it('keeps what is open when a word of the declaration changes, and takes it back when it goes', async () => {

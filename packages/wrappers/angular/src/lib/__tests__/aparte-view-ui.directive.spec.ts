@@ -40,13 +40,14 @@ class CityMapComponent {
     providers: [ThemeService],
     template: `
       @if (on()) {
-        <ng-template aparteViewUI="map" [label]="label()" let-view><app-city-map [view]="view" /></ng-template>
+        <ng-template aparteViewUI="map" [label]="label()" [items]="places" let-view><app-city-map [view]="view" /></ng-template>
       }
     `,
 })
 class PageComponent {
     readonly on = signal(true);
     readonly label = signal('Map');
+    readonly places = (conversation: string | null) => [{ id: 'map:lyon', label: `Lyon, ${conversation}`, data: { city: 'Lyon' } }];
 }
 
 describe('ng-template[aparteViewUI]', () => {
@@ -81,6 +82,15 @@ describe('ng-template[aparteViewUI]', () => {
         pane().close(id);
         await settle();
         expect(boxes()).toEqual([]);
+    });
+
+    it('lists by name what a conversation has of it, each opening on itself', async () => {
+        pane().visible = true;
+        const place = [...pane().querySelectorAll<HTMLButtonElement>('.aparte-views__none button')].find((el) => el.textContent!.trim() === 'Lyon, null')!;
+        place.click();
+        await settle();
+        expect(tabs()).toEqual(['Lyon, null']);
+        expect(boxes()).toEqual(['Lyon brass 1 true']);
     });
 
     it('keeps what is open when a word of the declaration changes, and takes it back when it goes', async () => {

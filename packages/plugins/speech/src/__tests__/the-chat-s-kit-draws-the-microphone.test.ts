@@ -40,6 +40,23 @@ const mount = (): HTMLElement => {
 };
 
 describe.each(Object.entries(KITS))('the microphone drawn by %s', (_name, kit) => {
+    it('says that it is busy while it starts and while it transcribes, around the button and not around what it announces', async () => {
+        aparteGlobalConfig.setKit(kit());
+        const mic = mount();
+        const busy = (): boolean => byName(mic, 'button', /./).closest('[aria-busy="true"]') !== null;
+        const quiet = (): boolean => mic.querySelector('[role="status"]')!.closest('[aria-busy="true"]') === null;
+        expect(busy()).toBe(false);
+        byName(mic, 'button', /./).click();
+        expect([busy(), quiet()]).toEqual([true, true]);
+        await turn();
+        expect(busy(), 'it listens').toBe(false);
+        byName(mic, 'button', /./).click();
+        expect([busy(), quiet()]).toEqual([true, true]);
+        say('hello');
+        await turn();
+        expect(busy()).toBe(false);
+    });
+
     it('says what a press does, and listens with bars that follow the voice', async () => {
         aparteGlobalConfig.setKit(kit());
         const mic = mount();
