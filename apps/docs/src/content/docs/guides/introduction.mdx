@@ -38,15 +38,20 @@ import { COMPONENTS } from '../../../lib/facts';
   you ask for them, and [storage](/guides/conversation-persistence/) you plug in, with an
   IndexedDB adapter ready to use. A model can offer [quick replies](/components/suggestions/),
   and a [launcher](/components/launcher/) floats the whole chat in a corner of the page.
+- **Room beside the chat**: [tabs](/components/views/) the person opens, as in a desktop coding app, with a
+  [terminal](/components/shell/), a [browser](/components/browser/), the [changes](/components/diff/) an agent made and the
+  [documents](/components/artifact-panel/) it wrote.
+- **A voice**: a [microphone button](/components/dictation/) writes what the person says in the message box, and they send it.
 - **Your look**: colours, sizes and shapes are [CSS variables](/guides/theming/), with
-  [skins](/guides/skins/) ready to wear. A [kit of classes](/kit/) draws the buttons, menus and dialogs, and
+  [skins](/guides/skins/) ready to wear. [aparté's kit](/kit/) draws the buttons, menus and dialogs, and
   [components of your own](/guides/kits/) can take its place.
 - **Any model**: [OpenAI-compatible APIs](/providers/ai/openai-compat/), the
   [Vercel AI SDK](/providers/ai/ai-sdk/), a [model in the browser](/providers/ai/transformers/),
   or an agent that runs its own loop, over [AG-UI](/providers/agent/ag-ui/),
   [TanStack AI](/providers/agent/tanstack-ai/) or an [n8n workflow](/providers/agent/n8n/). The loop
   can run on [your server](/guides/server-loop/) too.
-- **Any framework**: [React, Vue, Svelte, Angular](/frameworks/), or none.
+- **Any framework**: [React, Vue, Svelte, Angular](/frameworks/), or none. On a phone, an Expo app draws the same chat with
+  native components: [React Native](/frameworks/react-native/), which is experimental.
 - **No page either**: [a chat as an object](/guides/chat-session/) sends, streams and asks for approvals in
   Node, in a worker, or from your own code beside the page.
 

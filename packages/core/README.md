@@ -15,7 +15,7 @@ asks, the composer, the layout around the chat (app shell, sidebar, conversation
 UI kit for the rest of the app — each one [shown live with its variants](https://apartejs.dev/components/),
 and assembled into [templates](https://apartejs.dev/templates/) you can copy.
 
-> **2.x.** On npm, released in lockstep with the other `@aparte/*` packages, and the
+> **2.x.** On npm, released together with nearly all the `@aparte/*` packages, and the
 > declared surface follows semver: a [frozen](https://apartejs.dev/reference/stability/)
 > name keeps its name, and what its documentation says it does, until 3.0. Part of the
 > [aparté](https://github.com/apartejs/aparte)

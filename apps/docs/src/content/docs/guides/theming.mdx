@@ -60,8 +60,8 @@ palette, until you [give dark its own colours](#give-dark-its-own-colours).
 | Colour one chat differently from another | [a class on the chat](#theme-one-chat-or-part-of-the-page) |
 | Make it tighter, squarer or larger | [`--aparte-space-unit`, `--aparte-radius-unit`, `--aparte-font-scale`](#make-it-denser-squarer-or-larger) |
 | Give the reply a bubble, resize the message box, change the code font | [Small recipes](#small-recipes) |
-| Name a set of colours and switch to it | [`data-aparte-skin`](#give-a-look-a-name) |
-| Take a ready-made look | [Skins](/guides/skins/) |
+| Name a set of colours and switch to it | [`data-aparte-skin`](#name-a-skin-of-your-own) |
+| Take a ready-made skin | [Skins](/guides/skins/) |
 | Theme a chat inside a shadow root | [`@aparte/kit/styles.css`](#inside-a-shadow-root-of-your-own) |
 
 <Further>
@@ -293,10 +293,10 @@ process.exit(bad ? 1 : 0);
 Run it with your tests. A name it reports that you declared yourself is fine, though a token of
 your own reads better under a prefix of your own.
 
-## Give a look a name
+## Name a skin of your own
 
 A skin is a set of values under a name. Put `data-aparte-skin` on `<html>`, on a chat, or on a box
-around one, and change the name to change the look:
+around one, and change the name to change them all:
 
 ```css
 [data-aparte-skin="ocean"] {
