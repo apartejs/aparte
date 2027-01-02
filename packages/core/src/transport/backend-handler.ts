@@ -167,6 +167,7 @@ export function createAparteChatHandler(
                 code = parsed?.error?.code;
                 type = parsed?.error?.type;
             } catch { /* not JSON — nothing to salvage, and nothing to leak */ }
+            console.error(`[aparte] the vendor answered HTTP ${vendor.status}`, body ?? raw);
             // The adapter's reading of the body travels as the code, in the vendor's place: the
             // client acts on it (an overflowing prompt is compacted and resent) and could not
             // read it from a vendor string it has never heard of. The adapter is third-party
@@ -242,7 +243,9 @@ export function createAparteChatHandler(
                 }
             },
             cancel(reason) {
-                void events.cancel(reason);
+                // The page went, or its Stop: the vendor's stream is cut with it, and says so by failing. Nobody is left to
+                // tell, and a rejection nobody takes ends a Node process.
+                events.cancel(reason).catch(() => { /* cut, as asked */ });
             },
         });
 

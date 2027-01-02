@@ -189,6 +189,16 @@ describe('createOpenAICompatProvider — factory', () => {
         expect(p.authHeaders!('tok')).toEqual({ Authorization: 'Bearer tok' });
     });
 
+    it('sends OpenAI the field its reasoning models take, and every other server the one they all read', () => {
+        const ask = { modelId: 'm', messages: [{ role: 'user', content: 'hi' }], maxTokens: 512 } as never;
+        const sent = (options: Parameters<typeof createOpenAICompatProvider>[0]): Record<string, unknown> =>
+            createOpenAICompatProvider(options).buildRequest!(ask).body as Record<string, unknown>;
+        expect(sent(presets.OPENAI)).toMatchObject({ max_completion_tokens: 512 });
+        expect(sent(presets.OPENAI)).not.toHaveProperty('max_tokens');
+        expect(sent(presets.MISTRAL)).toMatchObject({ max_tokens: 512 });
+        expect(sent(presets.MISTRAL)).not.toHaveProperty('max_completion_tokens');
+    });
+
     it('always includes max_tokens and seed when set (kills the lmstudio/zai drift bugs)', () => {
         const p = createOpenAICompatProvider({ id: 'x', baseURL: 'https://x.test/v1' });
         const { body } = p.buildRequest!({
