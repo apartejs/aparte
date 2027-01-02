@@ -29,10 +29,17 @@ import { escapeHtml } from '../utils/escape.js';
 
 /** One highlight per pane per this window. Shiki costs 50-100ms per call. */
 const HIGHLIGHT_DEBOUNCE_MS = 400;
+/**
+ * A pass colours the block from its first line, on the page's own thread: 0.8 s at 800 lines. The next one waits
+ * this many times what the last one took, so a long block takes a quarter of the page and not all of it. Bounded: a
+ * first pass may have waited for a grammar to load.
+ */
+const HIGHLIGHT_REST = 4, HIGHLIGHT_REST_MAX_MS = 5000;
 /** Bound on the throttle bookkeeping, so a long session cannot grow it forever. */
 const MAX_THROTTLE_ENTRIES = 256;
 
-const _lastHighlightAt = new Map<string, number>();
+/** By segment, when its next pass may begin. */
+const _nextHighlightAt = new Map<string, number>();
 
 /**
  * Record `id`'s last-seen time in a bounded, insertion-ordered map.
@@ -95,12 +102,14 @@ export function streamHighlight(
     const cut = content.lastIndexOf('\n') + 1;
     if (cut <= hlLen) return;
     const now = Date.now();
-    if (now - (_lastHighlightAt.get(segId) ?? 0) < HIGHLIGHT_DEBOUNCE_MS) return;
-    markThrottle(_lastHighlightAt, segId, now);
+    if (now < (_nextHighlightAt.get(segId) ?? 0)) return;
+    markThrottle(_nextHighlightAt, segId, now + HIGHLIGHT_DEBOUNCE_MS);
 
     // Resolved from the element, not the ambient config: this lands late, and by
     // then the render-time config is gone.
     void contextConfig(element).highlightCode(content.slice(0, cut), lang).then(html => {
+        const rest = Math.min((Date.now() - now) * HIGHLIGHT_REST, HIGHLIGHT_REST_MAX_MS);
+        if (rest > HIGHLIGHT_DEBOUNCE_MS) markThrottle(_nextHighlightAt, segId, now + rest);
         const live = element.querySelector<HTMLElement>(paneSelector);
         if (!live) return;
         // The segment settled while this was in flight: the settle pass owns the

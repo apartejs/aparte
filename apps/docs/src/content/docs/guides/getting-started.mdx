@@ -115,7 +115,11 @@ chat renders. [Shiki](/guides/markdown/) colours the code blocks.
 
 ## Wire a real model
 
-Replace the scripted lines with these:
+```bash
+npm install @aparte/provider-openai-compat
+```
+
+These lines take the place of the scripted ones:
 
 ```ts
 import { aparteGlobalConfig, AparteClient, AparteDirectTransport } from '@aparte/core';

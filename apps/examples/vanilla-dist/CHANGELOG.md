@@ -1,5 +1,13 @@
 # @aparte-workspace/demo-vanilla
 
+## 0.0.98
+
+### Patch Changes
+
+- Updated dependencies [e882fbb]
+- Updated dependencies [e882fbb]
+  - @aparte/core@1.22.1
+
 ## 0.0.97
 
 ### Patch Changes
