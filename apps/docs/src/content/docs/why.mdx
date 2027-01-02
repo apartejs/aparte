@@ -35,6 +35,9 @@ imposed — and you take as much of it as you need.
   [n8n workflow](/providers/agent/n8n/). The chat draws the same thing either way, and the
   [sub-agents](/guides/sub-agents/) an agent hands work to too: one line each, from an AG-UI
   agent or from your own loop, held until they are back or at work while the chat goes on.
+- **More than a conversation, when you want it.** [Tabs beside the chat](/components/views/) hold a terminal, a browser, the
+  changes an agent made and the documents it wrote; a [microphone](/components/dictation/) writes what the person says; and
+  the same chat runs in an Expo app, in [React Native](/frameworks/react-native/), which is experimental.
 - **Rich output is opt-in.** [Maths](/guides/math/), [diagrams](/guides/diagrams/),
   [charts](/guides/charts/) and [cards for a tool's result](/guides/cards/) each come from a
   plugin you add, so a page loads only what it uses. The sources a model cites are drawn as
@@ -49,7 +52,7 @@ IndexedDB ships as an option; a backend never does.
 
 ## Where it stands
 
-aparté is at 2.x. Its `@aparte/*` packages are released together, at one version, and their
+aparté is at 2.x. Its `@aparte/*` packages are released together, at one version (all but two: the Angular Material kit and React Native), and their
 public surface follows semver: a [frozen](/reference/stability/) name keeps its name, and what
 its documentation says it does, until 3.0. What changed, release by release, is in the
 [changelog](/changelog/).

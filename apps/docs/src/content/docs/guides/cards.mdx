@@ -696,8 +696,19 @@ const cover = img ?? document.createElement('div'); // no picture yet: a plain b
 
 While the tool runs, the card shows its skeleton with what the call's input already says — the
 city before the forecast. Each card knows the usual input fields for its kind of tool (the
-weather card reads `city`, `location`, `place`, `q` or `query`); `mapInput` reads yours when it
-names them otherwise. Once the result lands, the same element is filled in place.
+weather card reads `city`, `location`, `place`, `q` or `query`). When your tool names them otherwise, `mapInput` reads them:
+
+```ts
+import { setupWeatherCard } from '@aparte/plugin-cards/weather';
+
+setupWeatherCard({
+  tool: 'get_forecast',
+  mapInput: (input) => ({ location: String(input['where'] ?? '') }),   // on the card before the result
+  map: (result) => ({ location: result.where, temperature: result.temp_c }),
+});
+```
+
+Once the result lands, the same element is filled in place.
 
 A call waiting for a person's approval, refused, stopped or failed is not drawn as a card: it is
 one line that says so. A result from a call that did not run is never shown as if it had.

@@ -8,6 +8,7 @@ sidebar:
 
 import Cards from '../../../components/content/Cards.astro';
 import Further from '../../../components/content/Further.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
 
 ## Write the route
 
@@ -15,8 +16,11 @@ import Further from '../../../components/content/Further.astro';
 npm install @aparte/core @aparte/provider-openai-compat
 ```
 
+<Tabs syncKey="server">
+<TabItem label="Next.js">
+
 ```ts
-// app/api/chat/route.ts (Next.js)
+// app/api/chat/route.ts
 import { createAparteChatHandler } from '@aparte/core';
 import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
 
@@ -24,10 +28,90 @@ declare function getSession(req: Request): Promise<{ userId: string } | null>;  
 
 export const POST = createAparteChatHandler({
   providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
-  resolveKey: (providerId) => process.env[`${providerId.toUpperCase()}_KEY`],
+  resolveKey: (providerId) => process.env[`${providerId.toUpperCase()}_KEY`],   // OPENAI_KEY
   authorize: async (req) => Boolean(await getSession(req)),   // required: this route spends your key
+  allowedOrigins: ['https://app.example.com', 'http://localhost:3000'],   // your pages: any other site gets a 403
 });
 ```
+
+</TabItem>
+<TabItem label="Express">
+
+{/* doc-check: skip express is the reader's install, not one of this repo's */}
+```ts
+// server.ts
+import express from 'express';
+import { createAparteChatHandler } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+declare function getSession(req: Request): Promise<{ userId: string } | null>;   // your session lookup
+
+const chat = createAparteChatHandler({
+  providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
+  resolveKey: (providerId) => process.env[`${providerId.toUpperCase()}_KEY`],   // OPENAI_KEY
+  authorize: async (req) => Boolean(await getSession(req)),   // required: this route spends your key
+  allowedOrigins: ['https://app.example.com', 'http://localhost:5173'],   // your pages: any other site gets a 403
+});
+
+const app = express();
+
+app.post('/api/chat', express.text({ type: 'application/json', limit: '20mb' }), async (req, res) => {
+  const left = new AbortController();
+  res.on('close', () => left.abort());   // Stop in the page stops the model too
+  const reply = await chat(new Request(`http://localhost${req.originalUrl}`, {
+    method: 'POST', headers: req.headers as HeadersInit, body: req.body, signal: left.signal,
+  }));
+  res.status(reply.status).setHeaders(reply.headers);
+  try {
+    if (reply.body) for await (const chunk of reply.body) res.write(chunk);
+  } catch (error) {
+    if (!left.signal.aborted) console.error('[api/chat]', error);
+  }
+  res.end();
+});
+
+app.listen(3000);
+```
+
+Put this route before an `app.use(express.json())`: it reads the body itself. Is your login a middleware of Express? Put it
+on the route, `app.post('/api/chat', requireLogin, …)`, and write `authorize: () => true`.
+
+</TabItem>
+<TabItem label="Hono">
+
+{/* doc-check: skip hono is the reader's install, not one of this repo's */}
+```ts
+// server.ts
+import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { createAparteChatHandler } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+declare function getSession(req: Request): Promise<{ userId: string } | null>;   // your session lookup
+
+const chat = createAparteChatHandler({
+  providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
+  resolveKey: (providerId) => process.env[`${providerId.toUpperCase()}_KEY`],   // OPENAI_KEY
+  authorize: async (req) => Boolean(await getSession(req)),   // required: this route spends your key
+  allowedOrigins: ['https://app.example.com', 'http://localhost:5173'],   // your pages: any other site gets a 403
+});
+
+const app = new Hono();
+
+app.post('/api/chat', (c) => chat(c.req.raw));
+
+serve({ fetch: app.fetch, port: 3000 });   // on Node; Bun, Deno and Workers take `app` itself
+```
+
+</TabItem>
+<TabItem label="FastAPI">
+
+Python has no handler of ours. The route is one file to copy, and calls the model itself:
+[In Python, with FastAPI](#in-python-with-fastapi). Any other language writes
+[the same lines](#write-the-stream-yourself).
+
+</TabItem>
+</Tabs>
 
 The route takes the page's request, calls the model with your key and streams the reply back. `authorize`
 says who may call it.
@@ -35,7 +119,7 @@ says who may call it.
 :::caution[`authorize` has to authenticate]
 `Boolean(req.headers.get('cookie'))` passes any request that carries any cookie, a cross-site one
 included, and the route then spends your key for anyone who can load it. Call the session lookup
-that guards your other routes.
+that guards your other routes. [Security](/guides/security/) has the rest to check before you ship.
 :::
 
 ## Point the page at it
@@ -53,6 +137,14 @@ new AparteClient().start();
 The page posts `{ providerId, request }` to your route and streams the reply into the chat; no key
 is in it.
 
+Does another server serve your page while you develop? Have it pass `/api` on, so that the page and the route share one
+address and your session cookie goes along. In Vite:
+
+```ts
+// vite.config.ts
+export default { server: { proxy: { '/api': 'http://localhost:3000' } } };
+```
+
 ## What you may want to change
 
 | I want to… | Use |
@@ -62,7 +154,8 @@ is in it.
 | Limit which models the page can ask for | [A check of yours](#what-the-route-accepts) |
 | Send a token with each request | [`headers`, `fetch`](#headers-tokens-and-your-own-body) |
 | Keep my server on the Vercel AI SDK | [Its four helpers](#if-your-server-already-uses-the-ai-sdk) |
-| Write the route without the handler | [NDJSON events](#write-the-stream-yourself) |
+| Write the route in Python | [FastAPI](#in-python-with-fastapi) |
+| Write the route in another language | [NDJSON events](#write-the-stream-yourself) |
 | Run the tools on my server too | [The server loop](/guides/server-loop/) |
 
 <Further>
@@ -252,8 +345,20 @@ vendor's error replaced before it leaves the server, and the `{ text }` answer t
 ```
 
 A route of your own answers `AparteBackendTransport` with NDJSON, one `AparteStreamEvent` per
-line — aparté's events, not the AI SDK's data stream protocol. `parseAparteEventStream(body)`
-reads that stream back into events. A transport of your own is set with
+line — aparté's events, not the AI SDK's data stream protocol:
+
+| Line | When |
+| --- | --- |
+| `{"type":"text","delta":"…"}` | the next words of the reply |
+| `{"type":"thinking","delta":"…"}` | the next words of the model's reasoning |
+| `{"type":"tool_use","id":"…","name":"…","input":{…}}` | the model calls a tool, its arguments complete; the page runs it, and asks again with the result |
+| `{"type":"error","message":"…"}` | the reply failed; `message` is read by the developer, in the console |
+| `{"type":"done","finishReason":"stop","usage":{…}}` | the reply is over. `finishReason` is `stop`, `tool-calls`, `length` (cut at its limit, and the page says so) or `content-filter` |
+
+A failure before the first line is an HTTP status instead: 401, 429, 500. A request that says `"stream": false` is answered
+with one JSON object, `{"text": "…"}`.
+
+`parseAparteEventStream(body)` reads that stream back into events. A transport of your own is set with
 `aparteGlobalConfig.setTransport`, like the two built in
 ([`AparteTransport`](/reference/core/transports/#apartetransport)).
 
@@ -283,6 +388,131 @@ you add them to its `Response`.
 A transport of your own that reads such a stream passes the same promise on:
 `parseAparteEventStream(body, { strictEnd: true })` (`ParseAparteEventStreamOptions`).
 
+## In Python, with FastAPI
+
+```bash
+pip install "fastapi[standard]" httpx
+```
+
+```python
+# main.py
+import json
+import os
+
+import httpx
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, StreamingResponse
+
+URL = "https://api.openai.com/v1/chat/completions"
+MODELS = {"gpt-6-luna"}  # the ones a page may ask for
+
+app = FastAPI()
+client = httpx.AsyncClient(timeout=httpx.Timeout(30, read=300))
+
+
+async def signed_in(http: Request) -> bool:
+    raise NotImplementedError  # yours: the session check of your other routes
+
+
+def to_openai(message: dict) -> dict:
+    content = message["content"]
+    if not isinstance(content, str):  # text and pictures
+        content = [
+            {"type": "image_url", "image_url": {"url": part["image"]}} if part["type"] == "image" else part
+            for part in content
+        ]
+    sent = {"role": message["role"], "content": content}
+    if message.get("toolCalls"):
+        sent["tool_calls"] = [
+            {"id": call["id"], "type": "function", "function": {"name": call["name"], "arguments": json.dumps(call["input"])}}
+            for call in message["toolCalls"]
+        ]
+    if message.get("toolCallId"):
+        sent["tool_call_id"] = message["toolCallId"]
+    return sent
+
+
+def line(kind: str, **fields) -> str:
+    return json.dumps({"type": kind, **fields}) + "\n"
+
+
+async def events(answer: httpx.Response):
+    calls, ended, usage = {}, None, {}
+    try:
+        async for row in answer.aiter_lines():
+            if not row.startswith("data:") or row == "data: [DONE]":
+                continue
+            chunk = json.loads(row[5:])
+            if chunk.get("usage"):
+                usage = {"usage": {"inputTokens": chunk["usage"]["prompt_tokens"], "outputTokens": chunk["usage"]["completion_tokens"]}}
+            for choice in chunk.get("choices", []):
+                delta = choice.get("delta") or {}
+                if delta.get("content"):
+                    yield line("text", delta=delta["content"])
+                for part in delta.get("tool_calls") or []:  # a call comes in pieces
+                    call = calls.setdefault(part["index"], {"id": "", "name": "", "arguments": ""})
+                    call["id"] = part.get("id") or call["id"]
+                    call["name"] = part["function"].get("name") or call["name"]
+                    call["arguments"] += part["function"].get("arguments") or ""
+                ended = choice.get("finish_reason") or ended
+        if ended is None:
+            raise ValueError("the model's stream was cut")
+        if ended == "tool_calls":
+            for call in calls.values():
+                yield line("tool_use", id=call["id"], name=call["name"], input=json.loads(call["arguments"] or "{}"))
+        yield line("done", finishReason=ended.replace("_", "-"), **usage)
+    except (httpx.HTTPError, ValueError) as error:
+        print("[api/chat]", error)  # the vendor's words stay in your log
+        yield line("error", message="The model stopped answering.")
+    finally:
+        await answer.aclose()  # Stop in the page stops the model too
+
+
+@app.post("/api/chat")
+async def chat(http: Request):
+    if not http.headers.get("content-type", "").startswith("application/json"):
+        raise HTTPException(415)  # a form on another site cannot send JSON
+    if not await signed_in(http):
+        raise HTTPException(401)
+    request = (await http.json())["request"]
+    if request["modelId"] not in MODELS:
+        raise HTTPException(400, "Unknown model")
+
+    stream = request.get("stream") is not False
+    body = {"model": request["modelId"], "messages": [to_openai(m) for m in request["messages"]], "stream": stream}
+    if stream:
+        body["stream_options"] = {"include_usage": True}
+    if request.get("temperature") is not None:
+        body["temperature"] = request["temperature"]
+    if request.get("maxTokens"):
+        body["max_completion_tokens"] = request["maxTokens"]
+    if request.get("tools") and request.get("toolChoice") != "none":
+        body["tools"] = [
+            {"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["inputSchema"]}}
+            for t in request["tools"]
+        ]
+
+    headers = {"authorization": f"Bearer {os.environ['OPENAI_KEY']}"}
+    try:
+        answer = await client.send(client.build_request("POST", URL, json=body, headers=headers), stream=True)
+    except httpx.HTTPError:
+        return JSONResponse({"error": {"message": "The model cannot be reached."}}, 502)
+    if answer.status_code >= 400:
+        print("[api/chat]", (await answer.aread()).decode())
+        return JSONResponse({"error": {"message": "The model refused the request."}}, answer.status_code)
+    if not stream:
+        return {"text": json.loads(await answer.aread())["choices"][0]["message"]["content"] or ""}
+    return StreamingResponse(events(answer), media_type="application/x-ndjson", headers={"Aparte-Stream-End": "done"})
+```
+
+Write `signed_in`, then run it with `OPENAI_KEY=… fastapi dev main.py`: it listens on port 8000. The page is
+[the one above](#point-the-page-at-it), same transport, same provider, with no key. The tools stay in the page: this route
+passes their descriptions to the model, and its calls back. It takes text and pictures, and leaves out the reasoning and its
+level.
+
+A model with an OpenAI-compatible address of its own takes this route with another `URL`. For Anthropic or Google, keep
+`line` and the route, and write `to_openai` and `events` for their format.
+
 </Further>
 
 ## Next
@@ -291,5 +521,6 @@ A transport of your own that reads such a stream passes the same promise on:
     cards={[
         { href: '/providers/', title: 'Connect a model', line: 'The providers your route\'s map takes.' },
         { href: '/guides/server-loop/', title: 'Run the loop on your server', line: 'The tools on your server too, next to the loop.' },
+        { href: '/guides/security/', title: 'Security', line: 'What to check before you ship, and a policy for your page.' },
     ]}
 />

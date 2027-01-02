@@ -526,13 +526,35 @@ and a button inside it would make one click mean two things; the Open button sta
 
 A plugin that knows more about a call than its name, such as the sub-agent a `delegate` call
 started, fills the same row with `registerToolLineProvider` (or the app does, with `setToolLineProvider`): that is how
-[`@aparte/plugin-subagents`](/guides/sub-agents/) draws a sub-agent's line. It returns an `AparteToolLine`, all plain
-text:
+[`@aparte/plugin-subagents`](/guides/sub-agents/) draws a sub-agent's line.
+
+A plugin for a ticket tracker, which names the ticket and opens it in the app:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare function openTicket(id: string): void;   // yours
+
+export function setupTickets(): () => void {
+  return aparteGlobalConfig.registerToolLineProvider((segment) => {
+    if (segment.toolCall.name !== 'get_ticket') return undefined;   // not ours: the next provider is asked
+    const id = String(segment.toolCall.input['id'] ?? '');
+    return {
+      label: 'Read the ticket',
+      target: id,
+      open: { label: `Open ticket ${id}`, onOpen: () => openTicket(id) },
+    };
+  });
+}
+```
+
+What it returns is an `AparteToolLine`, all plain text:
 
 - `label`, `target` and `icon`, used only when your display gives no label, summary or icon;
 - `asked`, what an approval calls the call: `'this command'`, for "Allow this command?". Used when your display
   gives no label, and the arguments are shown under the question;
-- `activity`, what the call is doing now, shown after the target while the call runs or waits;
+- `activity`, a second line under the name: what the call is doing, then what it did. Give it for the call's whole life, or
+  never;
 - `note`, a short text after the state word, such as `3 tools · 12 s`, in every state;
 - `details`, used when your display gives none, or says `true`;
 - `open` (`AparteToolLineOpen`), somewhere else the call can be shown: core draws an Open button at

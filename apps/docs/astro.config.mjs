@@ -338,6 +338,11 @@ export default defineConfig({
             + '`updateSegment`, then `updateMessage(id, { status: \'completed\' })` to finish the '
             + 'turn — is documented at /guides/bring-your-own-loop/. Plain `content` and '
             + '`segments` are mutually exclusive on a message.',
+            'Before shipping, /guides/security/ gathers what to check: a reply is cleaned, keeps only the '
+            + 'classes Markdown writes (`setReplyMarkup`) and holds pictures until `setImagePolicy` names '
+            + 'their host; `needsApproval` asks a person and is not a right, so the server behind a tool '
+            + 'checks it; the two server handlers take `authorize` (required) and `allowedOrigins`; and it '
+            + 'has a Content-Security-Policy that works.',
             // Then every docs page, one line each, linking to its markdown twin
             // (`<page>/index.md`): what an agent follows from here (scripts/lib/llms-pages.mjs).
             llmsPageIndex('https://apartejs.dev'),

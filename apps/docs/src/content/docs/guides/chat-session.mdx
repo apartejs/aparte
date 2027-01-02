@@ -41,7 +41,7 @@ await session.send('Say hello in three languages.');
 | Stop, retry or edit from my code | [`stop()`, `retry()`, `edit()`](#act) |
 | Follow the reply as it changes | [`subscribe`, `getSnapshot`](#read) |
 | Say yes or no to a tool call | [`session.answer`](#answer-what-waits) |
-| Keep the conversation | [`linkConversation`](#keep-it) |
+| Keep the conversation, and know when it is not kept | [`linkConversation`, `onSaveError`](#keep-it) |
 | Drive the chat already on my page | [`sessionOf`](#the-session-of-a-chat-on-the-page) |
 | Use it in React, Vue, Svelte or Angular | [`useChatSession`](#in-a-framework) |
 | Send a photo or a file | [`ports.readFile`](#files) |
@@ -142,6 +142,24 @@ await link.save();                             // now, before the app goes to th
 ```
 
 One conversation per session: to show another, make another session.
+
+A save can be refused: no room left, no network. The next one carries what it held, and the console says so. `onSaveError`
+tells the person instead:
+
+```ts
+import { linkConversation, type AparteChatSession, type AparteConversationManager } from '@aparte/core/logic';
+
+declare const session: AparteChatSession;
+declare const manager: AparteConversationManager;
+declare function say(words: string): void;   // yours: a toast, a banner
+
+linkConversation(session, manager, {
+  onSaveError: (error) => {
+    console.error(error);
+    say('This conversation is not saved yet. Keep this page open.');
+  },
+});
+```
 
 ## The session of a chat on the page
 

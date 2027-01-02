@@ -51,7 +51,8 @@ shell.run = async (line, { write, signal, cwd }) => {
 :::caution[This route runs commands]
 Any page a person visits can send a request to a server on their machine. Before the route runs a line, check
 who is signed in, refuse a request whose `Origin` is not your app's, and refuse one whose `content-type` is not
-`application/json`: a page of another site cannot send that one without your server's permission.
+`application/json`: a page of another site cannot send that one without your server's permission
+([Security](/guides/security/#what-an-agent-made-or-runs)).
 :::
 
 `run` (`AparteShellRun`) takes the line, and what it needs to run it (`AparteShellContext`):

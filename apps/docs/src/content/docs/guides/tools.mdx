@@ -77,7 +77,7 @@ place: `<aparte-chat>` and the framework wrappers already hold it.
 The approval runs in the browser: it spares the person a surprise, it does not protect your
 system. A tool that acts on your backend is checked there, in the endpoint it calls, every time:
 who is calling, and whether they may. When the loop runs on your server, the handler reads the
-caller from `context.request` ([server loop](/guides/server-loop/)).
+caller from `context.request` ([server loop](/guides/server-loop/)). [Security](/guides/security/) has the rest.
 :::
 
 ## What you may want to change
@@ -92,6 +92,8 @@ caller from `context.request` ([server loop](/guides/server-loop/)).
 | Draw the call myself | [`registerToolRenderer`](#custom-tool-renderer) |
 | Watch a long command as it runs | [`context.run.output`](#show-what-a-tool-writes-while-it-runs) |
 | Run several reads at once | [`parallel: true`](#several-calls-in-one-reply) |
+| Tell the person that the agent waits for them | [`aparte-tool-approval-request`](#what-the-approval-asks) |
+| Give a slow tool more time, or hide an error from the model | [`timeoutMs`, `onToolError`](#when-a-tool-fails) |
 | Change the words | [`extendLocale`](#change-the-words) |
 
 <Further>
@@ -145,9 +147,22 @@ When the call belongs to a sub-agent that was given a name, the question says wh
 (`Allow {tool} for {agent}?`). A sub-agent with no name gets the `approvalAsk` question
 ([Sub-agents](/guides/sub-agents/#approvals)).
 
-Each time a call starts to wait, the chat sends `aparte-tool-approval-request` with
-`{ toolCallId, toolName, input, messageId, conversationId }`, for a notification of yours:
-`messageId` is the reply the call belongs to, `conversationId` the conversation open when the
+Each time a call starts to wait, the chat sends `aparte-tool-approval-request`. A person who went to
+another tab while the agent works can be called back:
+
+```ts
+import '@aparte/core';
+
+window.addEventListener('aparte-tool-approval-request', (event) => {
+  if (!document.hidden || Notification.permission !== 'granted') return;
+  const note = new Notification('The agent is waiting for you', { body: `It asks to run ${event.detail.toolName}.` });
+  note.onclick = () => window.focus();
+});
+```
+
+Ask for the right to notify from a button of yours first: `Notification.requestPermission()`. The detail is
+`{ toolCallId, toolName, input, messageId, conversationId }`: `messageId` is the reply the call belongs to,
+`conversationId` the conversation open when the
 person sent the message, absent when the chat has none. When the loop runs on your server,
 the same panel answers its tools, even after a reload:
 [approvals across the network](/guides/server-loop/#approvals-across-the-network).
@@ -300,6 +315,33 @@ aparteGlobalConfig.registerTool(
 - **`onToolError(error, call)`**, an option of `AparteClient` and of a session, writes the sentence
   for a handler that throws, for an app whose errors hold what a model must not read. Return
   `undefined` and the reply ends on the error.
+- **A tool that takes too long** is stopped after five minutes, and the reply ends with it. Give a slow one
+  more:
+
+```ts
+import { aparteGlobalConfig, AparteClient } from '@aparte/core';
+
+declare function build(signal: AbortSignal | undefined): Promise<string>;   // yours
+
+aparteGlobalConfig.registerTool(
+  {
+    name: 'build',
+    description: 'Build the project, and return what the build wrote.',
+    inputSchema: { type: 'object', properties: {} },
+    timeoutMs: 20 * 60_000,   // this one: twenty minutes
+  },
+  async (call, signal) => ({ toolCallId: call.id, content: await build(signal) }),
+);
+
+new AparteClient({
+  toolTimeoutMs: 60_000,      // all the others: one minute
+  onToolError: (error, call) => {
+    console.error(call.name, error);   // the whole error, for you
+    return `${call.name} failed. Say so, and offer another way.`;   // what the model reads
+  },
+}).start();
+```
+
 - **A model call that fails** is another matter: before its first word, for a reason that passes (a
   429, a 5xx, the network), it is made again after 1 second, then 4. `maxRetries` says how many
   times, 2 by default; `0` ends the reply at the first. A reply that fails all the same keeps what
