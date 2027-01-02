@@ -10,7 +10,7 @@ import { showFreshStore, showStore } from '../session/show-store.js';
 import type { AparteAbortEventDetail, AparteContinueEventDetail, AparteEditEventDetail, AparteRetryEventDetail, AparteSendEventDetail } from '../types/events.js';
 import type { AparteChatSession, AparteUnsubscribe } from '../types/session.js';
 import { chatBoundaryOf, chatStoreNear } from '../utils/chat-boundary.js';
-import { askOnPage } from './approval-request.js';
+import { askOnPage, askUnseen } from './approval-request.js';
 import { giveSession, keepsOf, startedClients, type StartedClient } from './chat-parts.js';
 import { pagePorts } from './page-ports.js';
 import { drawnByAnother } from '../utils/other-version.js';
@@ -136,6 +136,7 @@ export function attachSession(root: Element, session: AparteChatSession): Aparte
         // The person was here, and may be back: what it asks from now on waits for them.
         store.waits.later = words().canAskNear(chat);
         for (const undo of off.splice(0)) undo();
+        if (store.waits.later) askUnseen(store.waits, words(), () => store.conversationId ?? undefined);
         startedClients().delete(claim);
         takeBack();
         showFreshStore(chat);

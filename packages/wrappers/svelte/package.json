@@ -95,12 +95,26 @@
     },
     "keywords": [
         "svelte",
+        "svelte5",
         "aparte",
         "chat",
         "ai",
-        "web-components",
+        "llm",
+        "chatbot",
         "chat-ui",
-        "ai-chat"
+        "ai-chat",
+        "chat-component",
+        "web-components",
+        "streaming",
+        "openai",
+        "openai-compatible",
+        "agent",
+        "agent-ui",
+        "tool-calling",
+        "human-in-the-loop",
+        "generative-ui",
+        "runes",
+        "sveltekit"
     ],
     "license": "MIT",
     "repository": {

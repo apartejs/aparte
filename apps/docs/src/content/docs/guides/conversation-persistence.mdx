@@ -425,10 +425,28 @@ With `keepDrafts`, leaving a conversation and coming back gives back what was in
 const controller = new AparteConversationController(binding, { keepDrafts: true });
 ```
 
-A file attached and not sent waits with the text. It is kept in memory. To keep the text across a
-reload, give your storage adapter `loadDraft(id)` and `saveDraft(id, text)`, which are optional and must
-not touch the conversation's `updatedAt`, or the list would move every time somebody types. A pill comes
-back as its text.
+A file attached and not sent waits with the text. Both are kept in memory. To keep the text across a
+reload, give your storage adapter `loadDraft(id)` and `saveDraft(id, text)`:
+
+```ts
+import { AparteConversationManager } from '@aparte/core';
+import { createIdbStorage } from '@aparte/plugin-storage-idb';
+
+const storage = Object.assign(createIdbStorage(), {
+  async loadDraft(id: string) {
+    return localStorage.getItem(`draft:${id}`);
+  },
+  async saveDraft(id: string, text: string) {
+    if (text) localStorage.setItem(`draft:${id}`, text);
+    else localStorage.removeItem(`draft:${id}`);   // sent, or emptied
+  },
+});
+
+const manager = new AparteConversationManager(storage);
+```
+
+Both are needed, and neither may touch the conversation's `updatedAt`, or the list would move every time somebody types.
+What is typed in a new chat, which has no id yet, stays in memory. A pill comes back as its text.
 
 ## What comes back after a reload
 
@@ -567,7 +585,8 @@ model with the words typed; a Stop ends the question for good, unless another ta
   that reads its list, even where an `approvalResolver` of yours decides; with nobody to ask, the call stays
   as the page left it. A rule that now refuses the call comes first. Under a [loop on a
   server](/guides/server-loop/) your resolver still answers, as it did: the server's ticket runs out. A tool of
-  the page that needs no approval, in an app with no approval policy, goes on by itself there.
+  the page that needs no approval, in an app with no approval policy, goes on by itself there. [Security](/guides/security/#what-opening-a-conversation-runs)
+  says what that means for a conversation somebody else can write in.
 
 Four things do not come back: a question from [`ask_user`](/guides/elicitation/), an approval of a
 [sub-agent](/guides/sub-agents/), a call of a loop you wrapped yourself

@@ -126,6 +126,11 @@ export interface OpenAICompatProviderOptions {
      */
     sendNames?: boolean;
     /**
+     * The field the longest reply (`maxTokens`) is sent in. `max_tokens` by default, which every other server reads;
+     * OpenAI's own API has deprecated it, and its reasoning models refuse it: its preset sends `max_completion_tokens`.
+     */
+    maxTokensField?: 'max_tokens' | 'max_completion_tokens';
+    /**
      * Let a reply cut off at the length limit be continued: the chat shows Continue under it.
      * How this endpoint is asked:
      * - `'prefill'` — the reply so far goes as the last message, an assistant one, and the
@@ -618,7 +623,8 @@ export function createOpenAICompatProvider(opts: OpenAICompatProviderOptions): O
                 model: request.modelId,
                 messages: toOpenAIMessages(request.messages, opts.sendNames === true),
                 temperature: request.temperature,
-                max_tokens: request.maxTokens,
+                // Absent, it leaves what `extraBody` says of it.
+                ...(request.maxTokens !== undefined ? { [opts.maxTokensField ?? 'max_tokens']: request.maxTokens } : {}),
                 stream: request.stream ?? true,
                 ...((request.stream ?? true) ? { stream_options: { include_usage: true } } : {}),
                 ...(request.seed !== undefined ? { seed: request.seed } : {}),

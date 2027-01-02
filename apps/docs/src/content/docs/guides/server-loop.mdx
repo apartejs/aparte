@@ -31,6 +31,7 @@ export const POST = createAparteAgentHandler({
   resolveKey: () => process.env.OPENAI_API_KEY,
   authorize: (req) => isSignedIn(req),         // required: this route spends your key
   secret: process.env.AGENT_SECRET!,           // required, 32+ characters
+  allowedOrigins: ['https://app.example.com', 'http://localhost:3000'],   // your pages: any other site gets a 403
   tools: [{
     tool: {
       name: 'read_file',
@@ -43,7 +44,8 @@ export const POST = createAparteAgentHandler({
 ```
 
 The route calls the model with your key and runs your tools. `isSignedIn` and `readFileHandler` are
-yours. Before you ship, read [what the ticket protects, and what it does not](#what-the-ticket-protects-and-what-it-does-not).
+yours. Before you ship, read [what the ticket protects, and what it does not](#what-the-ticket-protects-and-what-it-does-not),
+and [Security](/guides/security/).
 
 ## The browser
 
@@ -264,11 +266,23 @@ the reply when the run pauses — the chat sends `aparte-message-paused` — and
 conversation whose last reply is paused, the panel comes back. The person is asked even if the approval
 policy would allow the call today, and about each call that waited: opening a conversation says yes to nothing
 for them. Once they have said yes to one, the policy answers for the calls the model makes next; your
-`approvalResolver` always does. A tool of the page that nothing gates goes on by itself; a policy of yours
-says so of a call it allows with `{ verdict: 'allow', ungated: true }`. Saving another way, listen for
+`approvalResolver` always does. Saving another way, listen for
 `aparte-message-paused` on the chat — it bubbles — and save the message as it is, its segments
 included, since the paused call and its ticket are in them; after `setMessages`, call
 `await client.resumeDeferred()`. A new message sent instead of an answer closes the paused call.
+
+A [tool of the page](#browser-tools) that nothing gates goes on by itself when the conversation is opened again. Once you
+have a policy, every call it allows is asked about there, those of harmless tools too. Say which are harmless with `ungated`:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setApprovalPolicy((call) => {
+  if (call.name === 'read_selection') return { verdict: 'allow', ungated: true };   // never asked about, even after a reload
+  if (call.name === 'insert_text') return { verdict: 'allow' };                     // free today, asked about after a reload
+  return { verdict: 'ask' };
+});
+```
 
 ## Browser tools
 

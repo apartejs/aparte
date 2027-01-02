@@ -1,0 +1,169 @@
+---
+title: Security, before you ship
+description: What a model's reply can and cannot do in your page, where the key stays, who may call your routes, what runs when a saved conversation is opened, and a Content-Security-Policy that works.
+sidebar:
+  order: 2.2
+  label: Security
+---
+
+import Cards from '../../../components/content/Cards.astro';
+
+A model writes what it was led to write: by the person, but also by a web page, a file or a tool's answer it has just read.
+So aparté treats a reply as text from a stranger. What a tool may do, and who may call your server, are yours to say.
+
+| | aparté does it | You do it |
+| --- | --- | --- |
+| [A reply](#what-a-reply-can-do) | runs no script, loads no picture from elsewhere, wears none of your classes | name the picture hosts you trust |
+| [A tool](#what-a-tool-may-do) | asks the person, when you say so | say which tools ask, and check rights where the tool acts |
+| [A saved conversation](#what-opening-a-conversation-runs) | asks again about a call left open | protect the store |
+| [The key and the routes](#the-key-and-your-routes) | keeps the key on your server, refuses a form from another site | check who is signed in |
+| [Code the agent made](#what-an-agent-made-or-runs) | shows it in a frame apart | choose its address; guard the route that runs commands |
+| [Your page](#a-content-security-policy-that-works) | | send a Content-Security-Policy |
+
+## What a reply can do
+
+It can show text, lists, tables, code, links. With no setting of yours:
+
+- **No script runs.** The HTML a Markdown renderer makes is cleaned before it reaches the page: no script, no form, no
+  button, no style that would cover the screen, no address such as `javascript:`.
+- **It wears no class but those Markdown writes**, so it cannot draw a button that looks like your *Allow*.
+- **A link opens in a new tab**, which cannot reach back to yours.
+- **A picture waits for a click.** Its address alone can carry the conversation to another server, and a picture loads with
+  no click at all.
+
+To let in what you trust, name it:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.setImagePolicy(['self', 'https://cdn.example.com']);      // pictures that load by themselves
+aparteGlobalConfig.setReplyMarkup({ classes: ['callout', 'callout-*'] });    // classes your Markdown extension writes
+```
+
+[Keep it safe](/guides/markdown/#keep-it-safe) has the sanitizer and DOMPurify, and
+[Pictures a reply can load](/guides/markdown/#pictures-a-reply-can-load) how to choose the hosts.
+
+**What your own code draws is not cleaned.** A highlighter, a renderer or a tool's `details` returns HTML that goes in as it
+is. Pass what comes from the model or from a tool through `escapeHtml`, from `@aparte/core`, or build elements and set their
+`textContent`.
+
+## What a tool may do
+
+A tool is a function of yours, and the model chooses its arguments. Mark those that change something:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.registerTool(
+  {
+    name: 'delete_file',
+    description: 'Delete a file from the workspace.',
+    inputSchema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] },
+    needsApproval: true,   // nothing runs before a person said yes
+  },
+  async (call) => {
+    const response = await fetch(`/api/files?path=${encodeURIComponent(String(call.input['path']))}`, { method: 'DELETE' });
+    return { toolCallId: call.id, content: response.ok ? 'Deleted.' : 'Refused.', isError: !response.ok };
+  },
+);
+```
+
+- **An approval is not a right.** It spares the person a surprise. The server behind the tool checks who is asking, every
+  time ([Tools](/guides/tools/#require-approval-human-in-the-loop)).
+- **The person reads what will really run.** The question shows every argument. A character that draws nothing, or that turns
+  the text around it, is written out (`\u202E`), there, in a command and in a diff. For a screen of your own, `showHidden(text)`
+  from `@aparte/core` does the same.
+- **A rule can answer for the person**, or refuse: [`setApprovalPolicy`](/guides/tools/#decide-in-code), or the
+  [approval modes](/components/approval-mode/). *Auto* runs everything: keep it for an agent in a container.
+
+## What opening a conversation runs
+
+Whoever can write in your store can write in a conversation: a shared one, one that came from a file. Whatever is written in
+it, **a call that was left open is shown to the person before it runs**, even when your policy allows everything today. A yes
+found in the conversation counts for nothing.
+
+- **An app with an `approvalResolver` of its own decides itself**, and should not say yes to all. One case stays the
+  person's: a question they had already been asked, when the loop runs in the page.
+- **A tool that asks nothing may go on by itself** after a reload, under a loop on your server. Give `needsApproval` to all
+  those that change something.
+- **The tabs beside the chat** come back from your store too. What a tab kept in `data` is only data: do not run a command
+  you find there.
+
+[An approval survives a reload](/guides/conversation-persistence/#an-approval-survives-a-reload) has the details.
+
+## The key and your routes
+
+A key sent from the page can be read by anyone who opens it. That is right for the person's own key, and for no other: yours
+stays on your server.
+
+```ts
+// app/api/chat/route.ts
+import { createAparteChatHandler } from '@aparte/core';
+import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-compat';
+
+declare function getSession(req: Request): Promise<{ userId: string } | null>;   // your session lookup
+
+export const POST = createAparteChatHandler({
+  providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
+  resolveKey: () => process.env['OPENAI_KEY'],
+  authorize: async (req) => Boolean(await getSession(req)),                // who may spend your key
+  allowedOrigins: ['https://app.example.com', 'http://localhost:3000'],    // from which pages
+});
+```
+
+- **`authorize` is required**, and runs on every request. A cookie that is there proves nothing: look the session up.
+- **`allowedOrigins`** refuses the pages of other sites. A form on another site is refused without it, since the route takes
+  `application/json` only.
+- **The page chooses the model and the length.** To limit them, [check the body](/guides/backend-transport/#what-the-route-accepts).
+- **The vendor's own error words never reach the page**: they can hold a part of the key.
+
+The same two options guard a [loop on your server](/guides/server-loop/). There,
+[what the ticket protects](/guides/server-loop/#what-the-ticket-protects-and-what-it-does-not) says what a pause proves:
+that the call came from your server, not that a person said yes.
+
+## What an agent made, or runs
+
+**A document the model wrote** ([artifact](/components/artifact/)) runs in a frame apart. It cannot read your page, load
+anything, or go to another address. A script in it can still open a direct connection (WebRTC), which no browser lets a page
+forbid: set `preview: false` where a document may hold something that must not leave.
+
+**A page in `<aparte-browser>`** ([browser](/components/browser/)) runs its scripts, and cannot read your page or its storage. It can read
+the **cookies** of your app when both are on one machine: a browser shares them between ports. Show it at
+`http://127.0.0.1:5173` when your app is at `http://localhost:3000`, or on a domain of its own.
+
+**`<aparte-shell>`** ([shell](/components/shell/)) runs nothing by itself: your route does, and it is the one to guard most. Check who is
+signed in, refuse an `Origin` that is not your app's, and refuse what is not `application/json`: any page a person visits can
+send a request to a server on their machine. Nothing runs on a paste.
+
+## A Content-Security-Policy that works
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self' about:; frame-ancestors 'self'
+```
+
+With it, the chat, its Markdown, its coloured code, its diagrams and its documents show in Chromium, Firefox and WebKit, for an app
+that serves its own files and calls its own route. `'unsafe-inline'` is for styles alone: coloured code and several plugins
+write some. `about:` lets the links inside a document's preview work.
+
+| If… | Add |
+| --- | --- |
+| the page calls the model itself | its address to `connect-src`: `https://openrouter.ai` |
+| pictures load from a CDN | its address to `img-src`, and to [`setImagePolicy`](/guides/markdown/#pictures-a-reply-can-load) |
+| a browser view shows an address | that address, with its port, to `frame-src`: `http://127.0.0.1:5173` |
+| a model runs in the page | what [Transformers.js](/providers/ai/transformers/#bundler-cdn-and-security-policy) needs |
+| a document's preview must run its scripts | `'unsafe-inline'` to `script-src`. A preview follows your page's policy too: without this it shows, and stays still. It also lets a script written in your own page run, so weigh it |
+
+## Report a vulnerability
+
+Not in a public issue: [write to us privately on GitHub](https://github.com/apartejs/aparte/security/advisories/new). You get a
+first answer within seven days. [SECURITY.md](https://github.com/apartejs/aparte/blob/main/SECURITY.md) says what is covered.
+
+## Next
+
+<Cards
+    cards={[
+        { href: '/guides/backend-transport/', title: 'Key on your server', line: 'The route to copy, for Next.js, Express, Hono or FastAPI.' },
+        { href: '/guides/tools/', title: 'Tools and approval', line: 'Which calls ask a person, and what the question shows.' },
+        { href: '/guides/markdown/', title: 'Markdown and code', line: 'What a reply keeps, pictures and links.' },
+    ]}
+/>

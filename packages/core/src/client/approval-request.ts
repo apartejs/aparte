@@ -129,3 +129,16 @@ export function askOnPage(waits: ChatWaits, target: HTMLElement, words: AparteCo
         }).then((answer) => approvalAnswer(answer, item));
     });
 }
+
+/**
+ * A conversation that goes on with no chat to show it asks nobody on the page. What waits in it is told to an app that
+ * gathers what waits for the person (`observeElicitations`), which may answer there; else it waits for them to come back.
+ */
+export function askUnseen(waits: ChatWaits, chat: AparteConfig, open: () => string | undefined): () => void {
+    return waits.showIn((item, request, signal) => {
+        const conversationId = (request as { conversationId?: string } | undefined)?.conversationId ?? open();
+        const from = { signal, ...(conversationId ? { conversationId } : {}) };
+        if (item.kind === 'question') return chat.askUnseen({ ...(request as AparteElicitationRequest), ...from }) as Promise<AparteWaitingAnswer>;
+        return chat.askUnseen({ ...approvalRequest(item, chat, chat), ...from, messageId: item.messageId }).then((answer) => approvalAnswer(answer, item));
+    }, true);
+}

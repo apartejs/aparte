@@ -67,12 +67,26 @@
   },
   "keywords": [
     "angular",
+    "angular-chat",
     "aparte",
     "chat",
     "ai",
-    "web-components",
+    "llm",
+    "chatbot",
     "chat-ui",
-    "ai-chat"
+    "ai-chat",
+    "chat-component",
+    "web-components",
+    "streaming",
+    "openai",
+    "openai-compatible",
+    "agent",
+    "agent-ui",
+    "tool-calling",
+    "human-in-the-loop",
+    "generative-ui",
+    "signals",
+    "zoneless"
   ],
   "license": "MIT",
   "repository": {

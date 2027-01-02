@@ -54,7 +54,7 @@ row was not verified for that library, and we do not guess.
 
 | Criterion | aparté | assistant-ui | AI Elements | deep-chat | Loquix | kitn |
 |---|---|---|---|---|---|---|
-| Frameworks | Web Components + React, Vue, Svelte, Angular wrappers — tested with React {T.react}, Vue {T.vue}, Svelte {T.svelte}, Angular {T.angular[0]} and {T.angular[1]} | React, React Native; Vue, Svelte and Solid in early versions (0.0.x) | React | Web Component (+ React wrapper) | Web Components (Lit) | Web Components (+ React wrappers), built in SolidJS |
+| Frameworks | Web Components + React, Vue, Svelte, Angular wrappers — tested with React {T.react}, Vue {T.vue}, Svelte {T.svelte}, Angular {T.angular[0]} and {T.angular[1]}; [React Native](/frameworks/react-native/), experimental | React, React Native; Vue, Svelte and Solid in early versions (0.0.x) | React | Web Component (+ React wrapper) | Web Components (Lit) | Web Components (+ React wrappers), built in SolidJS |
 | Server-rendered page, hydrated with no error | **Tested in CI** with [Next {T.next} App Router, Nuxt {T.nuxt}, SvelteKit {T.sveltekit}, Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR](/frameworks/elements/#on-the-server) | not measured | not measured | not measured | not measured | not measured |
 | Your framework's components inside tool calls | **React, Vue, Svelte 5, Angular** — [rendered with your app's context](/guides/tool-ui/) | Yes, React (tool UI) | Yes, React | not measured | not measured | not measured |
 | Tool results as interactive cards (generative UI) | **Yes** — [eleven ready-made cards](/guides/cards/) (weather, products, places, orders…) and `defineCard` for your own, with buttons and controls that change a card in place | Yes, React: a generative UI guide in its docs | A Tool component shows a call's state, input and output; richer widgets are your own React | not measured | not measured | Typed cards: confirmations, choices, forms |
@@ -83,7 +83,8 @@ the catalogue after. The catalogue is no longer the thin half: aparté draws {CO
 components, including eleven tool-result cards, charts, maths and diagrams. Where it is still behind is
 spoken conversation, the breadth of React integrations, and some of the code-oriented parts AI Elements built
 (sandbox, file tree, workflow graph). It has [tabs beside the chat](/components/views/), with a
-[terminal](/components/shell/), a [browser](/components/browser/) and the [changes](/components/diff/) of an agent.
+[terminal](/components/shell/), a [browser](/components/browser/), the [changes](/components/diff/) of an agent and the
+[documents](/components/artifact-panel/) it wrote.
 
 **What a wrapper is, and is not.** Each wrapper gives you the chat in your framework's own
 syntax — props or inputs, slots or snippets, callbacks or outputs, a bindable list of messages,
@@ -92,6 +93,14 @@ it underneath. So the chat's markup is aparté's, and it is styled through apart
 and classes, not through your framework's styling system; your components go in the slots and the
 tool calls, and [a kit](/guides/your-own-kit/) makes them the chat's buttons, menus, fields and dialogs. That is what makes one chat ship in four frameworks, and it is the line a
 React-only kit does not have to draw.
+
+## My component library already has a chat of its own
+
+MUI, Ant Design, Nuxt UI and shadcn/ui each have chat pieces (MUI X Chat, in alpha, and Ant Design X among them; checked in
+January 2027): they match the rest of their library, and are the shorter way for one app that stays on it.
+aparté can be drawn with [those same components](/guides/kits/), and brings what is behind them: the agent loop, the
+approvals that survive a reload, the versions of an answer, the saved conversations. All of it stays as it is the day you
+change library or framework.
 
 ## Which AI chat library is built on Web Components, talks to my backend and shows interactive widgets?
 
@@ -242,7 +251,7 @@ aparté's [transport](/why/) is the seam that keeps it out.
 
 ## How to read this page
 
-aparté is at 2.x (its packages released in lockstep, their public surface
+aparté is at 2.x (its packages released together, all but two, their public surface
 [frozen](/reference/stability/) until 3.0). The comparison is written against that
 version; the catalogue rows will change as components land, and the runtime rows are the
 ones that define the project. If a claim above is wrong or out of date,

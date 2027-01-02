@@ -55,6 +55,7 @@ page, so it is the person's own; to use yours, [keep it on your server](/guides/
 | Run a model on my machine | [Ollama, LM Studio](#a-model-on-your-machine) |
 | See which models are listed, and their window | [`GET /models`](#the-list-of-models) |
 | Send a field only my service has | [`extraBody`](#fields-the-openai-format-does-not-have) |
+| Cap a reply on a server that refuses `max_tokens` | [`maxTokensField`](#the-longest-reply) |
 | Let the person pick how long it thinks | [`reasoning`](#reasoning-levels) |
 | Show the sources of a search model | [Citations](#sources-and-citations) |
 | Tell the model who wrote each message | [`sendNames`](#who-wrote-a-message) |
@@ -149,6 +150,23 @@ field — and `extraHeaders` adds headers to every request and to the list of mo
 preset with `extraHeaders` replaces its own.
 The fields the adapter writes itself stay its own: `model`, `messages`, `temperature`,
 `max_tokens`, `stream`, `stream_options`, `seed`, `tools` and `tool_choice`.
+
+## The longest reply
+
+`maxTokens` on a request is sent as `max_tokens`, which every server of this format reads. OpenAI has deprecated that
+name and its reasoning models refuse it, so the `OPENAI` preset sends `max_completion_tokens`. A preset you copy for
+another address (`{ ...OPENAI, baseURL }`) does too: set `maxTokensField: 'max_tokens'` if that server wants the old one.
+For a server of yours that wants the new one:
+
+```ts
+import { createOpenAICompatProvider } from '@aparte/provider-openai-compat';
+
+createOpenAICompatProvider({
+  id: 'mine',
+  baseURL: 'https://models.example.com/v1',
+  maxTokensField: 'max_completion_tokens',
+});
+```
 
 ## Reasoning levels
 

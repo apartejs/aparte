@@ -12,6 +12,7 @@ catalog:
 
 import Since from '../../../components/Since.astro';
 import Variant from '../../../components/catalog/Variant.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
 import Usage from '../../../generated/api/elements/aparte-browser.usage.mdx';
 import BrowserApi from '../../../generated/api/elements/aparte-browser.api.mdx';
 
@@ -51,7 +52,7 @@ button of the bar opens the address in a new tab. For a site to be shown for sur
 What is shown is kept apart from your page. Its scripts run, and cannot read your page or its storage. Cookies
 are another matter: a browser shares them between the ports of one machine, so a page at `localhost:5173` has
 those your app set at `localhost:3000`. When your app has a session there, show the page under another name,
-`http://127.0.0.1:5173`, or a domain of its own.
+`http://127.0.0.1:5173`, or a domain of its own ([Security](/guides/security/#what-an-agent-made-or-runs)).
 
 The keys pressed in it are its own: a [shortcut](/components/views/#say-what-a-kind-is) of your page
 is not heard there.
@@ -81,8 +82,126 @@ browser.starts = [
 <Usage />
 
 `reload()`, `back()` and `forward()` do what the buttons do. Back and forward go through the addresses
-opened in the bar, not the links followed inside the page. `aparte-browser-navigate` gives the address
-and the title of each page shown: name a [tab](/components/views/) after it.
+opened in the bar, not the links followed inside the page.
+
+### Name its tab after the page
+
+`aparte-browser-navigate` gives the address and the title of each page shown. In a [view](/components/views/), it names
+the tab:
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import '@aparte/core/all';
+import { registerView } from '@aparte/core';
+import { globeIcon } from '@aparte/core/icons';
+
+registerView({
+  id: 'browser',
+  label: 'Browser',
+  icon: globeIcon,
+  mount(host, view) {
+    const browser = document.createElement('aparte-browser');
+    browser.addEventListener('aparte-browser-navigate', ({ detail }) => {
+      view.update({ label: detail.title ?? new URL(detail.url).host });
+    });
+    host.append(browser);
+    return { update() {}, destroy: () => browser.remove(), focus: () => browser.focus() };
+  },
+});
+```
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteBrowser, AparteViewUI } from '@aparte/react';
+import { globeIcon } from '@aparte/core/icons';
+
+export function BrowserView() {
+  return (
+    <AparteViewUI type="browser" label="Browser" icon={globeIcon}>
+      {(view) => (
+        <AparteBrowser onBrowserNavigate={({ title, url }) => view.update({ label: title ?? new URL(url).host })} />
+      )}
+    </AparteViewUI>
+  );
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import '@aparte/core/all';
+import type { AparteBrowserNavigateDetail, AparteView } from '@aparte/core';
+import { globeIcon } from '@aparte/core/icons';
+import { AparteViewUI } from '@aparte/vue';
+
+function name(view: AparteView, { title, url }: AparteBrowserNavigateDetail) {
+  view.update({ label: title ?? new URL(url).host });
+}
+</script>
+
+<template>
+  <AparteViewUI type="browser" label="Browser" :icon="globeIcon" v-slot="{ view }">
+    <aparte-browser @aparte-browser-navigate="(e) => name(view, e.detail)" />
+  </AparteViewUI>
+</template>
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import '@aparte/core/all';
+  import { globeIcon } from '@aparte/core/icons';
+  import { AparteViewUI } from '@aparte/svelte';
+</script>
+
+<AparteViewUI type="browser" label="Browser" icon={globeIcon}>
+  {#snippet children(view)}
+    <aparte-browser
+      onaparte-browser-navigate={({ detail }) => view.update({ label: detail.title ?? new URL(detail.url).host })}
+    ></aparte-browser>
+  {/snippet}
+</AparteViewUI>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { Component } from '@angular/core';
+import type { AparteBrowserNavigateDetail, AparteView } from '@aparte/core';
+import { globeIcon } from '@aparte/core/icons';
+import { AparteBrowserDirective, AparteViewUIDirective } from '@aparte/angular';
+
+@Component({
+  selector: 'app-browser-view',
+  standalone: true,
+  imports: [AparteBrowserDirective, AparteViewUIDirective],
+  template: `
+    <ng-template aparteViewUI="browser" label="Browser" [icon]="globe" let-view>
+      <aparte-browser (browserNavigate)="name(view, $event)" />
+    </ng-template>
+  `,
+})
+export class BrowserViewComponent {
+  readonly globe = globeIcon;
+  name(view: AparteView, { title, url }: AparteBrowserNavigateDetail) {
+    view.update({ label: title ?? new URL(url).host });
+  }
+}
+```
+
+</TabItem>
+</Tabs>
+
+The title is the one your `resolve` gave. A page shown from its address alone has none, and the tab takes the address.
 
 ## Customize
 
