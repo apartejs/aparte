@@ -121,10 +121,9 @@ export async function theParentsListOutlivesTheChat(open: OpenChats, makes = tru
     await wait(60);
     // Closed with its component: the parent keeps the whole of it.
     if (own) expect(lines(page.told.get('own')!.at(-1))).toEqual(['q1', 'r1']);
-    // Cut with its chat: the parent's list says so, as the disk does.
-    const kept = page.told.get('cut')!.at(-1)!.at(-1)!;
-    expect(said(kept)).toBe('half');
-    expect([kept.status, kept.interrupted]).toEqual(['completed', 'page']);
+    // Cut with its chat: what came is there. That it was cut is said by the next chat given the list (`twoCuts`): told
+    // now, it would reach an app that shows another conversation.
+    expect(said(page.told.get('cut')!.at(-1)!.at(-1)!)).toBe('half');
     page.unmount();
     w.close();
 }

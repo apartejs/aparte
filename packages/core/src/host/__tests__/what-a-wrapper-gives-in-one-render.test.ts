@@ -163,15 +163,20 @@ describe('the list the parent holds', () => {
         expect(chat.state.told.at(-1)).toEqual([]);
     });
 
-    it('says, as the disk does, that a reply was cut when its chat left during it', async () => {
+    it('says, as the disk does, that a reply was cut when its chat left during it, to the next chat given it', async () => {
         const w = await space();
         const chat = wrapper({ config: w.config });
         await settle();
         (await chat.send(w.replies, 'q1')).say('half');
         await settle(20);
+        const list = chat.state.told.at(-1)!, times = chat.state.told.length;
         chat.unbind();
         await settle(20);
-        const [kept, disk] = [chat.state.told.at(-1)!.at(-1)!, w.manager.conversations[0]!.messages.at(-1)!];
+        // Not behind the back of its parent, which may hold the list of another conversation by now.
+        expect(chat.state.told).toHaveLength(times);
+        const next = wrapper({ config: w.config }, list);
+        await settle(20);
+        const [kept, disk] = [next.state.told.at(-1)!.at(-1)!, w.manager.conversations[0]!.messages.at(-1)!];
         expect(words(kept)).toBe('half');
         expect({ status: kept.status, interrupted: kept.interrupted, streaming: Boolean(kept.isStreaming) }).toEqual({ status: disk.status, interrupted: disk.interrupted, streaming: false });
         expect(kept.interrupted).toBe('page');
@@ -308,7 +313,7 @@ it('no conversation, named while its manager still loads: the one asked for befo
     expect(chat.shown()).toEqual([]);
 });
 
-it('a token stream cut as its chat leaves: the parent is told it ended', async () => {
+it('a token stream cut as its chat leaves: the next chat given the list says it ended', async () => {
     const chat = wrapper();
     chat.host.appendMessage({ id: 'r', role: 'assistant', content: '', timestamp: 1, isStreaming: true });
     let more!: (t: string) => void;
@@ -318,8 +323,12 @@ it('a token stream cut as its chat leaves: the parent is told it ended', async (
     more('half');
     await settle(0);
     more(' more');
+    const list = chat.state.list;
     chat.unbind();
     await settle(20);
-    const kept = chat.state.told.at(-1)!.at(-1)!;
+    const next = wrapper({}, list);
+    await settle(20);
+    const kept = next.state.told.at(-1)!.at(-1)!;
+    expect(kept.content).toBe('half');
     expect({ status: kept.status, interrupted: kept.interrupted, streaming: Boolean(kept.isStreaming) }).toEqual({ status: 'completed', interrupted: 'page', streaming: false });
 });

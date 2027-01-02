@@ -570,7 +570,8 @@ again. A Stop button of yours calls `client.abort()`.
 
 A chat unmounted in the middle of a reply stops it and saves what had arrived, marked as interrupted. So does a
 chat in plain HTML once `unbind()` is called on its conversation controller. In 1.x
-the reply went on, paid for, and its end was saved nowhere. For a reply that outlives the chat, hold the
+the reply went on, paid for, and its end was saved nowhere. In a list you hold yourself (`messages`), the next chat
+given that list marks the reply: the one that leaves tells you nothing more. For a reply that outlives the chat, hold the
 conversation yourself and [show it in the chat](/guides/chat-session/#the-session-of-a-chat-on-the-page).
 
 ### Editing a message keeps the old one
