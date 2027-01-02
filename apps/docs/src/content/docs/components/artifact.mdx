@@ -119,6 +119,10 @@ close is a connection that loads nothing: a script can open a WebRTC one to a se
 Firefox a `preconnect` hint reaches its address. Set `preview: false` where a document may hold something
 that must not leave.
 
+A document from a builder of yours may talk with your page. What it posts to `parent` arrives from the card's
+frame, and your answer comes back, both passed on by the frame between them: post with `'*'` as the address,
+and check `event.source === parent` rather than `event.origin`, which is `"null"`.
+
 ### Open it in a pane
 
 The [document panel](/components/artifact-panel/) is the pane, ready to place: the document

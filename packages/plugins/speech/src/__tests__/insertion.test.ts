@@ -92,6 +92,65 @@ describe('words written in the field', () => {
         expect(before.toString()).toBe('see you soon');
     });
 
+    it('leave a caret the person took to their beginning there, whatever more is heard', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const run = openInsertion(editor, null);
+        run.write('we can', 0);
+        const before = (): string => {
+            const at = document.getSelection()!, range = document.createRange();
+            range.setStart(editor, 0);
+            range.setEnd(at.focusNode!, at.focusOffset);
+            return range.toString();
+        };
+        document.getSelection()!.collapse(editor.querySelector('.aparte-dictation-provisional')!.firstChild, 0);
+        run.write('we can meet', 11);
+        expect(before()).toBe('');
+        // And inside the words: as many letters before it as there were.
+        document.getSelection()!.collapse(editor.querySelector('.aparte-dictation-run')!.firstChild, 6);
+        run.write('we can meet on Thursday', 3);
+        expect(before()).toBe('we can');
+    });
+
+    it('once closed, what was selected still is: a letter typed takes its place', () => {
+        mount('Hello');
+        caretAt(5);
+        const run = openInsertion(editor, null);
+        run.write('how are you', 7);
+        const selection = document.getSelection()!;
+        selection.setBaseAndExtent(editor, 0, editor, editor.childNodes.length);
+        run.close();
+        expect(selection.toString()).toBe('Hello how are you');
+        const words = [...editor.childNodes].find((n) => n.textContent!.includes('how'))!;
+        expect([...editor.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && !n.textContent)).toEqual([]);
+        expect(words.textContent).toBe(' how are you');
+    });
+
+    it('settling, they keep what was selected in them', () => {
+        mount();
+        editor.focus();
+        document.getSelection()!.collapse(editor, 0);
+        const run = openInsertion(editor, null);
+        run.write('we can meet', 0);
+        const maybe = editor.querySelector('.aparte-dictation-provisional')!.firstChild!;
+        const selection = document.getSelection()!;
+        selection.setBaseAndExtent(maybe, 3, maybe, 11);
+        run.write('we can meet', 11);
+        expect(selection.toString()).toBe('can meet');
+        run.write('we can meet Ann', 11);
+        expect(selection.toString(), 'to their end, as it was').toBe('can meet Ann');
+        run.close();
+        expect(selection.toString()).toBe('can meet Ann');
+    });
+
+    it('leave no empty text behind them: Firefox draws a line for it', () => {
+        mount('hey');
+        caretAt(3);
+        openInsertion(editor, null).write('there', 0);
+        expect([...editor.childNodes].map((n) => n.textContent)).toEqual(['hey', ' there']);
+    });
+
     it('leave a caret the person put in the middle of them where it is', () => {
         mount();
         editor.focus();
