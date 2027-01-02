@@ -251,6 +251,8 @@ const config = defineConfig({
         'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 99, branches: 85 },
         'packages/plugins/model-selector/src/**': { lines: 97, statements: 97, functions: 95, branches: 95 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
+        // plugin-speech (2026-12-30): measured 98.59 / 91.62 / 96.9 on a scripted recogniser and recorder.
+        'packages/plugins/speech/src/**': { lines: 97, statements: 97, functions: 95, branches: 90 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-subagents (2026-11-12): measured 100 / 92.99 / 98.48 when the package landed;
         // 99.9 / 92.98 / 99.08 with the transcript and the standalone view.

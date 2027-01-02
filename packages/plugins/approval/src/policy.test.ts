@@ -57,6 +57,17 @@ describe('rulingFor — the nine cells, plus the unclassified column', () => {
 });
 
 describe('createApprovalPolicy', () => {
+    it('says which allowed calls no mode would stop: a saved conversation opened on one lets it go on', () => {
+        const tool = (name: string, needsApproval = false) => ({ name, description: '', inputSchema: { type: 'object' as const }, needsApproval });
+        const policy = createApprovalPolicy(() => 'auto', { read: ['read_file'], write: ['write_file'], exec: ['run_command'] });
+        const said = (name: string, needsApproval = false) => policy(call(name), tool(name, needsApproval));
+        expect(said('ask_user')).toEqual({ verdict: 'allow', ungated: true });
+        expect(said('read_file')).toEqual({ verdict: 'allow', ungated: true });
+        for (const gated of [said('write_file'), said('run_command'), said('ask_user', true), said('read_file', true), policy(call('ask_user'), undefined)]) {
+            expect(gated).toEqual({ verdict: 'allow' });
+        }
+    });
+
     it('reads the mode on every call, so a switch applies to the next tool call', () => {
         let mode: ApprovalMode = 'plan';
         const policy = createApprovalPolicy(() => mode, classify);

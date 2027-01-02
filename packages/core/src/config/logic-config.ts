@@ -479,7 +479,7 @@ export class AparteLogicConfig {
      */
     ruleOnToolCallNow(call: AparteToolCall, turn?: AparteTurnContext, policy = this._approvalPolicy): AparteApprovalRuling | Promise<AparteApprovalRuling> {
         const tool = this._tools.get(call.name)?.tool;
-        const fallback = (): AparteApprovalRuling => ({ verdict: tool?.needsApproval ? 'ask' : 'allow' });
+        const fallback = (): AparteApprovalRuling => (tool?.needsApproval ? { verdict: 'ask' } : { verdict: 'allow', ungated: true });
         const ruling = policy?.(call, tool, turn);
         if (isThenable(ruling)) {
             return Promise.resolve(ruling).then(

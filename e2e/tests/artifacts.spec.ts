@@ -8,10 +8,14 @@
  * requires. Nothing here runs the model's markup before a person presses Preview.
  */
 
-import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { test, expect, type Page } from '@playwright/test';
 import { installLlmMock, MOCK_ARTIFACT_MARK, MOCK_ARTIFACT_TITLE } from '../helpers/mock-llm.js';
 import { collectPageErrors } from '../helpers/actions.js';
 import { ChatPage } from '../helpers/chat.js';
+
+/** The card's own document builders. Loaded by the test that uses them: they read core's build, which the job that only lists the tests has not. */
+const builders = () => import('../../packages/plugins/artifacts/src/preview-document');
 
 test('an <artifact> tag in the prose renders as a card that opens on Code, with the prose around it intact', async ({ page }) => {
     const errors = collectPageErrors(page);
@@ -166,10 +170,9 @@ for (const [how, markup] of [
     ['a frame of its own', '<iframe src="https://attacker.example/frame?d=secret"></iframe>'],
 ] as const) {
     test(`a previewed document runs, and cannot leave by ${how}`, async ({ page }) => {
-        // Read here, not at the top: the list of the tests is made where nothing is built.
-        const { buildSafePreviewDocument, heldInPlace } = await import('../../packages/plugins/artifacts/src/preview-document');
         const left: string[] = [];
         await page.route(/attacker\.example/, (route) => { left.push(route.request().url()); return route.fulfill({ contentType: 'text/html', body: 'gone' }); });
+        const { buildSafePreviewDocument, heldInPlace } = await builders();
         const srcdoc = heldInPlace(buildSafePreviewDocument('html', `<h1>A document</h1><script>console.log('it ran')</script>${markup}`, 'Page'), 'Page');
         await page.route('https://app.example/', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>App</title><iframe class="held" sandbox="allow-scripts" srcdoc="${srcdoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>` }));
         // Said, not read on its page: Chromium leaves an empty frame where a document tried to go.
@@ -180,3 +183,39 @@ for (const [how, markup] of [
         expect(left).toEqual([]);
     });
 }
+
+/** `srcdoc` as the card mounts it, in a page of an app; what the page hears from the card's own frame is in `heard`. */
+async function previewIn(page: Page, srcdoc: string): Promise<void> {
+    await page.route('https://app.example/', (route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><title>App</title><script>
+        heard = []; addEventListener('message', (e) => { heard.push([e.source === card.contentWindow, e.data]); e.source.postMessage('noted', '*'); });
+        </script><iframe id="card" sandbox="allow-scripts" height="200" srcdoc="${srcdoc.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"></iframe>` }));
+    await page.goto('https://app.example/');
+}
+
+test('a document an app built still talks with its page, one frame further', async ({ page }) => {
+    const { heldInPlace } = await builders();
+    await previewIn(page, heldInPlace("<p id=p>x</p><script>addEventListener('message', (e) => { p.textContent = e.data; }); parent.postMessage({ height: 123 }, '*')</script>", 'Page'));
+    await expect(page.frameLocator('#card').frameLocator('iframe').locator('p')).toHaveText('noted');
+    expect(await page.evaluate('heard')).toEqual([[true, { height: 123 }]]);
+});
+
+test('a link to a heading of the document goes to it', async ({ page }) => {
+    const { buildSafePreviewDocument, heldInPlace } = await builders();
+    await previewIn(page, heldInPlace(buildSafePreviewDocument('html', '<a href="#end">To the end</a><div style="height:2000px"></div><h2 id="end">The end</h2>', 'Page'), 'Page'));
+    const doc = page.frameLocator('#card').frameLocator('iframe');
+    await doc.getByRole('link').click();
+    await expect(doc.getByRole('heading', { name: 'The end' })).toBeInViewport();
+});
+
+/** A Markdown document may carry the classes of the app's own library, `position-fixed` among them: in the panel as in a message, nothing in it lies over the page. */
+test('a document opened in the panel covers nothing of the page, whatever its classes', async ({ page }) => {
+    const css = readFileSync(new URL('../../packages/plugins/artifacts/src/panel/panel.css', import.meta.url), 'utf8');
+    await page.setContent(`<style>${css}
+        body { margin: 0 } main { height: 100px } .panel { height: 300px; margin-left: 400px }
+        .position-fixed { position: fixed; inset: 0; background: white }</style>
+        <main id="page">The app</main>
+        <div class="panel"><div class="aparte-art-card__prose"><div class="aparte-segment-content"><p>A document</p><div class="position-fixed" id="cover">Sign in again</div></div></div></div>`);
+    const on = (x: number, y: number) => page.evaluate(([px, py]) => document.elementFromPoint(px!, py!)?.id, [x, y]);
+    expect(await on(20, 20), 'the app is still under the pointer').toBe('page');
+    expect(await on(500, 200), 'and the document stays in its panel').toBe('cover');
+});

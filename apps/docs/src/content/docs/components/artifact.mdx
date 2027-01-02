@@ -119,9 +119,14 @@ look, `--aparte-art-card-btn-size` on `.aparte-segment-artifact-card` is the siz
 
 The built-in preview document is `buildSafePreviewDocument`, under the policy `PREVIEW_CSP`,
 declared both as the frame's attribute and in a `<meta>`. Whoever builds the document, the card shows it in a
-frame inside its own, which may not go anywhere. One way out is left, that no browser lets a page close: a
-script can open a WebRTC connection to a server the model names. Set `preview: false` where a document may
-hold something that must not leave.
+frame inside its own, which may not go anywhere, nor hold a frame of another site. What no browser lets a page
+close is a connection that loads nothing: a script can open a WebRTC one to a server the model names, and in
+Firefox a `preconnect` hint reaches its address. Set `preview: false` where a document may hold something
+that must not leave.
+
+A document from a builder of yours may talk with your page. What it posts to `parent` arrives from the card's
+frame, and your answer comes back, both passed on by the frame between them: post with `'*'` as the address,
+and check `event.source === parent` rather than `event.origin`, which is `"null"`.
 
 ### Open it in a pane
 

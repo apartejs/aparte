@@ -114,3 +114,47 @@ describe.each([['a store that reads and writes in one step', true], ['a store th
         second.close();
     });
 });
+
+/** A tool that runs in the page, asked for by the server's loop. One that had begun is never run again: see `a-page-tool-about-to-begin`. */
+describe('a tool of the page over a disk, opened again under a rule that allows everything', () => {
+    async function left() {
+        const disk = new Disk(conversation('X')), ran: string[] = [];
+        const { client } = server([{ type: 'text', delta: 'One moment.' }, { type: 'tool_use', id: 'c1', name: 'write_note', input: { path: 'a' } }], said('Done.'));
+        const open = async (ruling: { verdict: 'ask' | 'allow'; ungated?: true }) => {
+            const page = await openPage(disk, { client, configure: (config) => {
+                config.registerTool({ name: 'write_note', description: 'Write.', inputSchema: { type: 'object' } }, async (call) => {
+                    ran.push(String(call.input['path']));
+                    return { toolCallId: call.id, content: 'written' };
+                });
+                config.setApprovalPolicy(() => ruling);
+            } });
+            await page.chat.open('X');
+            return page;
+        };
+        const first = await open({ verdict: 'ask' });
+        first.chat.type('go');
+        await vi.waitFor(() => expect(panel(first)).not.toBeNull());
+        await vi.waitFor(() => expect(callOf(disk)?.deferred).toBeDefined());
+        first.close();
+        return { disk, ran, open };
+    }
+
+    it('one the person was being asked about is put to them', async () => {
+        const { disk, ran, open } = await left();
+        const second = await open({ verdict: 'allow' });
+        await vi.waitFor(() => expect(panel(second)).not.toBeNull());
+        expect(ran).toEqual([]);
+        await choose(second, 'Allow');
+        await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Done.'));
+        expect(ran).toEqual(['a']);
+        second.close();
+    });
+
+    it('one the rule says nothing would ever stop goes on by itself', async () => {
+        const { disk, ran, open } = await left();
+        const second = await open({ verdict: 'allow', ungated: true });
+        await vi.waitFor(() => expect(disk.kept('X').at(-1)).toContain('Done.'));
+        expect(ran).toEqual(['a']);
+        second.close();
+    });
+});

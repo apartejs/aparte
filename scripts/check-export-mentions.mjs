@@ -105,6 +105,7 @@ const BARRELS = [
     { pkg: '@aparte/plugin-diff', types: 'packages/plugins/diff/dist/index.d.ts', readme: 'packages/plugins/diff/README.md' },
     { pkg: '@aparte/plugin-terminal', types: 'packages/plugins/terminal/dist/index.d.ts', readme: 'packages/plugins/terminal/README.md' },
     { pkg: '@aparte/plugin-a2ui', types: 'packages/plugins/a2ui/dist/index.d.ts', readme: 'packages/plugins/a2ui/README.md' },
+    { pkg: '@aparte/plugin-speech', types: 'packages/plugins/speech/dist/index.d.ts', readme: 'packages/plugins/speech/README.md' },
     { pkg: '@aparte/provider-scenario', types: 'packages/providers/ai/scenario/dist/index.d.ts', readme: 'packages/providers/ai/scenario/README.md' },
     { pkg: '@aparte/runner-ag-ui', types: 'packages/providers/agent/ag-ui/dist/index.d.ts', readme: 'packages/providers/agent/ag-ui/README.md' },
     { pkg: '@aparte/runner-n8n', types: 'packages/providers/agent/n8n/dist/index.d.ts', readme: 'packages/providers/agent/n8n/README.md' },
@@ -223,6 +224,8 @@ const MAX_UNMENTIONED = new Map([
     ['@aparte/plugin-terminal', 0],
     // plugin-a2ui: every export is in its README and on its guide (/guides/a2ui/).
     ['@aparte/plugin-a2ui', 0],
+    // plugin-speech: every export is in its README, the calls and an engine of one's own on its page (/components/dictation/).
+    ['@aparte/plugin-speech', 0],
     ['@aparte/provider-scenario', 1],
     // runner-ag-ui: the runner and its options, both on the AG-UI page.
     ['@aparte/runner-ag-ui', 0],

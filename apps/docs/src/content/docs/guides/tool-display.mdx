@@ -203,7 +203,8 @@ core's line. [Sub-agents](/guides/sub-agents/#where-the-sub-agents-stand) ship o
   [what the tool writes](/guides/tools/#show-what-a-tool-writes-while-it-runs) while it runs. That is right for a developer
   and wrong for a person, as in [a developer's view](#a-developers-view). A plugin that has something of
   its own to show there, a sub-agent's conversation for one, keeps its place;
-- a function, what it returns, under the same line.
+- a function, what it returns, under the same line. A string is HTML of yours: put what a tool or the model
+  gave through `escapeHtml` first. An element, as below, needs nothing.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

@@ -91,7 +91,8 @@ export function tools(page: Page, engine: string, has: Has) {
     };
     /** What has just opened is where it will stay: its entrance is over, however long the library makes it. */
     const still = (locator: Locator): Promise<void> => locator.first().evaluate(async (e) => {
-        const entering = document.getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.contains(e)
+        // Of its own tree: a document does not list what moves in a shadow root.
+        const entering = (e.getRootNode() as Document | ShadowRoot).getAnimations().filter((a) => (a.effect as KeyframeEffect | null)?.target?.contains(e)
             && a.effect!.getComputedTiming().iterations !== Infinity);
         await Promise.race([Promise.allSettled(entering.map((a) => a.finished)), new Promise((done) => { setTimeout(done, 1500); })]);
     });
@@ -2028,13 +2029,19 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'chat in a Shadow DOM, the kit’s sheet inside it',
-        async play({ page, ok, item, seen, gone, rest, calls }) {
-            await page.evaluate(({ menu, ask }) => {
+        async play({ page, ok, item, seen, still, gone, rest, calls }) {
+            await page.evaluate(async ({ menu, ask }) => {
                 const c = window.conformance;
                 const host = document.createElement('div');
                 c.root.append(host);
                 const shadow = host.attachShadow({ mode: 'open' });
-                for (const sheet of document.querySelectorAll('style,link[rel=stylesheet]')) shadow.append(sheet.cloneNode(true));
+                // A copy of a `<link>` is read again: nothing is dressed before it has been.
+                await Promise.all([...document.querySelectorAll('style,link[rel=stylesheet]:not([disabled])')].map((sheet) => {
+                    const copy = sheet.cloneNode(true) as HTMLElement;
+                    const read = copy.matches('link') ? new Promise((done) => { copy.onload = copy.onerror = done; }) : null;
+                    shadow.append(copy);
+                    return read;
+                }));
                 const chat = document.createElement('div');
                 chat.setAttribute('data-aparte-chat', '');
                 chat.style.setProperty('--probe', 'seen');
@@ -2047,6 +2054,7 @@ export const scenarios: readonly Scenario[] = [
             await rest(300);
             await page.getByRole('button', { name: 'Open menu' }).click();
             ok(await seen(item('Rename')), 'the menu opens');
+            await still(item('Rename'));
             ok(await item('Rename').evaluate((e) => e.getRootNode() === window.shadowChat!.getRootNode()
                 && getComputedStyle(e).getPropertyValue('--probe') === 'seen'), 'it is in the chat, and wears its variables');
             ok(await item('Rename').evaluate((e) => {

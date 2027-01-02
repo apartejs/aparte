@@ -415,6 +415,14 @@ const PLUGIN_DIFF = /plugin-diff\.spec\.ts/;
 // beside the chat (`?terminal`). On vanilla in the three engines, and on React, which mirrors a reply.
 const PLUGIN_TERMINAL = /plugin-terminal\.spec\.ts/;
 const PLUGIN_A2UI = /plugin-a2ui\.spec\.ts/;
+// Dictation (`@aparte/plugin-speech`): words written in a field the browser edits, with the
+// recogniser scripted. On vanilla, in the three engines: the caret, the focus and the text of a
+// contenteditable are what differs between them. `-recorded` is a real recorder on Chromium's
+// fake microphone, and skips elsewhere.
+const PLUGIN_SPEECH = /plugin-speech(-recorded)?\.spec\.ts/;
+// The same button in a wrapper's `toolbar` slot: on the five, since who creates the element and
+// renders around it is the variable.
+const PLUGIN_SPEECH_TOOLBAR = /plugin-speech-toolbar\.spec\.ts/;
 // A compaction end to end: the plugin every example sets up, a small window, the separator
 // drawn by the bubble, the request read off the mock. A DEEP suite — the plugin and the
 // separator are the same everywhere — on the two apps where the bubble is drawn by core and
@@ -476,14 +484,14 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // dark-derivation assertion can go back to being exact (`toBe`, not `toContain`)
     // — see theming.spec.ts's own per-project branch (RA-14).
     k === 'vanilla-dist' ? [DEMO, NO_KIT, TWO_VERSIONS, THEMING, HIDDEN_ATTRIBUTE, KIT_SHEET, SKINS, LOOK] :
-    k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
-    k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, LINKS, HANDOFF, ...DEEP] :
+    k === 'vanilla' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, RTL, LAYOUT, SHELL_LAYOUT, LAUNCHER, TRANSCRIPT_KEYS, MULTICHAT, PENDING, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, SETTINGS, ELICITATION, SEGMENT_META, THEMING, SCROLL_RAIL, CHAT_SITE, AGENT_LOOP, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, NESTED_ROWS, CONVERSATION_MOVE, TOAST, ONE_KEY, DISPLAY, ACTIVITY, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, PLUGIN_SPEECH, LINKS, HANDOFF, REPLY_RELOAD, ...DEEP] :
+    k === 'react' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, REASONING, INSTANCE_CONFIG, SETTINGS, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, SUBAGENT_TRANSCRIPT, PLUGIN_DIFF, PLUGIN_TERMINAL, PLUGIN_A2UI, PLUGIN_SPEECH_TOOLBAR, LINKS, HANDOFF, ...DEEP] :
     // svelte5: besides the boundary, the three deep suites whose path goes through what the
     // component itself owns, since its messages are bindable state: the turn's lifecycle
     // (the messages it mirrors), the segments it hands to core, and the approval switch
     // mounted through its `toolbar` snippet. Not ELICITATION: that suite drives
     // vanilla's own page.
-    k === 'svelte5' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, STREAMING, SEGMENTS, APPROVAL, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF] :
+    k === 'svelte5' ? [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, STREAMING, SEGMENTS, APPROVAL, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, PLUGIN_SPEECH_TOOLBAR, LINKS, HANDOFF] :
     // TOOLBAR runs on all five: it measures the same row rendered by five different
     // mechanisms (hand-written markup, a React prop, a Vue named slot, a Svelte snippet,
     // Angular content projection). Parity is exactly what it is for, so it does not get the
@@ -492,7 +500,7 @@ const suiteFor = (k: AppKey): RegExp[] =>
     // update pass, after the viewport has connected — the one binding that reaches core late.
     // React, Vue and Svelte set it before the element is inserted, so only Angular proves the
     // viewport follows it.
-    [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, LINKS, HANDOFF, ...(k === 'angular' || k === 'angular22' ? [OVERLAY, ANGULAR_MAJOR] : [])];
+    [SMOKE, BACKGROUND_REPLY, TESTING_GUIDE, REAL, AXE, CONTROLLED, TOOLBAR, TYPE_TO_FOCUS, ARROW_UP_EDIT, CHAT_SITE, AGENT_LOOP, FRAMEWORK_TOOL_UI, PLUGIN_CARDS, SUBAGENTS, THREAD_STILL, PLUGIN_SPEECH_TOOLBAR, LINKS, HANDOFF, ...(k === 'angular' || k === 'angular22' ? [OVERLAY, ANGULAR_MAJOR] : [])];
 
 // Also run under WebKit (Safari engine) — the browser where custom-element
 // upgrade, Shadow DOM and CSS-variable behaviour is most likely to diverge from
@@ -535,7 +543,7 @@ const FIREFOX_SUITE: RegExp[] = [SMOKE, AXE, READ_STILL];
 // reports 0 for a button that is still down (the reason the release check is in
 // `pointermove` and never on `pointerleave`).
 const firefoxSuiteFor = (k: AppKey): RegExp[] =>
-    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY, DOUBLE_CLICK, PLUGIN_TERMINAL] : FIREFOX_SUITE;
+    k === 'vanilla' ? [...FIREFOX_SUITE, SHELL_LAYOUT, SCROLL_RAIL, MATH, CITATIONS, REPLY_RELOAD, ARROW_UP_EDIT, QUOTE, REGENERATE_WITH, CONTINUE, ONE_KEY, DOUBLE_CLICK, PLUGIN_TERMINAL, PLUGIN_SPEECH] : FIREFOX_SUITE;
 const skipFirefox = !process.env.CI && process.env.E2E_NO_FIREFOX === '1';
 
 // What a UI kit must do (`e2e/kit/`), and which of the spec's titles each kit app runs: the

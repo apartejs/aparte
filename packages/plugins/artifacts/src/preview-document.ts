@@ -44,8 +44,9 @@ import { escapeHtml, escapeAttr } from '@aparte/core';
  * host page, its storage, or the API key — and no `allow-forms` or `allow-top-navigation`, so it
  * can neither POST nor move the tab.
  *
- * What is left: `RTCPeerConnection`. It sends packets to a server the document names, and no policy covers it
- * in the browsers of today (Chromium does not know the `webrtc` directive). The page of the component says so.
+ * What is left is a connection that loads nothing, which no policy covers in the browsers of today:
+ * `RTCPeerConnection` (Chromium does not know the `webrtc` directive), and in Firefox a `preconnect` hint. The page
+ * of the component says so.
  */
 export const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
@@ -73,7 +74,9 @@ export const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline'; styl
  * DOM, storage, or the API key.
  */
 function withMetaCsp(doc: string): string {  // safe-text: doc is the model-authored artifact HTML this function INJECTS a CSP into — escaping it would destroy the document it is protecting
-    const meta = `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(PREVIEW_CSP)}">`;
+    // The base is the document's own address: without it `#part` is read against the page around the frame, and a
+    // link to a heading asks to leave. After the policy, and before any base the model wrote: the first one counts.
+    const meta = `<meta http-equiv="Content-Security-Policy" content="${escapeAttr(PREVIEW_CSP)}"><base href="about:srcdoc">`;
 
     // FIRST, always — after the doctype when there is one, otherwise at the very
     // front. Not "after the model's `<head>`", which is what this used to do.
@@ -103,12 +106,19 @@ function withMetaCsp(doc: string): string {  // safe-text: doc is the model-auth
  * (a script, a `<meta http-equiv="refresh">`, a link), and never on the `srcdoc` it begins with. The page's own
  * policy could say as much, but it is the app's. Said by itself, so a document an app builds keeps the
  * policy it chose for what it loads.
+ *
+ * What the document says to `parent` goes on to the page, as from the card's own frame, and the page's answer comes
+ * back: a document an app builds may tell its height, or an error.
  */
 export function heldInPlace(doc: string, title: string): string {
     return `<!doctype html><html><head><meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="frame-src 'none'"/>`
         + `<title>${escapeHtml(title)}</title><style>html,body{margin:0;height:100%}iframe{display:block;width:100%;height:100%;border:0}</style></head>`
-        + `<body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="${escapeAttr(title)}" srcdoc="${escapeAttr(doc)}"></iframe></body></html>`;
+        + `<body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="${escapeAttr(title)}" srcdoc="${escapeAttr(doc)}"></iframe><script>${RELAY}</script></body></html>`;
 }
+
+/** Runs in the outer document, which holds nothing the model wrote but an attribute. */
+const RELAY = "const doc=document.querySelector('iframe').contentWindow;"
+    + "addEventListener('message',(e)=>{const to=e.source===doc?parent:e.source===parent?doc:null;if(to)to.postMessage(e.data,'*',[...e.ports])})";
 
 export function buildSafePreviewDocument(kind: string, body: string, title: string): string {
     return withMetaCsp(buildPreviewBody(kind, body, title));

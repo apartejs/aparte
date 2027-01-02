@@ -30,7 +30,8 @@ export interface DiffSetupOptions {
      * The change a call WOULD make, from its input, for the approval question: drawn between
      * the question and its buttons before the call has run. Left out, it is read from the input
      * when that holds two texts: `before` and `after`, or `old_string` and `new_string`, with
-     * the file's name in `path` or `file_path`. Return `null` for a call with nothing to show;
+     * the file's name in `path` or `file_path`; not when it holds both names of one thing, since your tool
+     * reads one of them. Return `null` for a call with nothing to show;
      * `false` asks for no preview.
      */
     preview?: false | ((input: Record<string, unknown>, call: AparteToolCall) => AparteDiffInput | null | undefined);
@@ -46,8 +47,12 @@ export interface DiffSetupOptions {
     open?: boolean;
 }
 
-/** The change an input holds as two texts, or `null`: `before`/`after`, or `old_string`/`new_string`. */
+/**
+ * The change an input holds as two texts, or `null`: `before`/`after`, or `old_string`/`new_string`. Not when it
+ * holds both names of one thing: a tool reads one of them, and the model could show a harmless edit in the other.
+ */
 function previewFromInput(input: Record<string, unknown>): AparteDiffInput | null {
+    if ([['before', 'old_string'], ['after', 'new_string'], ['path', 'file_path']].some((names) => names.every((name) => input[name] != null))) return null;
     const before = input['before'] ?? input['old_string'];
     const after = input['after'] ?? input['new_string'];
     if (typeof before !== 'string' || typeof after !== 'string') return null;
