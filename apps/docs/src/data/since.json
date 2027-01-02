@@ -1684,6 +1684,19 @@
       "/exports/@aparte/plugin-model-selector/AparteReasoningSelector",
       "/exports/@aparte/plugin-model-selector/reasoningSelectorElement"
     ],
+    "1.22": [
+      "/elements/aparte-dictation/attributes/data-empty",
+      "/elements/aparte-dictation/attributes/data-state",
+      "/elements/aparte-dictation/attributes/speech-lang",
+      "/elements/aparte-dictation/package",
+      "/exports/@aparte/core/showHidden",
+      "/exports/@aparte/plugin-speech/AparteDictation",
+      "/exports/@aparte/plugin-speech/SpeechError",
+      "/exports/@aparte/plugin-speech/browserSpeech",
+      "/exports/@aparte/plugin-speech/dictationElement",
+      "/exports/@aparte/plugin-speech/recordedSpeech",
+      "/exports/@aparte/plugin-speech/setupSpeech"
+    ],
     "undated": [
       "/wrappers/angularDirectives/aparte-chat-bubble/inputs/content",
       "/wrappers/angularDirectives/aparte-chat-bubble/inputs/dataCheckpointReason",

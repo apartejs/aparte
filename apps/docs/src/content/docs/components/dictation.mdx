@@ -1,0 +1,351 @@
+---
+title: Dictation
+description: A microphone button for the composer — what the person says is written in the field, by the browser's speech recognition or by a transcription of yours.
+catalog:
+  group: chat
+  order: 18
+  claims:
+    elements: [aparte-dictation]
+    plugin: '@aparte/plugin-speech'
+  demos: [dictation, dictation-recorded]
+---
+
+import Variant from '../../../components/catalog/Variant.astro';
+import { Tabs, TabItem } from '../../../components/content/tabs';
+import DictationApi from '../../../generated/api/elements/aparte-dictation.api.mdx';
+
+<Variant id="dictation" />
+
+Press the microphone and speak: the words are written in the field, where the person reads them
+over and sends them. Nothing is ever sent on its own. Grey words may still change. Pressing the
+button again ends it, and so does typing; the words stay.
+
+This demo opens no microphone: a script says the sentence.
+
+## Usage
+
+```bash
+npm install @aparte/plugin-speech @aparte/core
+```
+
+Importing the package defines the element. With nothing else to set up, it uses the browser's own
+speech recognition.
+
+<Tabs syncKey="framework">
+<TabItem label="Vanilla">
+
+```ts
+import '@aparte/plugin-speech';
+```
+
+```html
+<aparte-chat style="height: 600px">
+  <aparte-chat-viewport></aparte-chat-viewport>
+  <aparte-elicitation></aparte-elicitation>
+  <aparte-composer>
+    <div class="aparte-composer-shell">
+      <div class="aparte-composer-row">
+        <aparte-composer-input></aparte-composer-input>
+        <aparte-dictation></aparte-dictation>
+        <aparte-composer-send></aparte-composer-send>
+      </div>
+    </div>
+  </aparte-composer>
+</aparte-chat>
+```
+
+Write the whole chat: an `<aparte-chat>` with no message list inside replaces what it holds with the
+default chat.
+
+</TabItem>
+<TabItem label="React">
+
+```tsx
+import { AparteChat, createAparteElement } from '@aparte/react';
+import { dictationElement } from '@aparte/plugin-speech';
+
+// Once, at module level.
+const Dictation = createAparteElement(dictationElement);
+
+export function Chat() {
+  return <AparteChat toolbar={<Dictation style={{ marginInlineStart: 'auto' }} />} />;
+}
+```
+
+</TabItem>
+<TabItem label="Vue">
+
+```vue
+<script setup lang="ts">
+import { AparteChat } from '@aparte/vue';
+import '@aparte/plugin-speech';
+</script>
+
+<template>
+  <AparteChat>
+    <template #toolbar>
+      <aparte-dictation style="margin-inline-start: auto" />
+    </template>
+  </AparteChat>
+</template>
+```
+
+For `vue-tsc` to know the tag under `strictTemplates`, once in a `.d.ts` or a module of yours:
+
+{/* doc-check: skip augments 'vue', which the snippet compiler has no resolution for */}
+```ts
+import type { AparteVueElement } from '@aparte/vue';
+import type { dictationElement } from '@aparte/plugin-speech';
+
+declare module 'vue' {
+  interface GlobalComponents { 'aparte-dictation': AparteVueElement<typeof dictationElement> }
+}
+```
+
+</TabItem>
+<TabItem label="Svelte">
+
+```svelte
+<script lang="ts">
+  import { AparteChat } from '@aparte/svelte/runes';
+  import '@aparte/plugin-speech';
+</script>
+
+<AparteChat>
+  {#snippet toolbar()}
+    <aparte-dictation style="margin-inline-start: auto"></aparte-dictation>
+  {/snippet}
+</AparteChat>
+```
+
+</TabItem>
+<TabItem label="Angular">
+
+```ts
+import { CUSTOM_ELEMENTS_SCHEMA, Component } from '@angular/core';
+import { AparteChatComponent } from '@aparte/angular';
+import '@aparte/plugin-speech';
+
+@Component({
+  selector: 'app-chat',
+  standalone: true,
+  imports: [AparteChatComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `
+    <aparte-chat>
+      <aparte-dictation slot="toolbar" style="margin-inline-start: auto"></aparte-dictation>
+    </aparte-chat>
+  `,
+})
+export class ChatComponent {}
+```
+
+</TabItem>
+</Tabs>
+
+In a framework the button goes in the chat's [`toolbar`](/guides/customization/composer-toolbar/),
+the row under the field. For a place just before Send, write the composer yourself, as in the
+Vanilla tab.
+
+The button is drawn only where an engine can run: not in a browser without speech recognition, nor on
+a page served over plain `http`.
+
+## Use your own transcription
+
+<Variant id="dictation-recorded" />
+
+`recordedSpeech()` records the voice and hands the recording to a function of yours, which returns
+the text. Call your server from it, a transcription service, or a model in the page:
+
+```ts
+import { recordedSpeech, setupSpeech } from '@aparte/plugin-speech';
+
+setupSpeech({
+  engine: recordedSpeech(async ({ audio, lang, signal }) => {
+    const response = await fetch(`/api/transcribe?lang=${lang}`, {
+      method: 'POST',
+      body: audio,
+      signal,
+    });
+    if (!response.ok) throw new Error(`transcription: ${response.status}`);
+    return (await response.json()).text;
+  }),
+});
+```
+
+The text comes once the person has finished, so the button shows how loud the voice is while they
+speak, then that the text is on its way.
+
+- `audio` is a `Blob`: WebM with Opus, or MP4 where the browser does not write WebM. Ten minutes, the
+  longest recording, stay under 3 MB.
+- A silent recording is not sent: transcription models invent a sentence for silence. The person is told
+  which microphone heard nothing, since a browser may be listening to another one than theirs.
+- When your function throws, the recording is kept and the button offers to try again, three times. It
+  is still there after the person sends something else, and is let go when they open another
+  conversation. They read a sentence of ours, never your server's message.
+- `signal` aborts when the dictation is given up. Add a limit of your own if your service can hang:
+  `AbortSignal.any([signal, AbortSignal.timeout(60_000)])`.
+
+`setupSpeech()` takes a config as its second argument, like every setup function, and returns a
+function that undoes it: the engine named before it, if there was one, is in use again.
+
+### A service that streams its text
+
+An engine is an object of two functions, `SpeechEngine`, and `browserSpeech()` and `recordedSpeech()`
+are two of them. Write a third to show the words of a streaming service as they are said:
+
+```ts
+import { setupSpeech, SpeechError, type SpeechEngine } from '@aparte/plugin-speech';
+
+const streaming: SpeechEngine = {
+  supported: () => 'mediaDevices' in navigator,
+  async start({ lang, signal, onText }) {
+    const service = await openMyService({ lang, signal }); // opens the microphone too
+    let text = '';
+    const ended = new Promise<string>((resolve, reject) => {
+      // The whole text so far, and how many of its characters will not change.
+      service.onWords = (words, settled) => { text = words; onText(words, settled); };
+      service.onEnd = () => resolve(text);
+      service.onFailure = () => reject(new SpeechError('network'));
+    });
+    return { ended, finish: () => service.stop() };
+  },
+};
+
+setupSpeech({ engine: streaming });
+
+declare function openMyService(options: { lang: string; signal: AbortSignal }): Promise<{
+  onWords: (words: string, settled: number) => void;
+  onEnd: () => void;
+  onFailure: () => void;
+  stop(): void;
+}>; // yours
+```
+
+`start()` is called in the click, and also receives `onLevel(0 to 1)`, how loud the voice is, and
+`onClosed()`, for a microphone that closed on its own while the text is still coming. A `SpeechError`
+carries a code, and the button says each one in the chat's language: `denied`, `unavailable`,
+`no-microphone`, `no-speech`, `language`, `network` or `failed`.
+
+## Where the voice goes
+
+It depends on the engine, and the person should be able to find out: say it in your privacy notice.
+
+| Engine | Where the sound is processed |
+| --- | --- |
+| The browser's, in Chrome, Edge and Safari | The browser decides. It may send the sound to a service of its maker, and does not tell the page. |
+| The browser's, in Firefox (computers only) | On the computer, after a language download that Firefox offers. |
+| `recordedSpeech()` | Wherever your function sends it. |
+
+If the sound must not leave your servers, or the device, use `recordedSpeech()`. Name the engine once
+on the global config and every chat of the page uses it, those with a config of their own included.
+
+The microphone is open only while the button shows it. It closes when the person presses again,
+types, sends, opens another conversation or leaves the page, and when a question takes the
+composer's place.
+
+## Choose the language
+
+By default the person dictates in the language of their browser, not of your page: a French speaker
+in an English app speaks French. When you know better, name it with `speech-lang`:
+
+```html
+<aparte-dictation speech-lang="fr-FR"></aparte-dictation>
+```
+
+Not with `lang`, which says what language the button's own label is written in, and changes the voice
+a screen reader reads it with.
+
+To let the person choose, set the property from a control of yours:
+
+```ts
+import type { AparteDictation } from '@aparte/plugin-speech';
+
+const dictation = document.querySelector<AparteDictation>('aparte-dictation')!;
+const languages = document.querySelector<HTMLSelectElement>('#languages')!;
+
+languages.addEventListener('change', () => {
+  dictation.speechLang = languages.value; // 'fr-FR', 'en-GB'…
+});
+```
+
+It is read when a dictation starts. `null` goes back to the browser's language.
+
+## Allow the microphone
+
+The browser asks the person the first time. Three things on your side can refuse before they are asked:
+
+- **The address.** A microphone needs `https`, or `localhost` while you develop.
+- **A `Permissions-Policy` header** that lists `microphone=()`. Send `microphone=(self)` instead.
+- **A frame.** A chat in an `<iframe>` needs `allow="microphone"` on the frame.
+
+With the first, no button is drawn. With the other two, Chrome and Edge tell the page, and no button is
+drawn there; Safari and Firefox do not, so the button shows and pressing it is refused.
+
+## Browsers
+
+| | The browser's recognition | `recordedSpeech()` |
+| --- | --- | --- |
+| Chrome, Edge | Yes. On Android it stops after each sentence: press again for the next. | Yes |
+| Brave | No | Yes |
+| Safari | Yes, see below for iPhone | Yes |
+| Firefox | From 160, on computers | Yes |
+
+**On an iPhone or iPad with iOS 27**, Safari's recognition often hears nothing from the second
+dictation on, for some people until Safari is closed and opened again
+([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436), open in December 2026). The
+button gives up after eight seconds and says so. If your readers are on iPhones, use
+`recordedSpeech()`.
+
+**In Brave** there is no button: it has the interface and no service behind it. Other browsers built on
+Chromium may do the same without saying so; after a second try that reaches nothing, the button says that
+the browser cannot do dictation, and goes away. `recordedSpeech()` works in all of them.
+
+In Safari, in a chat that lives in a [shadow root of your own](/guides/theming/#inside-a-shadow-root-of-your-own),
+the words go at the end of the field rather than at the caret: Safari does not tell the page where it is.
+
+## Customize
+
+The button is drawn by your [kit](/guides/kits/): it looks like the other buttons of the composer. `data-state` on the element says what it is doing: `idle`, `starting`, `listening`, `transcribing`
+or `failed`.
+
+```css
+/* The bars in red while it listens. */
+.aparte-dictation-bars {
+  color: #dc2626;
+}
+
+/* The words that may still change, in italics. */
+.aparte-dictation-provisional {
+  font-style: italic;
+  color: inherit;
+}
+```
+
+Its words are the plugin's own, in the ten languages of the library, and your locale comes first. The
+icon is yours to replace too:
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+aparteGlobalConfig.extendLocale({ dictate: 'Speak', dictateStop: 'Stop' });
+aparteGlobalConfig.registerIcons({ mic: () => '<svg viewBox="0 0 24 24">…</svg>' });
+```
+
+## API
+
+<DictationApi />
+
+## Accessibility
+
+- The button's name says what pressing it does: Dictate, Stop dictation, Try the transcription again.
+- That it started to listen is not announced: a screen reader would speak into the microphone. The
+  transcription and its result are.
+- Pressing it leaves the focus and the caret where they were, and a phone's keyboard as it was.
+- With reduced motion the bars stand still, and they stay visible in forced colours.
+
+## Related
+
+- [Composer](/components/composer/) — the field the words go in.
+- [Composer toolbar](/guides/customization/composer-toolbar/) — the row under it, in each framework.
+- [Attachments](/components/attachments/) — the other thing a person can add to a message.

@@ -146,11 +146,12 @@ async function refused(c: AparteClient, type: string, detail: Record<string, unk
 }
 
 /** Approves what the chat's panel is asked, and records the call: `pauseOn` puts its id in the arguments shown. */
-function answersThePanel(el: HTMLElement, cfg: AparteConfig, asked: string[]): void {
+function answersThePanel(el: HTMLElement, cfg: AparteConfig, asked: string[], yes: (id: string) => boolean = () => true): void {
     attachConfig(el, cfg);
     cfg.setElicitationPresenter(async (request) => {
-        asked.push(/[a-z]\d/.exec(String(request.details))![0]);
-        return { action: 'accept', content: { option: 'allow' } };
+        const id = /[a-z]\d/.exec(String(request.details))![0];
+        asked.push(id);
+        return yes(id) ? { action: 'accept', content: { option: 'allow' } } : { action: 'decline' };
     });
 }
 
@@ -683,7 +684,8 @@ describe('the client resumes a paused server run', () => {
 
 /**
  * A question a person was asked is theirs, under a server's loop as in the page's: opening an old conversation
- * runs nothing, whatever the rule says today. After a first yes here, the rule answers again.
+ * runs nothing, whatever the rule says today: each call that waited is asked about. After a yes, the rule answers
+ * for what the model asks next.
  */
 describe('a conversation opened on a paused server run', () => {
     const left = (name: string, reason: string, ...more: string[]): AparteMessage[] => [
@@ -691,10 +693,10 @@ describe('a conversation opened on a paused server run', () => {
         { id: 'a1', role: 'assistant', content: '', timestamp: 2, status: 'completed', segments: [name, ...more].map((n, i) => (
             { id: `tool-x${i + 1}`, type: 'tool_call', status: reason === 'approval' ? 'awaiting-approval' : 'pending', toolCall: { id: `x${i + 1}`, name: n, input: { path: `x${i + 1}` } }, deferred: { ticket: 'T', reason } } as AparteSegment)) },
     ];
-    function opened(transcript: AparteMessage[], extra: Record<string, unknown> = {}) {
+    function opened(transcript: AparteMessage[], extra: Record<string, unknown> = {}, then: Script[] = []) {
         const ran: string[] = [], asked: string[] = [];
         const { el, messages } = chat(transcript);
-        const r = runner(finish);
+        const r = runner(...then, finish);
         const { c, cfg } = client(el, r.run, extra);
         for (const [name, needsApproval] of [['free', false], ['gated', true]] as const) {
             cfg.registerTool({ name, description: name, inputSchema: { type: 'object', properties: {} }, needsApproval }, async (call) => { ran.push(call.id); return { toolCallId: call.id, content: 'done' }; });
@@ -715,12 +717,58 @@ describe('a conversation opened on a paused server run', () => {
         expect(p.r.calls).toHaveLength(1);
     });
 
-    it('asks once: after a yes, the rule answers for the calls behind it', async () => {
-        const p = opened(left('free', 'external', 'gated', 'free'));
+    it('asks about each call that waited: a yes to one is not a yes to the next', async () => {
+        for (const [name, reason] of [['gated', 'external'], ['there', 'approval']] as const) {
+            const p = opened(left(name, reason, name));
+            answersThePanel(p.el, p.cfg, p.asked, (id) => id === 'x1');
+            expect(await p.c.resumeDeferred(p.el)).toBe(true);
+            expect(p.asked).toEqual(['x1', 'x2']);
+            expect(p.ran).toEqual(reason === 'external' ? ['x1'] : []);
+        }
+    });
+
+    it('after a yes, the rule answers for the calls the model makes next', async () => {
+        const p = opened(left('gated', 'external'), {}, [pauseOn({ id: 'n1', name: 'gated', reason: 'external' })]);
+        answersThePanel(p.el, p.cfg, p.asked);
+        await p.c.resumeDeferred(p.el);
+        expect(p.asked).toEqual(['x1']);
+        expect(p.ran).toEqual(['x1', 'n1']);
+    });
+
+    it.each([['a tool of the page', 'gated', 'external'], ['a call the server gated', 'there', 'approval']] as const)('after a no, the next try is asked about too: %s', async (_what, name, reason) => {
+        const p = opened(left(name, reason), {}, [pauseOn({ id: 'n1', name, reason })]);
+        answersThePanel(p.el, p.cfg, p.asked, () => false);
+        await p.c.resumeDeferred(p.el);
+        expect(p.asked).toEqual(['x1', 'n1']);
+        expect(p.ran).toEqual([]);
+        expect(p.r.calls.at(-1)!.deferral).toMatchObject({ outcomes: { n1: { approved: false } } });
+    });
+
+    it('a tool that went on by itself is no yes: the next gated call is asked about', async () => {
+        const p = opened(left('free', 'external'), {}, [pauseOn({ id: 'n1', name: 'gated', reason: 'external' })]);
+        p.cfg.setApprovalPolicy((call) => (call.name === 'free' ? undefined : { verdict: 'allow' }));
+        answersThePanel(p.el, p.cfg, p.asked);
+        await p.c.resumeDeferred(p.el);
+        expect(p.asked).toEqual(['n1']);
+        expect(p.ran).toEqual(['x1', 'n1']);
+    });
+
+    it('one the rule says nothing would ever stop goes on by itself', async () => {
+        const p = opened(left('gated', 'external'));
+        p.cfg.setApprovalPolicy(() => ({ verdict: 'allow', ungated: true }));
         answersThePanel(p.el, p.cfg, p.asked);
         expect(await p.c.resumeDeferred(p.el)).toBe(true);
-        expect(p.asked).toEqual(['x1']);
-        expect(p.ran).toEqual(['x1', 'x2', 'x3']);
+        expect(p.asked).toEqual([]);
+        expect(p.ran).toEqual(['x1']);
+    });
+
+    it('a refusal of the rule stands, and nobody is asked', async () => {
+        const p = opened(left('gated', 'external'));
+        p.cfg.setApprovalPolicy(() => ({ verdict: 'deny', reason: 'Plan mode.' }));
+        answersThePanel(p.el, p.cfg, p.asked);
+        await p.c.resumeDeferred(p.el);
+        expect(p.asked).toEqual([]);
+        expect(p.r.calls[0]!.deferral).toMatchObject({ outcomes: { x1: { approved: false, reason: 'Plan mode.' } } });
     });
 
     it('with nobody to ask, leaves it as the page left it, and asks once somebody can be', async () => {

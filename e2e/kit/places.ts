@@ -8,6 +8,7 @@ import type { AparteBrowser, AparteChatRequest, AparteMessage, AparteSegment, Ap
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import '@aparte/plugin-artifacts/panel';
+import { setupSpeech } from '@aparte/plugin-speech';
 import { setupMediaCard } from '@aparte/plugin-cards/media';
 import { setupPlaceCard } from '@aparte/plugin-cards/place';
 import { setupProductCard } from '@aparte/plugin-cards/product';
@@ -270,7 +271,7 @@ const PLACES: Record<string, () => void | Promise<void>> = {
         ]);
         config.registerToolLineProvider((segment) => (segment.toolCall?.name === 'search' ? { label: 'Search', details: true, open: { label: 'Open it', onOpen() {} } } : undefined));
         viewport.append(document.createElement('aparte-scroll-rail'));
-        inComposer('aparte-composer-add-attachment', 'aparte-approval-mode', 'aparte-reasoning-selector');
+        inComposer('aparte-composer-add-attachment', 'aparte-approval-mode', 'aparte-reasoning-selector', 'aparte-dictation');
         if (!composer().querySelector('aparte-composer-attachments')) composer().prepend(document.createElement('aparte-composer-attachments'));
         const starters = make<HTMLElement & { suggestions: unknown }>('aparte-suggestions');
         composer().prepend(starters);
@@ -313,6 +314,8 @@ setupProductCard({ actions: () => [{ label: 'Compare', id: 'compare' }] });
 setupSubagents();
 setupTerminal({ tool: 'run_command', open: true });
 setupApproval({ classify: { exec: ['run_command'] } });
+// A microphone that is there in every browser, and opens none.
+setupSpeech({ engine: { supported: () => true, start: async () => ({ ended: new Promise(() => {}), finish() {} }) } });
 config.setBubbleActions({ copy: true, edit: true, retry: true, feedback: true, feedbackReasons: ['Too long', 'Wrong'] });
 config.setHostHandlers({ attachmentPreview: true });
 // One source of pictures is the app's; any other waits for the reader.
@@ -360,7 +363,7 @@ window.places = {
         host?.remove();
         host = null;
         document.body.style.paddingInlineEnd = '';
-        for (const el of field.querySelectorAll('aparte-approval-mode, aparte-triggers')) el.remove();
+        for (const el of field.querySelectorAll('aparte-approval-mode, aparte-triggers, aparte-dictation')) el.remove();
         show([]);
         config.setLocale(words); // a test may have changed one
     },
