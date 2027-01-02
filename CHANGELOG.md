@@ -4,6 +4,83 @@ Every `@aparte/*` package is released together at one version. Per-package detai
 lives in each package's own `CHANGELOG.md`; this file is the aggregate, generated
 by `scripts/gen-root-changelog.mjs` (run as part of `pnpm version-packages`).
 
+## 1.22.0
+
+Every `@aparte/*` package ships at this version (they are released in lockstep).
+
+### Minor Changes
+
+- [c1cf8f2](https://github.com/apartejs/aparte/commit/c1cf8f2): With the loop on a server, opening a saved conversation no longer runs the tool that was waiting for a yes. If your own approval policy allows a call nothing should ever stop, a read or a question to the person, answer `{ verdict: 'allow', ungated: true }`.
+
+  A policy that allows everything today (the _Auto_ mode of `@aparte/plugin-approval` for one) answered in the person's place as the conversation opened. They are asked now, about each call that waited. Once they have said yes to one, the policy answers for the calls the model makes next; after a no, the next try is asked about too. An `approvalResolver` of yours still decides.
+
+  A tool of the page that is `ungated` goes on by itself, and so does one with no `needsApproval` that no policy speaks of; a call the server itself paused for an approval is always asked about. A policy that refuses still refuses. `@aparte/plugin-approval` says it of the reads you list, and of the tools you do not list that ask for no approval: a question of `ask_user` comes back as it was.
+  <sub>`@aparte/core`, `@aparte/plugin-approval`</sub>
+
+- [7bde0d7](https://github.com/apartejs/aparte/commit/7bde0d7): A diff writes out the characters that turn a line around or draw nothing (`\u202E`), and `showHidden` from `@aparte/core` does it for a text you draw yourself. If your tool's input holds both `before` and `old_string` (or `after` and `new_string`, `path` and `file_path`), give `setupDiff` a `preview`: it draws none by itself any more.
+
+  An edit waiting for a yes could show another line than the one it was about to write: a comment that was in truth part of a condition. The arguments of the call already said so. And a model that sent both names could have a harmless edit drawn beside the real one. If you draw an `approvalPreview`, pass what the model sent through `showHidden`.
+
+  In a text of the app's around what the model sent, an isolate that a hidden mark turns around is written out too, wherever the mark is in it.
+  <sub>`@aparte/core`, `@aparte/plugin-diff`</sub>
+
+- [284bd3a](https://github.com/apartejs/aparte/commit/284bd3a): New package, `@aparte/plugin-speech`: a microphone button for the composer. What the person says is written in the field, and they send it themselves.
+
+  ```ts
+  import "@aparte/plugin-speech"; // the browser's speech recognition, nothing to set up
+  ```
+
+  ```html
+  <!-- just before Send, or in the `toolbar` of a framework's chat -->
+  <aparte-dictation></aparte-dictation>
+  ```
+
+  **Nothing to change in your code**: the button is drawn only where you place the tag.
+
+  - **Your own transcription.** `setupSpeech({ engine: recordedSpeech(async ({ audio, lang, signal }) => text) })` records the voice and hands it to a function of yours. When it fails, the recording is kept and the button offers to try again, three times. A silent recording is not sent, and the person is told which microphone heard nothing.
+  - **An engine of your own.** `SpeechEngine` is two functions, for a service that streams its words as they are said. `browserSpeech()` is the default one.
+  - **Where the voice goes.** With the browser's recognition, the browser decides: Chrome and Safari may send the sound to their maker's service, Firefox works on the computer. Use `recordedSpeech()` to decide yourself.
+  - **Nothing is sent by surprise, nor written over.** Typing ends the dictation and keeps what was typed; a dictation started in one conversation is dropped when another opens; sentences said one after the other stay in order.
+  - **No button where it could not work**: a browser with no speech recognition, a page on plain `http`, and in Chrome and Edge a page or a frame that may not open the microphone. None in Brave with the browser's recognition, which has the interface and no service behind it; another browser like that loses the button after a second try. `recordedSpeech()` works in all of them.
+  - The person speaks their browser's language, not your page's; `speech-lang="fr-FR"` names another. The button's words are in the ten languages of the library.
+  - On iPhones with iOS 27, Safari's recognition often hears nothing after the first dictation ([WebKit bug 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)): the button gives up after eight seconds and says so. Prefer `recordedSpeech()` there.
+  <sub>`@aparte/plugin-speech`</sub>
+
+### Patch Changes
+
+- [c1cf8f2](https://github.com/apartejs/aparte/commit/c1cf8f2): In an approval, a command or a preview that does not fit has an arrow at the bottom until it is read to its end. Nothing to change in your code.
+
+  The box stops at about seven lines and scrolls. Cut on an empty line, a command looked whole, and the line under it ran on the first Approve. While there is more, the box has `data-more`, which your CSS can read.
+  <sub>`@aparte/core`</sub>
+
+- [6872439](https://github.com/apartejs/aparte/commit/6872439): With `keepDrafts`, a file attached and not sent waits in its conversation, with the text. Nothing to change in your code.
+
+  The text stayed with its conversation and the file stayed in the field: it was sent to the model with the question asked in the next conversation, and was gone from the one it was attached in. It comes back with the text now. It is kept in memory: a reload loses it, whatever `saveDraft` keeps.
+
+  With drafts that come from a server, the field is empty as soon as another conversation is opened: it showed the draft of the one that was left until the next one came, and an Enter sent it there. What is typed before a draft comes is kept, after it; it was written over. So is what is typed for a conversation opened by its address before the list is read, or while a first message creates its conversation.
+  <sub>`@aparte/core`</sub>
+
+- [c1cf8f2](https://github.com/apartejs/aparte/commit/c1cf8f2): A reply loses the `data-*` attributes that a script of your page would obey (`data-bs-dismiss`, `data-turbo-method`, `data-method`…). If a Markdown extension of yours writes one of them, put it on after the reply is drawn.
+
+  In a page with Bootstrap's script, a link of a reply could take the command out of an approval that was open; with Rails' or Turbo's, turn a click into a request with the reader's cookies. It takes the ones of Bootstrap, Rails, Turbo, Stimulus, htmx, UIkit, Preline, Flowbite and Datastar, whichever sanitizer is set, and leaves the others. It concerns HTML in a reply, which only marked or a Markdown function of yours draws. A tool's `details` and an approval's preview, which your code writes, keep theirs: `config.sanitizeHtml(html, { from: 'app' })`.
+  <sub>`@aparte/core`</sub>
+
+- [6872439](https://github.com/apartejs/aparte/commit/6872439): What your store refused is saved with the next write that lands, whichever conversation that one is of. Nothing to change in your code.
+
+  A server out of reach while a reply ends refuses its save. The next save of that conversation carried it, but there was none once the person had opened another conversation: the reply was in memory until the page closed, then lost. It is tried again after the first write that lands, and when the page is hidden or closes, once each time and never in a loop.
+
+  What another tab or another device wrote in that conversation meanwhile stays, and a conversation deleted there does not come back. A store with `update` puts both together. One without is read first, and written only if it gives the messages back as your page last saved them: if somebody else has written there, if the store changes what it is given (ids or dates of its own), or if it answers nothing, it is left alone, and the page keeps what it holds until the next save of that conversation. The list read again (`init()`) while such a write lands no longer goes back to what the store held before it, and a rename made at the same moment as a message keeps the message.
+  <sub>`@aparte/core`</sub>
+
+- [fc94282](https://github.com/apartejs/aparte/commit/fc94282): A previewed document can no longer go to another address, which could carry what the model had read. If a test of yours reaches inside the preview, the document is one frame further: `frame.frameLocator('iframe')`. If your own `preview` builder writes a document that talks with your page, have it post to `parent` with `'*'` and check `event.source === parent`; a frame of another site in it no longer loads.
+
+  No policy a document sets on itself stops it from navigating, so the card shows it in a frame inside its own, whose policy allows none. What the document says to `parent` still reaches your page, from the card's frame, and your page's answer reaches it: passed on by the frame between them, so a message addressed to your page's origin does not arrive, and the answer comes from the origin `"null"`. A document opened in the panel no longer lies over the page either, whatever the classes it wears. In the built-in document, a link to a heading (`#part`) goes to it, where it left the document before.
+
+  What browsers do not let a page close is a connection that loads nothing (WebRTC, and in Firefox a `preconnect` hint): set `preview: false` where a document may hold something that must not leave.
+  <sub>`@aparte/plugin-artifacts`</sub>
+
+<sub>Version-only bumps (no changes of their own): `@aparte/engine`, `@aparte/runner-ag-ui`, `@aparte/runner-n8n`, `@aparte/provider-ai-sdk`, `@aparte/provider-openai-compat`, `@aparte/provider-scenario`, `@aparte/provider-transformers`, `@aparte/plugin-a2ui`, `@aparte/plugin-ask-user`, `@aparte/plugin-cards`, `@aparte/plugin-chartjs`, `@aparte/plugin-compaction`, `@aparte/plugin-echarts`, `@aparte/plugin-katex`, `@aparte/plugin-marked`, `@aparte/plugin-mermaid`, `@aparte/plugin-model-selector`, `@aparte/plugin-shiki`, `@aparte/plugin-storage-idb`, `@aparte/plugin-streaming-markdown`, `@aparte/plugin-subagents`, `@aparte/plugin-titler`, `@aparte/plugin-triggers`, `@aparte/angular`, `@aparte/react`, `@aparte/svelte`, `@aparte/vue`, `@aparte/locales`, `@aparte/docs-mcp`.</sub>
+
 ## 1.21.1
 
 Every `@aparte/*` package ships at this version (they are released in lockstep).

@@ -36,6 +36,7 @@ import {
     type AparteImageDecision, type AparteImagePolicy, type HeldImageWords, type ImageDecider,
 } from './image-policy.js';
 import { applyLinkTarget, linkDecision, type AparteLinkDecision, type AparteLinkTarget } from './link-target.js';
+import { dropScriptCommands } from './script-commands.js';
 
 /**
  * Whether the page has already been told why a picture waits for a click: once per page, not
@@ -780,7 +781,8 @@ export class AparteConfig {
     }
 
     /**
-     * Run the active sanitizer over provider-produced HTML, then the link target
+     * Run the active sanitizer over provider-produced HTML, then take off the `data-*` attributes that a script
+     * of your page would obey (`data-bs-dismiss`, `data-turbo-method`…), then the link target
      * ({@link AparteConfig.setLinkTarget | setLinkTarget}): every link gets the `target` and
      * `rel` it opens with; then the image policy ({@link AparteConfig.setImagePolicy | setImagePolicy}):
      * a picture the policy does not let load comes back as a link that loads it on a click.
@@ -788,9 +790,13 @@ export class AparteConfig {
      * `renderMarkdown`) can apply the same rules. Both run whichever sanitizer is set, none
      * included, so replacing it does not send a reply's links back into the chat's own frame,
      * nor turn its pictures back into requests the reader never made.
+     *
+     * @param options.from `'app'` for markup your own code wrote around what the model gave, as a tool's
+     *   `details` does: it keeps those `data-*` attributes. `'model'`, the default, is a reply.
      */
-    sanitizeHtml(html: string): string {
-        const clean = this._sanitizer ? this._sanitizer(html) : html;
+    sanitizeHtml(html: string, { from = 'model' }: { from?: 'model' | 'app' } = {}): string {
+        const safe = this._sanitizer ? this._sanitizer(html) : html;
+        const clean = this._sanitizer && from === 'model' ? dropScriptCommands(safe) : safe;
         // Links before pictures: the link a held picture becomes is core's, not the model's.
         const linked = applyLinkTarget(clean, this._linkTarget);
         return applyImagePolicy(linked, (url) => this.decideImage(url), () => this._heldImageWords());
@@ -1474,7 +1480,7 @@ export class AparteConfig {
      */
     ruleOnToolCallNow(call: AparteToolCall, turn?: AparteTurnContext): AparteApprovalRuling | Promise<AparteApprovalRuling> {
         const tool = this._tools.get(call.name)?.tool;
-        const fallback = (): AparteApprovalRuling => ({ verdict: tool?.needsApproval ? 'ask' : 'allow' });
+        const fallback = (): AparteApprovalRuling => (tool?.needsApproval ? { verdict: 'ask' } : { verdict: 'allow', ungated: true });
         const ruling = this._approvalPolicy?.(call, tool, turn);
         if (isThenable(ruling)) {
             return Promise.resolve(ruling).then(

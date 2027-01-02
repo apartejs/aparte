@@ -174,10 +174,11 @@ function onLinkClick(detail: AparteLinkClickEventDetail, event: CustomEvent<Apar
                 placeholder="Ask ChatClone"
                 @link-click="onLinkClick"
             >
-                <!-- The toolbar row under the composer: the approval switch, and the
-                     model selector too under `?selector=toolbar`. -->
+                <!-- The toolbar row under the composer: the approval switch, the microphone at
+                     its end, and the model selector too under `?selector=toolbar`. -->
                 <template #toolbar>
                     <aparte-approval-mode></aparte-approval-mode>
+                    <aparte-dictation style="margin-inline-start: auto"></aparte-dictation>
                 </template>
                 <template #empty-state>
                     <div class="welcome" id="welcome">

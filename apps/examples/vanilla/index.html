@@ -106,6 +106,8 @@
               <div class="aparte-composer-row">
                 <aparte-composer-add-attachment></aparte-composer-add-attachment>
                 <aparte-composer-input placeholder="Ask ChatClone"></aparte-composer-input>
+                <!-- @aparte/plugin-speech's, which _shared/site-setup.ts imports. It draws nothing where no engine runs. -->
+                <aparte-dictation></aparte-dictation>
                 <aparte-composer-send></aparte-composer-send>
               </div>
               <!-- The toolbar row: the approval switch, and nothing else (the model

@@ -1,6 +1,6 @@
 {
   "name": "@aparte-workspace/example-react",
-  "version": "0.0.96",
+  "version": "0.0.97",
   "private": true,
   "type": "module",
   "description": "Minimal React example — @aparte/react + a real (BYOK / local) model.",
@@ -14,6 +14,7 @@
     "@aparte/core": "workspace:*",
     "@aparte/engine": "workspace:*",
     "@aparte/plugin-approval": "workspace:*",
+    "@aparte/plugin-speech": "workspace:*",
     "@aparte/plugin-artifacts": "workspace:*",
     "@aparte/plugin-ask-user": "workspace:*",
     "@aparte/plugin-compaction": "workspace:*",

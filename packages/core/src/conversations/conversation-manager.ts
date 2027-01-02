@@ -6,7 +6,7 @@ import { uuid } from '../utils/uuid.js';
 import { adoptMessageSegments } from '../utils/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { stableStringify, withoutDerived } from './content.js';
-import { mergeRecords } from './merge.js';
+import { mergeRecords, mergeTranscripts } from './merge.js';
 
 /** What {@link AparteConversationManager.subscribe} calls with the list, on every change. */
 export type AparteConversationsListener = (conversations: AparteConversation[]) => void;
@@ -183,6 +183,9 @@ function treeContentOf(tree: ExportedMessageRepository): string {
     return stableStringify(byId.map((entry) => ({ parentId: entry.parentId, message: asContent(entry.message) })));
 }
 
+/** A record the store took after all, as it stood before anyone wrote in it: every word of both sides counts as new, and the names as they are. */
+const emptied = ({ tree: _tree, ...named }: AparteConversation): AparteConversation => ({ ...named, messages: [] });
+
 /**
  * The message a conversation's title is read from: the first `user` message a person
  * wrote. After a compaction the first one in the list is the summary notice, which says
@@ -214,9 +217,11 @@ export class AparteConversationManager {
     private _writing = new Map<string, Promise<void>>();
     /**
      * What a write the store refused was counted from, for the next one to carry both; `null` for a
-     * conversation it never took. For a store with `update` alone: a `save` is the whole record.
+     * conversation it never took. See {@link writeOwed}.
      */
     private _owed = new Map<string, AparteConversation | null>();
+    /** Owed, and found changed in a store with no `update`: not read again for it until its own next save. */
+    private readonly _changedThere = new Set<string>();
     /** The list on its way: a conversation created meanwhile waits for it, or the list would replace it. */
     private _initPromise: Promise<void> | null = null;
 
@@ -284,7 +289,7 @@ export class AparteConversationManager {
             // ends, a first question creates its conversation. Nothing is let go of before the
             // list is there, then all of it changes at once, with nothing awaited in between.
             const before = new Map(this._conversations.map((c) => [c.id, c] as const));
-            const written = new Set(this._writing.keys());
+            const written = new Set([...this._writing.keys(), ...this._owed.keys()]);
             const read: AparteConversation[] = split
                 ? (await this._adapter.loadMeta!()).map((m) => ({ ...m, messages: [] }))
                 : (await this._adapter.loadAll()).map((c) => ({ ...c, messages: c.messages ?? [] }));
@@ -517,23 +522,80 @@ export class AparteConversationManager {
      */
     private _write(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
-        if (!this._adapter.update) return this._inOrder(id, () => this._adapter.save(next));
         return this._inOrder(id, async () => {
-            const from = this._owed.has(id) ? this._owed.get(id)! : base;
+            const owed = this._owed.has(id), from = owed ? this._owed.get(id)! : base;
+            this._changedThere.delete(id);
             try {
-                await (from ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                // `null`, and owed: the store never said it took this one, and may have.
+                await (this._adapter.update && (from || owed) ? this._writeAmongTabs(next, from) : this._adapter.save(next));
                 this._owed.delete(id);
             } catch (err) {
                 this._owed.set(id, from);
                 throw err;
             }
+            this.writeOwed();
         });
     }
 
-    private async _writeAmongTabs(next: AparteConversation, base: AparteConversation): Promise<void> {
+    /**
+     * @internal What the store refused, whichever conversation it is of, tried once more: a write has just
+     * landed, or the page goes. Nobody may come back to that conversation to save it again.
+     */
+    writeOwed(): void {
+        for (const id of [...this._owed.keys()]) {
+            if (!this._writing.has(id) && !this._changedThere.has(id)) this._inOrder(id, () => this._writeLate(id)).catch(() => { /* still owed: with the next one */ });
+        }
+    }
+
+    /**
+     * An owed write, long after it was made: another tab or another device may have gone on in that conversation, or
+     * deleted it, and nobody here is looking.
+     */
+    private async _writeLate(id: string): Promise<void> {
+        const row = this._find(id), base = this._owed.get(id);
+        if (!row || base === undefined) return;
+        if (this._adapter.update) await this._writeAmongTabs(row, base);
+        else if (!await this._writeAlone(row, base)) return;
+        this._owed.delete(id);
+    }
+
+    /**
+     * For a store with no `update`, which cannot put two versions together: written only where the messages are
+     * as this page last wrote them. Anything else is left alone, somebody's words or what the store makes of its own
+     * (ids, dates), and so is a store that answers nothing, which may be one that is down
+     * (`r.ok ? r.json() : null`): `false`, and it is still owed, and still on screen.
+     */
+    private async _writeAlone(row: AparteConversation, base: AparteConversation | null): Promise<boolean> {
+        const stored = await this._stored(row.id, base);
+        if (!stored && base) return false;
+        const was = base ?? (stored && emptied(stored));
+        if (was && mergeTranscripts(was, row, stored!) !== row) {
+            this._changedThere.add(row.id);
+            return false;
+        }
+        await this._adapter.save(was ? mergeRecords(was, row, stored!) : row);
+        return true;
+    }
+
+    /** What the store holds of it, read once more. */
+    private async _stored(id: string, base: AparteConversation | null): Promise<AparteConversation | null> {
+        const read = async (): Promise<AparteConversation | null | undefined> =>
+            (this._adapter.loadFull ? this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id));
+        // One it never said it took is most often not there, which a store may say by an error (a 404).
+        const stored = base ? await read() : await read().catch(() => null);
+        return stored ? { ...stored, messages: stored.messages ?? [] } : null;
+    }
+
+    /** For a store with `update`. `base` is `null` for a conversation it never said it took. */
+    private async _writeAmongTabs(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
         const written: { record: AparteConversation | null } = { record: null };
-        await this._adapter.update!(id, (stored) => (written.record = stored && mergeRecords(base, next, stored)));
+        const change = (stored: AparteConversation | null): AparteConversation | null => {
+            if (!stored) return (written.record = base ? null : next);
+            return (written.record = mergeRecords(base ?? emptied(stored), next, stored));
+        };
+        if (base) await this._adapter.update!(id, change);
+        else await this._adapter.save(change(await this._stored(id, base))!);
         if (!written.record) {
             // Deleted in another tab. Saved, it would come back; kept here, the chat would go on
             // writing in a conversation nobody keeps. It leaves the list, and the chat, as on a delete here.
@@ -727,7 +789,9 @@ export class AparteConversationManager {
             await this._inOrder(id, () => hook.call(this._adapter, id));
             return true;
         }
-        const conv = await this._full(id);
+        if (!await this._full(id)) return false;
+        // Read again: a message may have been written while this waited.
+        const conv = this._find(id);
         if (!conv) return false;
         const updated = change(conv);
         this._replace(updated);
@@ -801,6 +865,7 @@ export class AparteConversationManager {
         this._conversations = this._conversations.filter(c => c.id !== id);
         this._loaded.delete(id);
         this._owed.delete(id);
+        this._changedThere.delete(id);
         if (this._activeId === id) this._activeId = null;
     }
 

@@ -1,5 +1,7 @@
 # @aparte/react
 
+## 1.22.0
+
 ## 1.21.1
 
 ### Patch Changes

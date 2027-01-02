@@ -16,6 +16,7 @@ import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-com
 import { aparteGlobalConfig } from '@aparte/core';
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 // …or any compat endpoint, no preset needed:
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider({ id: 'groq', baseURL: 'https://api.groq.com/openai/v1' }));
 ```

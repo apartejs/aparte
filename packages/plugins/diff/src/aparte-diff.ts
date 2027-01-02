@@ -8,7 +8,7 @@
  */
 import { dispatchChatEvent, resolveConfig, subscribeConfigChange, type AparteConfig } from '@aparte/core';
 import { diffTexts, splitLines } from './compute.js';
-import { highlightLines, languageOfPath } from './highlight.js';
+import { highlightLines, languageOfPath, legible } from './highlight.js';
 import { parseUnifiedDiff } from './parse.js';
 import { ensureStyles } from './styles.js';
 import type {
@@ -486,7 +486,7 @@ export class AparteDiff extends ElementBase {
         const chevron = el(doc, 'span', 'aparte-diff-file__chevron');
         chevron.setAttribute('aria-hidden', 'true');
         chevron.innerHTML = this._config.getIcon('expand'); // safe-text: the icon provider's own markup
-        const path = el(doc, 'span', 'aparte-diff-file__path', status === 'renamed' && file.oldPath ? `${file.oldPath} → ${file.path}` : file.path);
+        const path = el(doc, 'span', 'aparte-diff-file__path', status === 'renamed' && file.oldPath ? `${legible(file.oldPath)} → ${legible(file.path)}` : legible(file.path));
         toggle.append(chevron, path);
         head.append(toggle);
         const badge = STATUS_BADGES[status];
@@ -594,7 +594,7 @@ export class AparteDiff extends ElementBase {
                 row.append(show);
             } else row.append(el(doc, 'span', 'aparte-diff-fold__count', this._word('diffUnchanged', { n: count })));
         }
-        if (gap.section) row.append(el(doc, 'span', 'aparte-diff-fold__section', gap.section));
+        if (gap.section) row.append(el(doc, 'span', 'aparte-diff-fold__section', legible(gap.section)));
         return row;
     }
 
@@ -625,7 +625,7 @@ export class AparteDiff extends ElementBase {
         marker.setAttribute('aria-hidden', 'true');
         row.append(gutter, marker);
         if (line.kind !== 'context') row.append(el(doc, 'span', 'aparte-sr-only', this._word(line.kind === 'add' ? 'diffMarkerAdded' : 'diffMarkerRemoved')));
-        if (!this._colour(code, shown, line)) code.textContent = line.text;
+        if (!this._colour(code, shown, line)) code.textContent = legible(line.text);
         row.append(code);
         return row;
     }

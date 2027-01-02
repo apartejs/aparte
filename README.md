@@ -96,6 +96,7 @@ setupMarkedStreamingProvider();        // Markdown, as it streams — core alone
 // A local model (LM Studio / Ollama) needs no key — just enable CORS in the app.
 // Swap in presets.OPENAI / .MISTRAL / .OPENROUTER (+ a keyResolver) for a cloud vendor.
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.LMSTUDIO));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'lmstudio', defaultModel: 'qwen2.5-7b-instruct' });   // the id LM Studio shows
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 new AparteClient().start();            // listens for sends, shows the user's message, streams the reply
 
@@ -125,11 +126,13 @@ import '@aparte/core/styles.css';
 
 setupMarkedStreamingProvider();
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENROUTER));
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openrouter', defaultModel: 'openai/gpt-6-luna' });
 aparteGlobalConfig.setTransport(new AparteDirectTransport({ byok: true }));
 
 export function Chat() {
-  useAparteClient();                   // bridges composer sends to the model
-  return <AparteChat centerWhenEmpty />;
+  // Answers what the person sends, with their own key: one you saved from a field of yours.
+  useAparteClient({ keyResolver: () => localStorage.getItem('openrouter-key') });
+  return <AparteChat style={{ height: '32rem' }} centerWhenEmpty />;
 }
 ```
 
@@ -170,6 +173,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-artifacts` | A `create_artifact` tool the model calls, and the card that shows its result: the code, and a live preview |
 | `@aparte/plugin-subagents` | An agent's sub-agents, one line each — name, task, what it is doing now — with its conversation under the line or in a pane |
 | `@aparte/plugin-diff` | A file change as hunks with line numbers, in the reply or beside it, with comments on a line for a review |
+| `@aparte/plugin-speech` | A microphone button for the composer: what the person says is written in the field, by the browser's speech recognition or your own transcription |
 | `@aparte/plugin-storage-idb` | Keep conversations in the browser: an IndexedDB storage adapter, attachments kept as files, no server |
 | `@aparte/plugin-titler` | A title for every conversation, from a small model that runs in the browser |
 | `@aparte/locales` | The UI strings in nine languages — French, Spanish, Portuguese (Brazil), German, Italian, Russian, Japanese, Korean, Chinese (Simplified); English is core's built-in default |

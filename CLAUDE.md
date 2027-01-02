@@ -47,7 +47,7 @@ apartejs/
 │   ├── providers/            ai/: @aparte/provider-{openai-compat, ai-sdk, transformers, scenario}
 │   │                         agent/: @aparte/runner-ag-ui (AG-UI agents, TanStack AI), runner-n8n (Chat Trigger)
 │   ├── plugins/              @aparte/plugin-{marked, streaming-markdown, shiki,
-│   │                         model-selector (light), ask-user, approval, compaction, a2ui}
+│   │                         model-selector (light), ask-user, approval, compaction, a2ui, speech}
 │   ├── tools/                @aparte/docs-mcp — the docs as an MCP server (Node, not in the lib)
 │   └── wrappers/             @aparte/{react, vue, svelte, angular}
 └── nx.json
@@ -62,7 +62,8 @@ apartejs/
 - `wrappers/*` = thin framework bridges (React/Vue/Svelte/Angular).
 
 **Out of scope** (added only on real demand): the consuming product app, the
-markdown/highlight micro-packages, an eval harness, voice.
+markdown/highlight micro-packages, an eval harness, spoken conversation (dictation is
+`@aparte/plugin-speech`).
 
 **Deferred, with the trigger that would start them** — each was reasoned through and
 put down on purpose, so a future session does not re-derive the answer from scratch:

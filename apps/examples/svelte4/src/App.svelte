@@ -203,11 +203,14 @@
           <aparte-suggestions use:starters></aparte-suggestions>
         </div>
       </div>
-      <!-- The toolbar row under the composer: the approval switch, and the model
-           selector too under `?selector=toolbar`. A real child is also what makes the
+      <!-- The toolbar row under the composer: the approval switch, the microphone at its
+           end, and the model selector too under `?selector=toolbar`. A real child is also what makes the
            slot exist at all — an empty fragment does not count as provided, and the row
            would not be rendered. -->
-      <aparte-approval-mode slot="toolbar"></aparte-approval-mode>
+      <svelte:fragment slot="toolbar">
+        <aparte-approval-mode></aparte-approval-mode>
+        <aparte-dictation style="margin-inline-start: auto"></aparte-dictation>
+      </svelte:fragment>
     </AparteChat>
   </main>
 </div>

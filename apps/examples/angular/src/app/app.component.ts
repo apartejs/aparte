@@ -135,9 +135,11 @@ function resolveOverlayComposer(): boolean {
                     </div>
                     <!-- The toolbar row under the composer: the approval switch, exactly like
                          vanilla's <aparte-composer-toolbar> child — the model selector lands
-                         there too under ?selector=toolbar (ngAfterViewInit below). The tag is
-                         a plugin's, which CUSTOM_ELEMENTS_SCHEMA lets this template hold. -->
+                         there too under ?selector=toolbar (ngAfterViewInit below). The tags are
+                         plugins', which CUSTOM_ELEMENTS_SCHEMA lets this template hold; the
+                         microphone goes to the end of the row. -->
                     <aparte-approval-mode slot="toolbar"></aparte-approval-mode>
+                    <aparte-dictation slot="toolbar" style="margin-inline-start: auto"></aparte-dictation>
                 </aparte-chat>
             </main>
         </div>

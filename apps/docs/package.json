@@ -1,7 +1,7 @@
 {
     "name": "@aparte-workspace/docs",
     "type": "module",
-    "version": "0.0.96",
+    "version": "0.0.97",
     "private": true,
     "scripts": {
         "gen:css-vars": "node scripts/gen-css-vars.mjs",
@@ -45,6 +45,7 @@
         "@aparte/plugin-cards": "workspace:*",
         "@aparte/plugin-chartjs": "workspace:*",
         "@aparte/plugin-diff": "workspace:*",
+        "@aparte/plugin-speech": "workspace:*",
         "@aparte/plugin-echarts": "workspace:*",
         "@aparte/plugin-katex": "workspace:*",
         "@aparte/plugin-marked": "workspace:*",

@@ -392,6 +392,50 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
 </script>`,
     },
 
+    // ── Dictation ─────────────────────────────────────────────────────────────
+    {
+        id: 'dictation',
+        title: 'The words go in the field as they are said',
+        plugins: ['speech'],
+        html: `<!-- In your app: import '@aparte/plugin-speech'. The browser's speech recognition needs nothing more. -->
+<aparte-composer placeholder="Press the microphone">
+  <div class="aparte-composer-shell">
+    <div class="aparte-composer-row">
+      <aparte-composer-input></aparte-composer-input>
+      <aparte-dictation></aparte-dictation>
+      <aparte-composer-send></aparte-composer-send>
+    </div>
+  </div>
+</aparte-composer>
+
+<script>
+  // This demo opens no microphone: a stand-in says the sentence.
+  const { setupSpeech, scripted } = window.apartePlugins.speech;
+  setupSpeech({ engine: scripted('We can meet on Thursday at ten, and I will bring the plans.') });
+</script>`,
+    },
+    {
+        id: 'dictation-recorded',
+        title: 'The text comes once the person has finished',
+        plugins: ['speech'],
+        html: `<!-- In your app: import { recordedSpeech, setupSpeech } from '@aparte/plugin-speech'. -->
+<aparte-composer placeholder="Press the microphone, then press it again">
+  <div class="aparte-composer-shell">
+    <div class="aparte-composer-row">
+      <aparte-composer-input></aparte-composer-input>
+      <aparte-dictation></aparte-dictation>
+      <aparte-composer-send></aparte-composer-send>
+    </div>
+  </div>
+</aparte-composer>
+
+<script>
+  // In your app, the engine is recordedSpeech(), with a function that calls your server.
+  const { setupSpeech, scripted } = window.apartePlugins.speech;
+  setupSpeech({ engine: scripted('We can meet on Thursday at ten, and I will bring the plans.', { live: false }) });
+</script>`,
+    },
+
     // ── Diff ──────────────────────────────────────────────────────────────────
     {
         id: 'diff',

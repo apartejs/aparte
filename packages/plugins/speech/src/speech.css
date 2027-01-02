@@ -1,0 +1,66 @@
+/*
+ * The dictation button: core's icon button, plus what listening looks like.
+ * The host is a box of the row it is in, so `margin-inline-start: auto` on the tag moves it to the
+ * end of the toolbar, as it does any control there. `display: contents` would swallow the margin.
+ */
+aparte-dictation {
+  display: inline-flex;
+  flex: none;
+}
+/* A question is open in the composer: the field is hidden, and there is nothing to dictate into. */
+aparte-dictation[data-empty],
+aparte-composer[data-panel-active] aparte-dictation {
+  display: none;
+}
+
+/* Tinted while it listens, beside Send: the same corners as Send, whatever a theme gives them. The
+   tint is the kit's own (`aparte-btn--soft`), so nothing here says a colour. */
+.aparte-btn.aparte-dictation-button {
+  --aparte-btn-radius: var(--aparte-radius-send-btn);
+}
+
+/* Four bars in place of the microphone. Drawn with a border, which forced colours keep. */
+.aparte-dictation-bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.aparte-dictation-bars > span {
+  --_share: 1;
+  width: 0;
+  height: 100%;
+  border-inline-start: 3px solid currentColor;
+  border-radius: 2px;
+  transform: scaleY(calc(0.2 + 0.8 * var(--_level, 0) * var(--_share)));
+  transition: transform 90ms linear;
+}
+.aparte-dictation-bars > :nth-child(1) { --_share: 0.55; }
+.aparte-dictation-bars > :nth-child(3) { --_share: 0.8; }
+.aparte-dictation-bars > :nth-child(4) { --_share: 0.45; }
+
+/* An engine that does not say how loud the voice is: an even, quiet movement, which claims nothing. */
+.aparte-dictation-bars:not([data-level]) > span {
+  transform: scaleY(0.35);
+  animation: aparte-dictation-breathe 1.2s ease-in-out infinite;
+}
+.aparte-dictation-bars:not([data-level]) > :nth-child(2) { animation-delay: -0.9s; }
+.aparte-dictation-bars:not([data-level]) > :nth-child(3) { animation-delay: -0.6s; }
+.aparte-dictation-bars:not([data-level]) > :nth-child(4) { animation-delay: -0.3s; }
+@keyframes aparte-dictation-breathe {
+  50% { transform: scaleY(0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aparte-dictation-bars > span,
+  .aparte-dictation-bars:not([data-level]) > span {
+    animation: none;
+    transition: none;
+    transform: scaleY(calc(0.35 + 0.6 * var(--_share)));
+  }
+}
+
+/* Words the engine may still change. `:where`, because this sheet comes after the app's: a rule of
+   the app's for the same class must win. */
+:where(.aparte-dictation-provisional) {
+  color: var(--aparte-text-muted);
+}

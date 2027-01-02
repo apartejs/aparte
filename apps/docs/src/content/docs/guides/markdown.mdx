@@ -166,6 +166,12 @@ like an approval), form controls, `id`s, `role`s that make text a control, and t
 attributes core reads as commands (a reply can open a dialog). Where a link opens and which pictures
 load are applied after whichever sanitizer is set.
 
+A `data-*` attribute can be a command to a script of your page, too: Bootstrap's hides an element when a
+link that wears `data-bs-dismiss` is clicked, wherever that link is. A reply loses the ones of Bootstrap,
+Rails, Turbo, Stimulus, htmx, UIkit, Preline, Flowbite and Datastar, whichever sanitizer is set. If a script of yours listens
+for others, take them out in a sanitizer chained in front, as above. What your own code writes, such as a
+[tool's `details`](/guides/tool-display/), keeps them.
+
 ## Pictures a reply can load
 
 Pictures a model or a tool chose do not load by themselves. A `data:` or `blob:` picture does;

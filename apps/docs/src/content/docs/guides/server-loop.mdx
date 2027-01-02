@@ -281,7 +281,11 @@ createAparteAgentHandler({
 The person can leave and come back: nothing is stored on the server, the paused call lives in the
 conversation you already save. A [conversation manager](/guides/conversation-persistence/) saves
 the reply when the run pauses — the chat sends `aparte-message-paused` — and when it opens a
-conversation whose last reply is paused, the panel comes back. Saving another way, listen for
+conversation whose last reply is paused, the panel comes back. The person is asked even if the approval
+policy would allow the call today, and about each call that waited: opening a conversation says yes to nothing
+for them. Once they have said yes to one, the policy answers for the calls the model makes next; your
+`approvalResolver` always does. A tool of the page that nothing gates goes on by itself; a policy of yours
+says so of a call it allows with `{ verdict: 'allow', ungated: true }`. Saving another way, listen for
 `aparte-message-paused` on the chat — it bubbles — and save the message as it is, its segments
 included, since the paused call and its ticket are in them; after `setMessages`, call
 `await client.resumeDeferred()`. A new message sent instead of an answer closes the paused call.

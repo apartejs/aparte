@@ -96,8 +96,8 @@ const config = defineConfig({
         // Raised 89 -> 91 on 2026-09-02 by the UI kit audit: some fifty stylesheet and
         // jsdom suites (the height scale, the type ramp, the focus ring, the rails, the
         // specimens) moved the global to 92.17%. The ratchet asked a fourth time.
-        lines: 95,
-        statements: 95,
+        lines: 97,
+        statements: 97,
         // Raised with the typed element directives: 19 directives with a setter per
         // attribute and a listener per event moved the function and branch numbers, and
         // the table-driven suite in
@@ -237,6 +237,8 @@ const config = defineConfig({
         'packages/plugins/mermaid/src/**': { lines: 99, statements: 99, functions: 92, branches: 85 },
         'packages/plugins/model-selector/src/**': { lines: 95, statements: 95, functions: 92, branches: 89 },
         'packages/plugins/shiki/src/**': { lines: 99, statements: 99, functions: 99, branches: 96 },
+        // plugin-speech (2026-12-30): measured 98.59 / 91.62 / 96.9 on a scripted recogniser and recorder.
+        'packages/plugins/speech/src/**': { lines: 97, statements: 97, functions: 95, branches: 90 },
         'packages/plugins/streaming-markdown/src/**': { lines: 99, statements: 99, functions: 99, branches: 99 },
         // plugin-subagents (2026-11-12): measured 100 / 92.99 / 98.48 when the package landed;
         // 99.9 / 92.98 / 99.08 with the transcript and the standalone view.

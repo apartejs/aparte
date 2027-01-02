@@ -92,5 +92,11 @@ export function createApprovalPolicy(
     getMode: () => ApprovalMode,
     classification: ApprovalClassification,
 ): (...args: Parameters<AparteApprovalPolicy>) => AparteApprovalRuling | undefined {
-    return (call) => rulingFor(getMode(), classifyTool(call.name, classification), call);
+    return (call, tool) => {
+        const cls = classifyTool(call.name, classification);
+        const ruling = rulingFor(getMode(), cls, call);
+        // A read, or a tool that is in no list and asks for no approval, is stopped in no mode: said, so that a
+        // saved conversation opened on one (a question of `ask_user`) goes on instead of asking whether it may.
+        return ruling?.verdict === 'allow' && tool && !tool.needsApproval && (cls === undefined || cls === 'read') ? { ...ruling, ungated: true } : ruling;
+    };
 }

@@ -44,7 +44,8 @@ returns a function that unregisters all four.
 - Opens on **Code**, highlighted through whatever highlighter core was given.
 - **Preview** — for `html`, `react`, `svg`, `js` and `css` — is mounted only when the reader
   presses the tab: a previewable artifact is model-authored code, and mounting it unasked
-  executes it. The frame is `sandbox="allow-scripts"` with a CSP that lets nothing out.
+  executes it. The frame is `sandbox="allow-scripts"`: it cannot read your page, load anything, nor go to
+  another address.
 - **Copy** and **Download** on every text artifact; a binary one (`pdf`, `xlsx`, `docx`)
   downloads only once your `onBinary` produced it — without one there is no button, because
   the library holds no bytes.
