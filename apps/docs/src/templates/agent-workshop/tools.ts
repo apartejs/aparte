@@ -1,5 +1,5 @@
 /**
- * The agent's four tools: what the model is told about them (`TOOLS`), and what they do to the
+ * The agent's five tools: what the model is told about them (`TOOLS`), and what they do to the
  * project (`createToolbox`). app.ts registers them with the client; the tile (`?thumb`) runs
  * the same toolbox directly to reach its frozen state, so both show the same results. Beside
  * them, `update_plan` (`PLAN_TOOL`): the agent's task list, which touches no file.
@@ -11,9 +11,10 @@ import type { AparteTool, AparteToolResult } from '@aparte/core';
 import type { PlanStatus } from '@aparte/plugin-cards/plan';
 import { plainOutput, type AparteShellContext } from '@aparte/plugin-terminal';
 import { createRun } from './commands';
+import type { Hand, Step } from './hand';
 import { HOME, type Project } from './project';
 
-export type ToolName = 'read_file' | 'search' | 'write_file' | 'run_command';
+export type ToolName = 'read_file' | 'search' | 'write_file' | 'run_command' | 'try_page';
 
 const field = (description: string) => ({ type: 'string', description });
 
@@ -45,6 +46,21 @@ export const TOOLS: (AparteTool & { name: ToolName })[] = [
         name: 'run_command',
         description: 'Run a shell command at the repository root, such as the test suite (`pnpm test`).',
         inputSchema: { type: 'object', properties: { command: field('The command line.') }, required: ['command'] },
+    },
+    {
+        name: 'try_page',
+        description: 'Open the project’s page in your browser, type and click in it as a person would, and read what it shows then. The dev server is started when none runs.',
+        inputSchema: {
+            type: 'object',
+            properties: {
+                steps: {
+                    type: 'array',
+                    description: 'What to do, in order: fill a field, or click a button, each by its name.',
+                    items: { type: 'object', properties: { fill: field('The field’s name.'), with: field('The text to type.'), click: field('The button’s name.') } },
+                },
+            },
+            required: ['steps'],
+        },
     },
 ];
 
@@ -99,7 +115,7 @@ export type Outcome = Pick<AparteToolResult, 'content' | 'structuredContent' | '
 type Going = Pick<AparteShellContext, 'write' | 'signal'>;
 
 /** What each tool does, given the project it works on. */
-export function createToolbox(project: Project): Record<ToolName, (input: Input, going: Going) => Outcome | Promise<Outcome>> {
+export function createToolbox(project: Project, hand: Hand): Record<ToolName, (input: Input, going: Going) => Outcome | Promise<Outcome>> {
     const { files } = project;
     // The agent's commands run in the shell the person types in: what one can do, the other can.
     const run = createRun(project);
@@ -140,6 +156,13 @@ export function createToolbox(project: Project): Record<ToolName, (input: Input,
             // The model reads what the person sees, without the colours.
             return { content: plainOutput(output), structuredContent: { output, exitCode }, isError: exitCode !== 0 };
         },
+        async try_page(input, { signal }) {
+            try {
+                return said(await hand.use(stepsOf(input), signal));
+            } catch (error) {
+                return failed(error instanceof Error ? error.message : String(error));
+            }
+        },
     };
 }
 
@@ -153,6 +176,15 @@ export function editOf(input: Input, files: Project['files']): { path: string; b
     return { path, before, after: before.replace(find, () => String(input['replace'] ?? '')) };
 }
 
+/** The steps of a `try_page` call, whatever the model wrote. */
+function stepsOf(input: Input): Step[] {
+    const all = Array.isArray(input['steps']) ? (input['steps'] as Record<string, unknown>[]) : [];
+    return all.flatMap((step): Step[] => {
+        if (typeof step?.['click'] === 'string') return [{ click: step['click'] }];
+        return typeof step?.['fill'] === 'string' ? [{ fill: step['fill'], with: String(step['with'] ?? '') }] : [];
+    });
+}
+
 /** The status line while a tool runs. */
 export function statusOf(name: ToolName, input: Input): string {
     switch (name) {
@@ -164,6 +196,8 @@ export function statusOf(name: ToolName, input: Input): string {
             return `Writing ${String(input['path'])}…`;
         case 'run_command':
             return `Running ${String(input['command'])}…`;
+        case 'try_page':
+            return 'Trying the page…';
     }
 }
 
@@ -177,5 +211,7 @@ export function summaryOf(name: ToolName, input: Input): string {
             return `“${String(input['query'] ?? '')}”${input['path'] ? ` in ${String(input['path'])}` : ''}`;
         case 'run_command':
             return String(input['command'] ?? '');
+        case 'try_page':
+            return stepsOf(input).flatMap((step) => ('fill' in step ? [`“${step.with}”`] : [])).join(', ');
     }
 }

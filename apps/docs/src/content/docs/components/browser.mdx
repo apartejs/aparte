@@ -72,6 +72,31 @@ browser.starts = [
 ];
 ```
 
+## Show where the agent is
+
+An agent that tries the page, types in it and clicks is worth watching. `point` shows its mouse on the
+page, gliding from one place to the next, with a word beside it:
+
+```ts
+const browser = document.querySelector('aparte-browser')!;
+
+/** Yours: what finds the button, and what presses it. */
+declare function placeOf(name: string): Promise<{ x: number; y: number }>;
+declare function click(name: string): Promise<void>;
+
+await browser.point({ ...(await placeOf('Add')), label: 'Click Add', press: true });
+await click('Add'); // once the mouse is there
+await browser.point(null); // it has finished
+```
+
+`x` and `y` are in the page's own pixels, from the top left of what it shows. The promise is kept once
+the mouse has arrived, or at once for somebody who asked for less motion.
+
+It is a picture: what types and clicks is yours. A browser driven by your server (Playwright, a
+computer-use tool) gives the places with its actions. For a page you hold the HTML of, put a few lines
+of script in it and speak to them through `browser.contentWindow`, as the
+[Agent example](/templates/agent-workshop/) does.
+
 ## Usage
 
 <Usage />

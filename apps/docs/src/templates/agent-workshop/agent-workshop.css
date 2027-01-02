@@ -57,6 +57,18 @@
     display: none;
 }
 
+/* On a phone the dot on the button says it, and the branch keeps its room. The words are still read out. */
+@media (max-width: 30rem) {
+    .agent-workshop__mark {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 .agent-workshop__empty {
     margin: auto;
 }
@@ -73,48 +85,84 @@
     grid-template-columns: 10rem minmax(0, 1fr);
 }
 
-.agent-workshop__tree {
-    overflow: auto;
-    padding: var(--aparte-space-3) var(--aparte-space-2);
-    border-inline-end: var(--aparte-border-width) solid var(--aparte-border);
-}
-
+.agent-workshop__tree,
 .agent-workshop__tree ul {
-    margin: 0 0 var(--aparte-space-3);
+    margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.agent-workshop__folder-name {
-    display: block;
+.agent-workshop__tree {
+    overflow: auto;
+    padding: var(--aparte-space-3) var(--aparte-space-2);
+    border-inline-end: var(--aparte-border-width) solid var(--aparte-border);
+    font-family: var(--aparte-code-font-family);
+    font-size: var(--aparte-font-size-sm);
+}
+
+.agent-workshop__tree [role='treeitem'] {
+    outline: none;
+}
+
+.agent-workshop__row {
+    display: flex;
+    align-items: center;
+    gap: var(--aparte-space-2);
     padding: var(--aparte-space-1) var(--aparte-space-3);
-    color: var(--aparte-text-muted);
-    font-size: var(--aparte-font-size-xs);
+    border-radius: var(--aparte-radius-sm);
+    cursor: pointer;
+}
+
+.agent-workshop__tree ul .agent-workshop__row {
+    padding-inline-start: 1.75rem;
+}
+
+.agent-workshop__row:hover {
+    background: var(--aparte-surface-hover);
+}
+
+.agent-workshop__tree [aria-selected='true'] > .agent-workshop__row {
+    background: var(--aparte-surface-active, var(--aparte-surface-hover));
     font-weight: var(--aparte-font-weight-medium);
 }
 
-.agent-workshop__file {
-    width: 100%;
-    justify-content: flex-start;
-    font-family: var(--aparte-code-font-family);
-    font-size: var(--aparte-font-size-sm);
+.agent-workshop__tree [role='treeitem']:focus-visible > .agent-workshop__row {
+    outline: var(--aparte-focus-outline-width) solid var(--aparte-border-focus);
+    outline-offset: calc(-1 * var(--aparte-focus-outline-width));
+}
+
+/* A folder's own arrow, drawn: it turns as it folds. */
+.agent-workshop__tree [aria-expanded] > .agent-workshop__row::before {
+    content: '';
+    width: 0.35em;
+    height: 0.35em;
+    margin-inline: 0.15em 0.1em;
+    border: solid var(--aparte-text-muted);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    translate: 0 -0.1em;
+}
+
+.agent-workshop__tree [aria-expanded='false'] > .agent-workshop__row::before {
+    rotate: -45deg;
+    translate: 0 0;
+}
+
+.agent-workshop__tree [aria-expanded='false'] > ul {
+    display: none;
 }
 
 .agent-workshop__file-name {
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    text-align: start;
     text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.agent-workshop__changed {
+.agent-workshop__letter {
     color: var(--aparte-warning-ink);
     font-weight: var(--aparte-font-weight-semibold);
-}
-
-.agent-workshop__changed[hidden] {
-    display: none;
 }
 
 .agent-workshop__viewer {
@@ -173,28 +221,9 @@
     }
 
     .agent-workshop__tree {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--aparte-space-1) var(--aparte-space-3);
-        max-height: 7.5rem;
+        max-height: 11rem;
         border-inline-end: 0;
         border-block-end: var(--aparte-border-width) solid var(--aparte-border);
-    }
-
-    .agent-workshop__folder {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-    }
-
-    .agent-workshop__tree ul {
-        display: flex;
-        flex-wrap: wrap;
-        margin: 0;
-    }
-
-    .agent-workshop__file {
-        width: auto;
     }
 }
 
@@ -203,21 +232,37 @@
     padding: var(--aparte-space-4) var(--aparte-space-5);
 }
 
+/* The plan, as its card in the chat, with room around it. */
+.agent-workshop__plan {
+    padding: var(--aparte-space-5);
+}
+
 /* Changes: the review bar, then the diff of every edited file (`<aparte-diff>`, its own sheet). */
 .agent-workshop__changes {
     display: flex;
     flex-direction: column;
     gap: var(--aparte-space-3);
     padding: var(--aparte-space-4);
+    outline: none;
 }
 
 .agent-workshop__review {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--aparte-space-3);
+    gap: var(--aparte-space-2);
     color: var(--aparte-text-muted);
     font-size: var(--aparte-font-size-sm);
+}
+
+.agent-workshop__review > span {
+    flex: 1;
+}
+
+.agent-workshop__asked {
+    display: grid;
+    gap: var(--aparte-space-3);
+    margin-block-end: var(--aparte-space-3);
 }
 
 .agent-workshop__changes > [hidden] {

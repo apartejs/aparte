@@ -163,6 +163,7 @@ state while its tab is out of sight.
 | `unique` | One tab at most: choosing it again goes back to it. |
 | `listed: false` | Left out of the `+`: your own code opens it. |
 | `hint` | A word after its name in the list, such as `+43 −15`. |
+| `items(conversation)` | What [a conversation has of it](#what-the-conversation-holds), listed by name. |
 | `opens` | The tools whose lines in the chat [open it](#from-a-line-of-the-chat). |
 | `follows` | The tools [it goes with](#when-the-agent-works). |
 | `mount(host, view)` | Fills the box. It returns `update(view)`, `destroy()`, and `focus()` if the person starts somewhere in it. In a component, `data-autofocus` says where. |
@@ -192,6 +193,43 @@ never open twice. With `by: 'person'`, for a button of yours, the focus goes in 
 
 `aparte-view-close` comes before one closes, and `preventDefault()` keeps it: ask first while a command
 runs.
+
+## What the conversation holds
+
+A document the model wrote, a sub-agent, a plan: each belongs to one conversation, and has a name. With
+`items`, they are listed at the end of the `+`, under "In this conversation", and each has one tab:
+
+```ts
+import { registerView, type AparteMessage } from '@aparte/core';
+import { artifactDocuments } from '@aparte/plugin-artifacts';
+import '@aparte/plugin-artifacts/panel';
+
+/** Yours: the messages of a conversation, from its session or your store. */
+declare function messagesOf(conversation: string | null): AparteMessage[];
+
+registerView<{ document: string }>({
+  id: 'document',
+  label: 'Document',
+  icon: 'file',
+  listed: false, // the documents are in the list, and the kind is not
+  items: (conversation) =>
+    artifactDocuments(messagesOf(conversation)).map(({ id, title }) => ({
+      id: `document:${id}`,
+      label: title ?? 'Document',
+      data: { document: id },
+    })),
+  mount(host, view) {
+    const panel = document.createElement('aparte-artifact-panel');
+    panel.setAttribute('for', 'chat'); // the id of your chat
+    panel.setAttribute('document-id', view.data?.document ?? '');
+    host.append(panel);
+    return { update() {}, destroy: () => panel.remove() };
+  },
+});
+```
+
+It is asked each time the list opens, and when the agent's tools answer: read it in the messages, and a
+conversation opened again lists its own. `<AparteViewUI>` takes `items` too, in every framework.
 
 ## From a line of the chat
 
@@ -228,7 +266,7 @@ stays under its line in the chat.
 For something the person will want to see, such as the changes, `follows: ['write_file']` adds the tab
 **behind** what is on screen, with a dot on it until it is looked at. While the pane is hidden it stays
 hidden, and its button carries the dot (`data-mark`). To say which view it is, put an empty element
-with `data-aparte-views-mark` in your button: it reads "Agent: Changes".
+with `data-aparte-views-mark` in your button: it reads "New: Changes".
 
 A call that waits for a yes adds nothing before it has it, and a sub-agent's call adds nothing. A tab the
 person closed does not come back by itself, until they open it again or load the page again.
@@ -282,7 +320,7 @@ The tabs, the list and the buttons are drawn by your [kit](/guides/your-own-kit/
 `--aparte-views-bar-height` is the least height of the row. Its classes are `aparte-views__*`.
 
 Its words follow the chat's language, and `extendLocale` changes them: `viewsLabel`, `viewOpen`,
-`viewOpenIn`, `viewClose`, `viewsEmpty`, `viewsAgentIn`, `viewsBack`.
+`viewOpenIn`, `viewClose`, `viewsEmpty`, `viewsInConversation`, `viewsNew`, `viewsBack`.
 
 ## Accessibility
 

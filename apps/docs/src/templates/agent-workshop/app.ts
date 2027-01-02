@@ -1,5 +1,5 @@
 /**
- * The Agent's behaviour, in the order an app writes it: Markdown and highlighting, the four tools
+ * The Agent's behaviour, in the order an app writes it: Markdown and highlighting, the five tools
  * and how each shows (a command's output, an edit's diff), the plan and the artifact tool, the
  * approval modes, a scripted model behind the real client, its sub-agents, the conversation, the
  * views beside the chat, and the three modes (src/templates/runtime.ts).
@@ -35,6 +35,7 @@ import { createHighlighterCore } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { followTheme, reducedMotion, replyPacing, templateMode, typeAndSend, whenShown } from '../runtime';
 import { createMemoryStore } from '../store';
+import { createHand } from './hand';
 import { createProject } from './project';
 import { INVESTIGATORS, PLAY_QUESTION, route, SCENARIOS, SEED_STEPS, SUGGESTIONS } from './scenario';
 import { createToolbox, editOf, PLAN_TOOL, planReceipt, statusOf, summaryOf, TOOLS, type Outcome, type ToolName } from './tools';
@@ -43,7 +44,7 @@ import { registerViews } from './views';
 type Composer = HTMLElement & { setValue(value: string): void; submit(): void };
 
 /** How long each tool takes, so the row and the status line are seen running. */
-const LATENCY: Record<ToolName, number> = { read_file: 350, search: 450, write_file: 400, run_command: 250 };
+const LATENCY: Record<ToolName, number> = { read_file: 350, search: 450, write_file: 400, run_command: 250, try_page: 300 };
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, reducedMotion() ? 0 : ms));
 
@@ -59,16 +60,19 @@ async function main(): Promise<void> {
         await createHighlighterCore({ themes: [aparteCodeTheme], langs: [javascript, html, css, json, diff], engine: createJavaScriptRegexEngine() }),
         { theme: 'aparte' },
     );
-    // The `create_artifact` tool and its card: the agent's pull-request summary.
-    setupArtifacts();
+    // The `create_artifact` tool: the agent writes its pull request with it. In the chat a document is
+    // one line with an Open button; it is read beside the chat (conversation.ts).
+    setupArtifacts({ open: 'line' });
 
     const root = document.querySelector<HTMLElement>('.agent-workshop')!;
     const chat = root.querySelector<HTMLElement>('aparte-chat')!;
     const views = root.querySelector<AparteViews>('aparte-views')!;
     const project = createProject();
-    const toolbox = createToolbox(project);
+    const hand = createHand(project);
+    const toolbox = createToolbox(project, hand);
     registerViews(views, {
         project,
+        hand,
         chat,
         // A review goes to the agent as the person's next message, through the chat's session: what
         // the person was writing stays where it is, and during a reply it waits its turn.
@@ -134,13 +138,25 @@ async function main(): Promise<void> {
     setupPlanCard({ tool: PLAN_TOOL.name, map: (_result, input) => input, activity: 'plan' });
 
     // Which of these tools read, write or execute: the mode decides which of them ask first,
-    // and Plan refuses the last two with a reason the model reads. The plan changes no file, so
-    // it is read with the reads: it runs in every mode, without asking.
+    // and Plan refuses the last two with a reason the model reads. The plan changes no file, and the
+    // page is the project's own, in a browser of the agent's: both are read with the reads, and run
+    // in every mode without asking.
     const approval = setupApproval({
-        classify: { read: ['read_file', 'search', PLAN_TOOL.name], write: ['write_file'], exec: ['run_command'] },
+        classify: { read: ['read_file', 'search', 'try_page', PLAN_TOOL.name], write: ['write_file'], exec: ['run_command'] },
         mode: 'ask',
         // A third answer: the same command, asked again in this conversation, runs without a question.
         remember: true,
+    });
+
+    // A change that waits for a yes shows in Changes too, and is answered there or above the message
+    // box, whichever comes first.
+    aparteGlobalConfig.observeElicitations(({ request, respond, settled }) => {
+        if (request.kind !== 'approval') return;
+        const call = sessionOf(chat)?.getSnapshot().waiting.find((item) => item.kind === 'approval' && item.name === 'write_file');
+        const change = call?.kind === 'approval' ? editOf(call.input as Record<string, unknown>, project.files) : '';
+        if (typeof change === 'string') return;
+        project.propose({ ...change, answer: (yes) => { respond(yes ? { action: 'accept', content: { option: 'allow' } } : { action: 'decline' }); } });
+        void settled.then(() => { project.propose(null); });
     });
 
     const model = createScenarioProvider({
@@ -208,6 +224,7 @@ async function main(): Promise<void> {
         void conversations.setConversationId(null);
         // Nothing leads back to the task that ends here: its views go, and what runs in them stops.
         if (done !== null) views.forget(done);
+        hand.reset();
         project.reset();
         chat.querySelector<HTMLElement>('aparte-composer-input')?.focus();
     });
