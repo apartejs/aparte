@@ -10,7 +10,7 @@ function entry(e: MenuEntryAsk): MenuEntry {
         case 'sub': return { kind: 'sub', id: e.id, label: e.label, icon: e.icon ?? null, entries: e.entries.map(entry) };
         default: return {
             kind: 'item', id: e.id, label: e.label, description: e.description ?? null, icon: e.icon ?? null,
-            tone: e.tone ?? 'neutral', disabled: e.disabled ?? false, checked: e.checked ?? null, keepOpen: e.keepOpen ?? false,
+            tone: e.tone ?? 'neutral', disabled: e.disabled ?? false, checked: e.checked ?? null, keepOpen: e.keepOpen ?? false, keys: e.keys ?? null,
         };
     }
 }

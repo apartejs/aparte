@@ -3,7 +3,8 @@
 The commands an agent runs, on screen, for [aparté](https://github.com/apartejs/aparte): what each one writes under
 its tool's line, as it writes it, and every command of a conversation in a pane beside the chat.
 
-It shows, and runs nothing. Your app runs the command, in a tool of its own; there is nothing to type here.
+It shows, and runs nothing: your app runs the command, in a tool of its own. For the person's own commands there is
+`<aparte-shell>`, a terminal to type in, whose lines your app runs too.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://apartejs.dev/shots/2/terminal-dark.png"><img src="https://apartejs.dev/shots/2/terminal.png" alt="Three commands an agent ran, one failed and one still running, each with its output, in an aparté chat" width="520"></picture>
 
@@ -76,6 +77,30 @@ tools `setupTerminal` names, and those of its sub-agents, under their name. It i
 conversation, and another conversation opened in the chat fills it with its own. Name the chat with `for`, or set `chat`
 (`AparteTerminalSource`): an element, or anything with `getMessages()`. `terminalElement` is its spec, for React, Vue
 and Svelte.
+
+## A terminal to type in
+
+```html
+<aparte-shell cwd="~/app"></aparte-shell>
+```
+
+```ts
+import '@aparte/plugin-terminal';
+
+/** Yours: sends the line to a real shell, and hands over what it writes. */
+declare function send(line: string, options: { cwd: string; signal: AbortSignal; onText(text: string): void }): Promise<number>;
+
+const shell = document.querySelector('aparte-shell')!;
+shell.run = async (line, { write, signal, cwd }) => ({ exitCode: await send(line, { cwd, signal, onText: write }) });
+```
+
+`<aparte-shell>` (`AparteShell`) is a prompt, what each command writes, and the prompt again. `run` (`AparteShellRun`)
+takes the line and what it needs (`AparteShellContext`), and says how it ended (`AparteShellEnd`): `exitCode`, and `cwd`
+when the shell has moved. The arrows go through the lines typed before, Ctrl C stops the command, Ctrl L empties the
+screen. An address a command writes is a link: `aparte-shell-link` (`AparteShellLinkDetail`) comes first, and
+`preventDefault()` keeps it for you. `shellElement` is its spec, for React, Vue and Svelte.
+
+Documentation: [apartejs.dev/components/shell](https://apartejs.dev/components/shell/).
 
 ## What a command writes is text
 

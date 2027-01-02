@@ -577,6 +577,32 @@ export const CHAT_AGENT_DEMOS: DemoEntry[] = [
 </script>`,
     },
 
+    {
+        id: 'shell',
+        title: 'A terminal to type in, with three commands',
+        plugins: ['terminal'],
+        html: `<!-- In your app: import '@aparte/plugin-terminal', and send the line to a real shell. -->
+<aparte-shell cwd="~/tides" style="height: 20rem"></aparte-shell>
+
+<script>
+  const shell = document.querySelector('aparte-shell');
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  shell.write('Type help for what this page can run.\\n');
+  shell.run = async (line, { write, signal }) => {
+    const [name, ...words] = line.trim().split(/ +/);
+    if (name === 'help') { write('help, echo <words>, count\\n'); return; }
+    if (name === 'echo') { write(words.join(' ') + '\\n'); return; }
+    if (name === 'count') {
+      for (let i = 1; !signal.aborted; i++) { write('\\x1b[36m' + i + '\\x1b[39m '); await wait(400); }
+      return;
+    }
+    write(name + ': command not found\\n');
+    return { exitCode: 127 };
+  };
+</script>`,
+    },
+
     // ── Sub-agents ────────────────────────────────────────────────────────────
     {
         id: 'subagents',

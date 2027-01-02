@@ -174,6 +174,8 @@ export type {
     AparteScrollRailAttributes,
     AparteSidebarAttributes,
     AparteSplitAttributes,
+    AparteBrowserAttributes,
+    AparteViewsAttributes,
     AparteLauncherAttributes,
     AparteSuggestionsAttributes,
 } from './types/index.js';
@@ -191,10 +193,14 @@ export type {
     AparteComposer, AparteComposerInput, AparteComposerSend, AparteComposerCancel,
     AparteComposerAttachments, AparteComposerAddAttachment, AparteComposerAction, AparteComposerToolbar,
     AparteSuggestions, AparteContext, AparteConversationList, AparteScrollRail, AparteSidebar,
-    AparteSplit, AparteLauncher,
+    AparteSplit, AparteViews, AparteBrowser, AparteLauncher,
 } from './components/index.js';
 export type { AparteScrollRailJumpDetail, AparteScrollRailEvery, AparteSidebarToggleDetail } from './components/index.js';
 export type { AparteSplitResizeDetail } from './components/index.js';
+// Drawing one needs a page; telling of it does not, and a component written for both does it on both.
+export { registerView } from './components/views/kinds.js';
+export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
+export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserStart } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 export type { AparteElicitation } from './components/elicitation/aparte-elicitation.js';
 export type { AparteIcon } from './primitives/icon/aparte-icon.js';

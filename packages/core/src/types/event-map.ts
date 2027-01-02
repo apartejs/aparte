@@ -62,6 +62,8 @@ import type { AparteContextThresholdEventDetail } from '../components/context/ap
 import type { AparteScrollRailJumpDetail } from '../components/scroll-rail/aparte-scroll-rail.js';
 import type { AparteSidebarToggleDetail } from '../components/sidebar/aparte-sidebar.js';
 import type { AparteSplitResizeDetail } from '../components/split/aparte-split.js';
+import type { AparteBrowserNavigateDetail } from '../components/browser/aparte-browser.js';
+import type { AparteViewCloseDetail, AparteViewsChangeDetail } from '../components/views/aparte-views.js';
 import type { AparteLauncherToggleDetail } from '../components/launcher/aparte-launcher.js';
 import type { AparteConfigChangeEventDetail } from '../config/aparte-config.js';
 import type { AparteToolApprovalRequestDetail } from './tools.js';
@@ -182,6 +184,9 @@ interface AparteEventMap {
     'aparte-scroll-rail-jump': CustomEvent<AparteScrollRailJumpDetail>;
     'aparte-sidebar-toggle': CustomEvent<AparteSidebarToggleDetail>;
     'aparte-split-resize': CustomEvent<AparteSplitResizeDetail>;
+    'aparte-views-change': CustomEvent<AparteViewsChangeDetail>;
+    'aparte-view-close': CustomEvent<AparteViewCloseDetail>;
+    'aparte-browser-navigate': CustomEvent<AparteBrowserNavigateDetail>;
     'aparte-launcher-toggle': CustomEvent<AparteLauncherToggleDetail>;
     'aparte-config-change': CustomEvent<AparteConfigChangeEventDetail>;
     // The kit's menu and tabs, once `enhanceMenu` / `enhanceContextMenu` / `enhanceTabs` drive them.

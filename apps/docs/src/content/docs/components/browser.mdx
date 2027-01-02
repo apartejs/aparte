@@ -1,0 +1,104 @@
+---
+title: Browser
+description: A page beside the chat — the one your agent builds, running, with an address, back, forward and reload.
+catalog:
+  group: layout
+  order: 9
+  claims:
+    elements: [aparte-browser]
+  demos: [browser-page]
+  tile: { width: 620, show: whole }
+---
+
+import Since from '../../../components/Since.astro';
+import Variant from '../../../components/catalog/Variant.astro';
+import Usage from '../../../generated/api/elements/aparte-browser.usage.mdx';
+import BrowserApi from '../../../generated/api/elements/aparte-browser.api.mdx';
+
+<Variant id="browser-page" caption="Reload it, or type localhost:3000: nothing answers there, and it says so." />
+
+<Since v="2.0" />
+
+When the agent builds a page, the person wants to use it, not to read about it. `<aparte-browser>`
+shows it with the few controls everybody knows.
+
+You say what an address shows, with `resolve`:
+
+```ts
+import '@aparte/core/all';
+
+const browser = document.querySelector('aparte-browser')!;
+
+/** Yours: the HTML of the preview, or nothing while it is not built. */
+declare function previewOf(url: string): Promise<string | null>;
+
+browser.resolve = async (url) => {
+  const html = await previewOf(url);
+  return html ? { srcdoc: html, title: 'Preview' } : { refused: 'The preview is not built yet.' };
+};
+browser.url = 'http://localhost:5173/';
+```
+
+It returns one of three things (`AparteBrowserPage`): the HTML of a page you hold (`srcdoc`), an address
+that a server answers at (`src`), or why there is none (`refused`), in words the person reads.
+
+## What it can show
+
+Without `resolve`, it shows the address itself. A site decides whether it may be shown inside another
+page, and most large ones refuse: the page stays blank, and nothing can tell your app so. The last
+button of the bar opens the address in a new tab. For a site to be shown for sure, use one of yours.
+
+What is shown is kept apart from your page. Its scripts run, and cannot read your page, its storage or
+its cookies. The keys pressed in it are its own: a [shortcut](/components/views/#say-what-a-kind-is) of your page
+is not heard there.
+
+## Start with something
+
+While no page is open, `starts` offers a button for each thing to begin with:
+
+```ts
+const browser = document.querySelector('aparte-browser')!;
+
+/** Yours: starts the dev server, and gives its address. */
+declare function startServer(): Promise<string>;
+
+browser.starts = [
+  {
+    label: 'pnpm dev',
+    description: 'Start the page and open it here',
+    icon: 'terminal',
+    act: async () => { browser.url = await startServer(); },
+  },
+];
+```
+
+## Usage
+
+<Usage />
+
+`reload()`, `back()` and `forward()` do what the buttons do. Back and forward go through the addresses
+opened in the bar, not the links followed inside the page. `aparte-browser-navigate` gives the address
+and the title of each page shown: name a [tab](/components/views/) after it.
+
+## Customize
+
+The buttons and the address are drawn by your [kit](/guides/your-own-kit/). Its words are the keys
+`browserAddress`, `browserBack`, `browserForward`, `browserReload`, `browserOutside` and `browserEmpty`.
+
+`@aparte/core/all` defines the element. To take it alone, call `defineBrowser()` from
+`@aparte/core/elements`: its style comes to the page with the first one.
+
+## API
+
+<BrowserApi />
+
+## Accessibility
+
+- The page is a frame named by its title, or by its address.
+- Every button has a name, and one that leads nowhere is off.
+
+## Related
+
+- [Views](/components/views/) — the tabs beside the chat it usually sits in.
+- [Shell](/components/shell/) — where the server is started.
+- [Artifact panel](/components/artifact-panel/) — a document the model wrote, with its versions.

@@ -10,7 +10,9 @@ export { default as AparteUi } from './runes/AparteUi.svelte';
 // Your components in tool calls and segments: a snippet, mounted with your contexts.
 export { default as AparteToolUI } from './runes/AparteToolUI.svelte';
 export { default as AparteSegmentUI } from './runes/AparteSegmentUI.svelte';
-export type { AparteToolCallView } from '@aparte/core';
+// And as a view beside the chat, a tab each.
+export { default as AparteViewUI } from './runes/AparteViewUI.svelte';
+export type { AparteToolCallView, AparteView } from '@aparte/core';
 export { AparteConversations, createConversations } from './runes/conversations.svelte.js';
 export type { AparteUiProps, AparteUiHandle } from './types.js';
 export type { AparteChatProps } from './runes/types.js';

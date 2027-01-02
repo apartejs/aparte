@@ -134,6 +134,22 @@ describe('as they come', () => {
         expect(el.scrollTop).toBe(0);
     });
 
+    it('brings one command into view, by its call, and scrolls nothing for one it does not have', () => {
+        setup();
+        const last = call('pnpm test', { result: 'ok' });
+        const waits = call('rm -r dist', { status: 'awaiting-approval' });
+        const el = pane(live(reply('a1', call('git status', { result: 'clean' }), last, waits)));
+        const at = (box: Element, top: number): void => { vi.spyOn(box, 'getBoundingClientRect').mockReturnValue({ top } as DOMRect); };
+        at(el, 100);
+        at(el.querySelectorAll('.aparte-terminal-run')[1]!, 340);
+        el.scrollTop = 20;
+        expect(el.reveal(last.toolCall.id)).toBe(true);
+        expect(el.scrollTop).toBe(260);
+        expect(el.reveal(waits.toolCall.id)).toBe(false);
+        expect(el.reveal('gone')).toBe(false);
+        expect(el.scrollTop).toBe(260);
+    });
+
     it('is still when nothing moved, in the very page it watches', async () => {
         setup();
         const view = chat();

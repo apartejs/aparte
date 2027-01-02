@@ -218,6 +218,8 @@ export type {
     AparteScrollRailAttributes,
     AparteSidebarAttributes,
     AparteSplitAttributes,
+    AparteBrowserAttributes,
+    AparteViewsAttributes,
     AparteLauncherAttributes,
     AparteSuggestionsAttributes
 } from './element-attributes.js';

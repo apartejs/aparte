@@ -124,3 +124,7 @@
     min-height: 44px;
   }
 }
+/* A tab of the views beside the chat: its box has the ground, so the button on it lays none of its own. */
+.aparte-views__tab .v-btn__overlay {
+  opacity: 0;
+}

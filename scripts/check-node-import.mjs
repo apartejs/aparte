@@ -214,7 +214,7 @@ async function definedBy(code) {
     const { outputFiles } = await bundlePublished(code, { platform: 'browser' });
     return [...new Set([...outputFiles[0].text.matchAll(/customElements\.define\(\s*["'](aparte-[\w-]+)["']/g)].map((m) => m[1]))].sort();
 }
-const AROUND = ['context', 'conversation-list', 'launcher', 'scroll-rail', 'sidebar', 'split', 'suggestions'].map((name) => `aparte-${name}`);
+const AROUND = ['browser', 'context', 'conversation-list', 'launcher', 'scroll-rail', 'sidebar', 'split', 'suggestions', 'views'].map((name) => `aparte-${name}`);
 check('only the root of core and `/all` act on import: the root defines the chat, and brings nothing that goes around it', async () => {
     const { sideEffects } = JSON.parse(readFileSync(resolve(ROOT, 'packages/core/package.json'), 'utf8'));
     assert.deepEqual(sideEffects.filter((path) => path.endsWith('.js')), ['./dist/index.js', './dist/all.js']);
@@ -241,7 +241,7 @@ check('@aparte/core/elements: a server and a page get the same functions, and on
     const onAServer = await import('@aparte/core/elements');
     const defines = (names) => names.filter((name) => name.startsWith('define')).sort();
     const inAPage = await namesOf('@aparte/core/elements', 'browser');
-    assert.equal(defines(inAPage).length, 23, 'the 21 elements, and the two that define several');
+    assert.equal(defines(inAPage).length, 25, 'the 23 elements, and the two that define several');
     assert.deepEqual(defines(Object.keys(onAServer)), defines(inAPage));
     for (const name of Object.keys(onAServer)) assert.equal(onAServer[name](), undefined, `${name} does something without a page`);
 });

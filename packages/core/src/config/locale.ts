@@ -187,6 +187,32 @@ export type AparteLocale = {
     sidebarLabel?: string;
     /** Accessible name of the seam between a split's two panes (default: "Resize the panes") */
     splitHandleLabel?: string;
+    /** Accessible name of the row of tabs of `<aparte-views>` (default: "Beside the chat") */
+    viewsLabel?: string;
+    /** The button of that row that lists the views to open (default: "Open a view") */
+    viewOpen?: string;
+    /** The button of a tool's line that opens it in a view; `{view}` is its kind (default: "Open in {view}") */
+    viewOpenIn?: string;
+    /** The cross of a tab; `{view}` is what it says (default: "Close {view}") */
+    viewClose?: string;
+    /** What the pane says while no view is open, above the ones there are (default: "What goes beside the chat?") */
+    viewsEmpty?: string;
+    /** Said while the agent works in a view that is out of sight; `{view}` is its tab (default: "Agent: {view}") */
+    viewsAgentIn?: string;
+    /** The button that goes back to the chat, where one side shows at a time (default: "Back to the chat") */
+    viewsBack?: string;
+    /** The line where `<aparte-browser>` takes an address (default: "Address of the page") */
+    browserAddress?: string;
+    /** Its button to the address before (default: "Back") */
+    browserBack?: string;
+    /** Its button to the address after (default: "Forward") */
+    browserForward?: string;
+    /** Its button that reads the page again (default: "Reload") */
+    browserReload?: string;
+    /** Its button that opens the page in the person's own browser (default: "Open in a new tab") */
+    browserOutside?: string;
+    /** What it says while no page is open (default: "Type an address to open a page") */
+    browserEmpty?: string;
     /** Accessible name of `<aparte-launcher>`'s button while the chat is closed, when it shows no `label` (default: "Open the chat") */
     launcherOpen?: string;
     /** Accessible name of `<aparte-launcher>`'s button while the chat is open, and of the ✕ in its header (default: "Close the chat") */
@@ -877,6 +903,19 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     scrollRailLabel: "Conversation outline",
     sidebarLabel: "Conversations",
     splitHandleLabel: "Resize the panes",
+    viewsLabel: "Beside the chat",
+    viewOpen: "Open a view",
+    viewOpenIn: "Open in {view}",
+    viewClose: "Close {view}",
+    viewsEmpty: "What goes beside the chat?",
+    viewsAgentIn: "Agent: {view}",
+    viewsBack: "Back to the chat",
+    browserAddress: "Address of the page",
+    browserBack: "Back",
+    browserForward: "Forward",
+    browserReload: "Reload",
+    browserOutside: "Open in a new tab",
+    browserEmpty: "Type an address to open a page",
     launcherOpen: "Open the chat",
     launcherClose: "Close the chat",
     launcherHeading: "Chat",

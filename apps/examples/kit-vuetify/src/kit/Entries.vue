@@ -2,6 +2,8 @@
 import type { MenuEntry } from '@aparte/core/kit';
 import { useRoleSlot } from '@aparte/vue/kit';
 import { VDivider } from 'vuetify/components/VDivider';
+import { VIcon } from 'vuetify/components/VIcon';
+import { VKbd } from 'vuetify/components/VKbd';
 import { VList, VListItem, VListSubheader } from 'vuetify/components/VList';
 import { VMenu } from 'vuetify/components/VMenu';
 import { mdiChevronRight } from '@mdi/js';
@@ -53,8 +55,14 @@ const glyph = useGlyph();
       :subtitle="entry.description ?? undefined"
       :base-color="ink(entry.tone)"
       :prepend-icon="glyph(entry.icon) as never"
-      :append-icon="entry.checked ? '$complete' : undefined"
+      :append-icon="entry.checked && !entry.keys ? '$complete' : undefined"
+      :aria-keyshortcuts="entry.keys ?? undefined"
       @click="emit('pick', entry.id)"
-    />
+    >
+      <template v-if="entry.keys" #append>
+        <VKbd class="ms-4 text-no-wrap text-medium-emphasis" aria-hidden="true">{{ entry.keys }}</VKbd>
+        <VIcon v-if="entry.checked" class="ms-2" icon="$complete" />
+      </template>
+    </VListItem>
   </template>
 </template>

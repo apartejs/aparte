@@ -22,6 +22,14 @@
       "package": "@aparte/plugin-ask-user",
       "attributes": []
     },
+    "aparte-browser": {
+      "package": "@aparte/core",
+      "attributes": [
+        "data-empty",
+        "data-loading",
+        "url"
+      ]
+    },
     "aparte-chat": {
       "package": "@aparte/core",
       "attributes": [
@@ -252,6 +260,13 @@
         "value"
       ]
     },
+    "aparte-shell": {
+      "package": "@aparte/plugin-terminal",
+      "attributes": [
+        "cwd",
+        "data-busy"
+      ]
+    },
     "aparte-sidebar": {
       "package": "@aparte/core",
       "attributes": [
@@ -308,6 +323,15 @@
     "aparte-triggers": {
       "package": "@aparte/plugin-triggers",
       "attributes": []
+    },
+    "aparte-views": {
+      "package": "@aparte/core",
+      "attributes": [
+        "conversation",
+        "for",
+        "label",
+        "visible"
+      ]
     }
   },
   "events": {
@@ -319,6 +343,7 @@
       "aparte-attachment-preview",
       "aparte-before-send",
       "aparte-branch-navigate",
+      "aparte-browser-navigate",
       "aparte-collect-commands",
       "aparte-compact",
       "aparte-compact-done",
@@ -365,7 +390,9 @@
       "aparte-tab-change",
       "aparte-tool-approval-request",
       "aparte-transcript-change",
-      "aparte-trigger-select"
+      "aparte-trigger-select",
+      "aparte-view-close",
+      "aparte-views-change"
     ],
     "names": [
       "aparte-cancel",
@@ -382,6 +409,7 @@
       "APARTE_CONFIG_TOKEN",
       "APARTE_ELEMENT_DIRECTIVES",
       "AparteAiService",
+      "AparteBrowserDirective",
       "AparteBubbleDirective",
       "AparteChatBubbleDirective",
       "AparteChatComponent",
@@ -407,6 +435,8 @@
       "AparteSuggestionsDirective",
       "AparteToolUIDirective",
       "AparteUiComponent",
+      "AparteViewUIDirective",
+      "AparteViewsDirective",
       "ConversationManagerService",
       "aparteGlobalConfig",
       "chatMessage",
@@ -430,6 +460,7 @@
       "APARTE_HOST_ATTR",
       "APARTE_STREAM_END_HEADER",
       "AparteBackendTransport",
+      "AparteBrowser",
       "AparteChat",
       "AparteChatBubble",
       "AparteChatHost",
@@ -462,6 +493,7 @@
       "AparteSplit",
       "AparteStreamParser",
       "AparteSuggestions",
+      "AparteViews",
       "SUGGESTIONS_BLOCK_LANGUAGE",
       "actionMenu",
       "aparteGlobalConfig",
@@ -531,6 +563,7 @@
       "registerAllComponents",
       "registerDefaultRenderers",
       "registerSegmentRenderer",
+      "registerView",
       "releaseDeferredHydration",
       "releaseRoles",
       "renderCitations",
@@ -568,6 +601,7 @@
       "APARTE_HOST_ATTR",
       "APARTE_STREAM_END_HEADER",
       "AparteBackendTransport",
+      "AparteBrowser",
       "AparteChat",
       "AparteChatBubble",
       "AparteChatHost",
@@ -600,6 +634,7 @@
       "AparteSplit",
       "AparteStreamParser",
       "AparteSuggestions",
+      "AparteViews",
       "SUGGESTIONS_BLOCK_LANGUAGE",
       "actionMenu",
       "aparteGlobalConfig",
@@ -669,6 +704,7 @@
       "registerAllComponents",
       "registerDefaultRenderers",
       "registerSegmentRenderer",
+      "registerView",
       "releaseDeferredHydration",
       "releaseRoles",
       "renderCitations",
@@ -695,6 +731,7 @@
       "withoutAbandonedTurns"
     ],
     "@aparte/core/elements": [
+      "AparteBrowser",
       "AparteChat",
       "AparteChatBubble",
       "AparteChatStatus",
@@ -716,7 +753,9 @@
       "AparteSidebar",
       "AparteSplit",
       "AparteSuggestions",
+      "AparteViews",
       "defineAllElements",
+      "defineBrowser",
       "defineChat",
       "defineChatBubble",
       "defineChatElements",
@@ -738,7 +777,8 @@
       "defineScrollRail",
       "defineSidebar",
       "defineSplit",
-      "defineSuggestions"
+      "defineSuggestions",
+      "defineViews"
     ],
     "@aparte/core/logic": [
       "APARTE_CONVERSATION_SCHEMA_VERSION",
@@ -1065,9 +1105,11 @@
       "subagentsTurnLabel"
     ],
     "@aparte/plugin-terminal": [
+      "AparteShell",
       "AparteTerminal",
       "plainOutput",
       "setupTerminal",
+      "shellElement",
       "terminalElement"
     ],
     "@aparte/plugin-titler": [
@@ -1115,6 +1157,7 @@
       "terminateWorker"
     ],
     "@aparte/react": [
+      "AparteBrowser",
       "AparteChat",
       "AparteChatBubble",
       "AparteChatStatus",
@@ -1139,6 +1182,8 @@
       "AparteSuggestions",
       "AparteToolUI",
       "AparteUi",
+      "AparteViewUI",
+      "AparteViews",
       "createAparteElement",
       "useAparteChat",
       "useAparteClient",
@@ -1169,6 +1214,7 @@
       "AparteSegmentUI",
       "AparteToolUI",
       "AparteUi",
+      "AparteViewUI",
       "createAparteClient",
       "createAparteSession",
       "createConversations",
@@ -1181,6 +1227,7 @@
       "AparteSegmentUI",
       "AparteToolUI",
       "AparteUi",
+      "AparteViewUI",
       "createAparteClient",
       "createAparteSession",
       "createConversations",
@@ -1196,6 +1243,7 @@
       "AparteSegmentUI",
       "AparteToolUI",
       "AparteUi",
+      "AparteViewUI",
       "isAparteElement",
       "useAparteChat",
       "useAparteClient",
@@ -1324,6 +1372,7 @@
         "icon",
         "id",
         "keepOpen",
+        "keys",
         "kind",
         "label",
         "tone"
@@ -1395,6 +1444,7 @@
         "description",
         "group",
         "item",
+        "keys",
         "panel",
         "separator",
         "status",
@@ -1501,6 +1551,12 @@
     "artifactNotCreated",
     "artifactVersion",
     "assistantResponse",
+    "browserAddress",
+    "browserBack",
+    "browserEmpty",
+    "browserForward",
+    "browserOutside",
+    "browserReload",
     "cancel",
     "checkpointCount",
     "checkpointCountOne",
@@ -1686,6 +1742,13 @@
     "typing",
     "unarchiveConversation",
     "unpinConversation",
+    "viewClose",
+    "viewOpen",
+    "viewOpenIn",
+    "viewsAgentIn",
+    "viewsBack",
+    "viewsEmpty",
+    "viewsLabel",
     "yourMessage"
   ],
   "tokens": [
@@ -2200,6 +2263,7 @@
     "--aparte-touch-target-size",
     "--aparte-track",
     "--aparte-viewport-padding",
+    "--aparte-views-bar-height",
     "--aparte-waiting-dot-gap",
     "--aparte-waiting-height",
     "--aparte-warning",
@@ -2506,6 +2570,18 @@
       "updateSegment"
     ],
     "angularDirectives": {
+      "aparte-browser": {
+        "inputs": [
+          "dataEmpty",
+          "dataLoading",
+          "resolve",
+          "starts",
+          "url"
+        ],
+        "outputs": [
+          "browserNavigate"
+        ]
+      },
       "aparte-chat-bubble": {
         "inputs": [
           "content",
@@ -2734,6 +2810,19 @@
         ],
         "outputs": [
           "suggestion"
+        ]
+      },
+      "aparte-views": {
+        "inputs": [
+          "conversation",
+          "for",
+          "label",
+          "restore",
+          "visible"
+        ],
+        "outputs": [
+          "viewClose",
+          "viewsChange"
         ]
       }
     }

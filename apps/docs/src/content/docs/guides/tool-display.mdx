@@ -538,7 +538,9 @@ text:
   the end of the line, named by `label`, and calls `onOpen(row)` when it is pressed. A row with
   nothing behind it opens on a click anywhere on its line too; a row with a disclosure keeps its
   line for the disclosure. `current: true` marks the row whose subject is open now (`data-current`
-  on the row, `aria-current="true"` on the button).
+  on the row, `aria-current="true"` on the button). It is asked apart: a provider that gives `open`
+  alone adds its button to the line another one writes. A [view beside the chat](/components/views/#from-a-line-of-the-chat)
+  does it for you, with `opens`.
 
 Your `registerToolDisplay` always wins, field by field. `setToolLineProvider` sets the app's one
 provider (`null` removes it), and a plugin adds its own beside it with `registerToolLineProvider`,

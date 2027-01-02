@@ -13,6 +13,7 @@
 	const same = (i: MenuItem) => ({
 		'data-aparte-part': i.id,
 		disabled: i.disabled,
+		'aria-keyshortcuts': i.keys ?? undefined,
 		closeOnSelect: !i.keepOpen,
 		onSelect: () => act(i.id)
 	});
@@ -38,6 +39,7 @@
 				<span>{e.label}</span>
 				{#if e.description}<span class="text-xs text-muted-foreground">{e.description}</span>{/if}
 			</span>
+			{#if e.keys}<Menu.Shortcut aria-hidden="true" class="whitespace-nowrap">{e.keys}</Menu.Shortcut>{/if}
 		{/snippet}
 		{#if e.checked === null}<Menu.Item
 				{...same(e)}

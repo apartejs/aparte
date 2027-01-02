@@ -99,6 +99,8 @@ const GROUP = {
   'aparte-scroll-rail': 'conversation',
   'aparte-sidebar': 'shell',
   'aparte-split': 'shell',
+  'aparte-views': 'shell',
+  'aparte-browser': 'shell',
   'aparte-launcher': 'shell',
   'aparte-composer': 'input',
   'aparte-elicitation': 'input',

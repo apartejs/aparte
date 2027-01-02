@@ -359,6 +359,7 @@ function Entries({ entries, onAct }: { entries: readonly MenuEntry[]; onAct(id: 
         selected={entry.checked === true}
         onClick={() => onAct(entry.id)}
         {...(entry.checked === null ? {} : { role: 'menuitemcheckbox', 'aria-checked': entry.checked })}
+        aria-keyshortcuts={entry.keys ?? undefined}
         className={entry.tone === 'neutral' ? undefined : `kit-tone-${COLOR[entry.tone]}`}
       >
         {(entry.icon || entry.checked !== null) && (
@@ -367,6 +368,11 @@ function Entries({ entries, onAct }: { entries: readonly MenuEntry[]; onAct(id: 
           </ListItemIcon>
         )}
         <ListItemText primary={entry.label} secondary={entry.description} />
+        {entry.keys && (
+          <span aria-hidden className="kit-entry-keys">
+            <Keys keys={entry.keys} />
+          </span>
+        )}
         {entry.icon && entry.checked && <Glyph name="check" />}
       </MenuItem>
     )

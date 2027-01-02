@@ -65,6 +65,8 @@
 .aparte-mat-block .aparte-mat-words { flex: 1; min-inline-size: 0; }
 .mat-mdc-button-base.aparte-mat-rich { block-size: auto; padding-block: 10px; text-align: start; }
 .aparte-mat-note, .aparte-mat-rich small, .aparte-mat-choice small { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.mat-mdc-menu-item .mat-mdc-menu-item-text:has(.aparte-mat-keys) { display: flex; align-items: center; }
+.mat-mdc-menu-item kbd.aparte-mat-keys { margin-inline-start: auto; padding: 0 0 0 24px; border: 0; white-space: nowrap; }
 .aparte-mat-title { padding: 8px 12px 4px; font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
 .aparte-mat-field { inline-size: 100%; }
 .aparte-mat-field.aparte-mat-sm { --mat-form-field-container-height: 36px; --mat-form-field-container-vertical-padding: 6px; --mat-form-field-container-text-size: 14px; }

@@ -42,6 +42,7 @@ const PLUGIN_EVENTS = {
     'aparte-subagent-open': '1.7',
     'aparte-subagent-view-close': '1.7',
     'aparte-diff-hunk-action': '1.20',
+    'aparte-shell-link': '2.0',
 };
 for (const [name, version] of Object.entries(PLUGIN_EVENTS)) dates.set(`/events/${name}`, version);
 const frozen = new Set(Object.values(readJson('../../src/data/frozen-surface.json').events).flat());

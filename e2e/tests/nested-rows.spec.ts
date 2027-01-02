@@ -81,6 +81,8 @@ async function openHarness(page: Page): Promise<ChatPage> {
 
 for (const motion of ['no-preference', 'reduce'] as const) {
     test(`a call under a line looks as it would on its own, whatever the line's state (motion: ${motion})`, async ({ page }) => {
+        // Two hundred rows, each drawn again and read whole: 19 to 38 s on the CI's machines, for a limit of 45.
+        test.slow();
         const errors = collectPageErrors(page);
         // Under reduced motion a working quiet line shows its state word, which the shimmer
         // says otherwise: a rule of its own, that must stop at its own line too.

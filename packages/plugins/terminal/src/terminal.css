@@ -209,3 +209,99 @@ aparte-terminal > .aparte-terminal-run > .aparte-terminal-head {
     .aparte-terminal-run { border: var(--aparte-border-width) solid CanvasText; }
     [class*='aparte-terminal-on-'] { outline: var(--aparte-border-width) solid CanvasText; }
 }
+
+/* ── A shell: a prompt, and what each command wrote above it ─────────────── */
+
+aparte-shell {
+    display: block;
+    position: relative;
+    box-sizing: border-box;
+    block-size: 100%;
+    overflow: auto;
+    padding: var(--aparte-space-5) var(--aparte-space-6);
+    background: var(--aparte-terminal-bg, var(--aparte-surface-1));
+    color: var(--aparte-terminal-ink, var(--aparte-text));
+    font-family: var(--aparte-code-font-family);
+    font-size: var(--aparte-font-size-sm);
+    line-height: var(--aparte-code-block-line-height);
+    font-variant-ligatures: none;
+    text-align: start;
+    cursor: text;
+}
+
+aparte-shell[hidden],
+aparte-shell [hidden] {
+    display: none;
+}
+
+.aparte-shell-entry > .aparte-terminal-output {
+    max-block-size: none;
+    padding: 0;
+    overflow: visible;
+}
+
+.aparte-shell-line,
+.aparte-shell-prompt {
+    display: flex;
+    align-items: baseline;
+}
+
+.aparte-shell-command {
+    flex: 1;
+    min-inline-size: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.aparte-shell-cwd {
+    flex: none;
+    color: var(--aparte-terminal-green, var(--aparte-success-ink));
+}
+
+/* A mark, and not a word: it is neither read nor copied. */
+.aparte-shell-cwd::after {
+    content: '\00a0$\00a0';
+    content: '\00a0$\00a0' / '';
+    color: var(--aparte-text-muted);
+}
+
+/* The line being typed is the screen's, not a field in it: the caret is what shows it. */
+.aparte-shell-input {
+    flex: 1;
+    min-inline-size: 4ch;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+}
+
+/* A command runs: the keyboard is still there, for Ctrl C, and there is nothing to type yet. */
+aparte-shell[data-busy] .aparte-shell-prompt {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.aparte-shell-stop {
+    position: sticky;
+    inset-block-start: 0;
+    float: inline-end;
+    cursor: pointer;
+}
+
+.aparte-shell-end {
+    display: flex;
+    align-items: center;
+    gap: var(--aparte-space-3);
+    color: var(--aparte-text-muted);
+    font-family: var(--aparte-font-family);
+}
+
+aparte-shell a {
+    color: inherit;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}

@@ -1,11 +1,11 @@
 /**
- * The repository the agent works in: spanwise, a small, fictional TypeScript library that reads
- * human durations ("1h 30m") as milliseconds. Its files live in memory, and `runTests` plays the
- * part of the test runner, so the tools (tools.ts) behave like real ones: a fix the agent writes
- * is what makes the next run pass.
+ * The repository the agent works in: spanwise, a small timesheet whose durations are typed as people
+ * say them ("1h 30m", "1.5h"). Its files live in memory and are what everything here runs: the page
+ * the browser shows and the tests are built from them as they are (sandbox.ts), so a change to a file
+ * changes both.
  *
- * The bug the agent is asked about, issue #42: `parse('1.5h')` returns one hour, because the
- * amount goes through `parseInt`, which stops at the decimal point.
+ * The bug the agent is asked about, issue #42: `parse('1.5h')` returns one hour, because the amount
+ * goes through `parseInt`, which stops at the decimal point. On the page, "1.5h" reads 60 min.
  */
 
 export type Files = Map<string, string>;
@@ -13,17 +13,17 @@ export type Files = Map<string, string>;
 const PARSE = `/**
  * parse() — a human duration ("1h 30m", "90s", "1.5h") to milliseconds.
  */
-import { UNITS, type Unit } from './units';
+import { UNITS } from './units.js';
 
 /** An amount and its unit, with optional space between: \`90s\`, \`1.5h\`, \`2 d\`. */
 const TOKEN = /(\\d+(?:\\.\\d+)?)\\s*(ms|s|m|h|d)/g;
 
-export function parse(input: string): number {
+export function parse(input) {
     const text = input.trim().toLowerCase();
     if (text === '') throw new RangeError('Empty duration');
 
     let total = 0;
-    const rest = text.replace(TOKEN, (_, amount: string, unit: Unit) => {
+    const rest = text.replace(TOKEN, (_, amount, unit) => {
         total += parseInt(amount, 10) * UNITS[unit];
         return '';
     });
@@ -36,15 +36,15 @@ export function parse(input: string): number {
 const FORMAT = `/**
  * format() — milliseconds to the shortest human form: 5_400_000 → "1h 30m".
  */
-import { UNITS } from './units';
+import { UNITS } from './units.js';
 
-const ORDER = ['d', 'h', 'm', 's', 'ms'] as const;
+const ORDER = ['d', 'h', 'm', 's', 'ms'];
 
-export function format(ms: number): string {
+export function format(ms) {
     if (!Number.isFinite(ms) || ms < 0) throw new RangeError(\`Cannot format \${ms}\`);
     if (ms === 0) return '0s';
 
-    const parts: string[] = [];
+    const parts = [];
     let rest = ms;
     for (const unit of ORDER) {
         const count = Math.floor(rest / UNITS[unit]);
@@ -62,18 +62,166 @@ export const UNITS = {
     m: 60_000,
     h: 3_600_000,
     d: 86_400_000,
-} as const;
-
-export type Unit = keyof typeof UNITS;
+};
 `;
 
-const INDEX = `export { parse } from './parse';
-export { format } from './format';
-export { UNITS, type Unit } from './units';
+const PAGE = `/** The timesheet: what was done, how long it took as you would say it, and the day's total. */
+import { format } from './format.js';
+import { parse } from './parse.js';
+import { UNITS } from './units.js';
+
+const day = [
+    { task: 'Client call', spent: '45m' },
+    { task: 'Quarterly report', spent: '1.5h' },
+    { task: 'Design review', spent: '1h 10m' },
+];
+
+const list = document.querySelector('ol');
+const total = document.querySelector('output');
+const bar = document.querySelector('.bar');
+const form = document.querySelector('form');
+
+/** A duration that cannot be read counts for nothing, and says so on its line. */
+function read(spent) {
+    try {
+        return parse(spent);
+    } catch {
+        return null;
+    }
+}
+
+function draw() {
+    const times = day.map((entry) => read(entry.spent));
+    const sum = times.reduce((all, ms) => all + (ms ?? 0), 0);
+    total.textContent = format(sum);
+    bar.replaceChildren(...times.map((ms) => {
+        const part = document.createElement('i');
+        part.style.flexGrow = String((ms ?? 0) / (sum || 1));
+        return part;
+    }));
+    times.forEach((ms, i) => {
+        const said = list.children[i].querySelector('span');
+        said.textContent = ms === null ? 'not a duration' : \`\${Math.round(ms / UNITS.m)} min\`;
+        said.classList.toggle('wrong', ms === null);
+    });
+}
+
+function add(entry) {
+    const row = document.createElement('li');
+    const task = document.createElement('b');
+    task.textContent = entry.task;
+    const spent = document.createElement('input');
+    spent.value = entry.spent;
+    spent.setAttribute('aria-label', \`Time spent on \${entry.task}\`);
+    spent.addEventListener('input', () => { entry.spent = spent.value; draw(); });
+    row.append(task, spent, document.createElement('span'));
+    list.append(row);
+}
+
+form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { task, spent } = form.elements;
+    if (!task.value.trim() || !spent.value.trim()) return;
+    const entry = { task: task.value.trim(), spent: spent.value.trim() };
+    day.push(entry);
+    add(entry);
+    draw();
+    form.reset();
+    task.focus();
+});
+
+day.forEach(add);
+draw();
+`;
+
+const HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>Timesheet</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Wednesday</h1>
+        <output aria-label="Total"></output>
+      </header>
+      <div class="bar" aria-hidden="true"></div>
+      <ol></ol>
+      <form>
+        <input name="task" aria-label="Task" placeholder="What did you work on?">
+        <input name="spent" aria-label="Time spent" placeholder="1h 30m">
+        <button>Add</button>
+      </form>
+    </main>
+    <script type="module" src="/src/page.js"></script>
+  </body>
+</html>
+`;
+
+const STYLE = `:root {
+    --ink: #17211c;
+    --soft: #5c6861;
+    --line: #dfe5e1;
+    --paper: #f3f6f4;
+    --lead: #14594a;
+    font: 16px/1.5 ui-sans-serif, system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: clamp(1rem, 6vw, 3.5rem) 1rem; }
+
+main {
+    max-width: 34rem;
+    margin: auto;
+    padding: clamp(1.25rem, 5vw, 2.25rem);
+    background: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px rgb(23 33 28 / .06), 0 12px 32px rgb(23 33 28 / .08);
+}
+
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+h1 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+output { font-size: clamp(1.75rem, 8vw, 2.5rem); font-weight: 650; letter-spacing: -.03em; color: var(--lead); }
+
+.bar { display: flex; gap: 3px; height: .625rem; margin: 1rem 0 1.25rem; }
+.bar i { flex: 1 1 0; border-radius: 99px; background: var(--lead); transition: flex-grow .35s ease; }
+.bar i:nth-child(3n + 2) { background: #e0a13a; }
+.bar i:nth-child(3n) { background: #7fa99b; }
+
+ol { margin: 0; padding: 0; list-style: none; }
+li, form { display: grid; grid-template-columns: 1fr 6.5rem 6.5rem; align-items: center; gap: .75rem; border-top: 1px solid var(--line); }
+li { padding: .625rem 0; }
+li b { font-weight: 500; }
+li span { color: var(--soft); text-align: end; font-variant-numeric: tabular-nums; }
+li .wrong { color: #a3341f; }
+form { padding-top: 1rem; }
+
+input {
+    width: 100%;
+    padding: .45rem .65rem;
+    font: inherit;
+    color: inherit;
+    background: var(--paper);
+    border: 1px solid transparent;
+    border-radius: .5rem;
+}
+input:focus-visible { outline: 2px solid var(--lead); outline-offset: 1px; background: #fff; }
+
+button { padding: .45rem .9rem; font: inherit; font-weight: 600; color: #fff; background: var(--lead); border: 0; border-radius: .5rem; cursor: pointer; }
+button:hover { background: #0f473b; }
+
+@media (max-width: 26rem) {
+    li, form { grid-template-columns: 1fr 5rem 4.5rem; gap: .5rem; }
+}
 `;
 
 const PARSE_TEST = `import { describe, expect, it } from 'vitest';
-import { parse } from '../src/parse';
+import { parse } from '../src/parse.js';
 
 describe('parse', () => {
     it('reads a single unit', () => {
@@ -98,8 +246,8 @@ describe('parse', () => {
 `;
 
 const FORMAT_TEST = `import { describe, expect, it } from 'vitest';
-import { format } from '../src/format';
-import { parse } from '../src/parse';
+import { format } from '../src/format.js';
+import { parse } from '../src/parse.js';
 
 describe('format', () => {
     it('writes the largest units first', () => {
@@ -123,16 +271,14 @@ describe('format', () => {
 const PACKAGE = `{
   "name": "spanwise",
   "version": "0.4.1",
-  "description": "Human durations to milliseconds and back.",
+  "description": "A timesheet that reads durations as you say them.",
   "type": "module",
-  "exports": "./dist/index.js",
-  "types": "./dist/index.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "dev": "vite",
     "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "^5.6.0",
+    "vite": "^7.0.0",
     "vitest": "^3.2.0"
   },
   "license": "MIT"
@@ -141,12 +287,10 @@ const PACKAGE = `{
 
 const README = `# spanwise
 
-Human durations to milliseconds and back. No dependencies.
+A timesheet that reads durations as you say them. No dependencies.
 
-    import { parse, format } from 'spanwise';
-
-    parse('1h 30m');    // 5400000
-    format(5_400_000);  // '1h 30m'
+    pnpm dev     the page, on http://localhost:5173
+    pnpm test    the tests
 
 Units: ms, s, m, h, d. Amounts may be decimal: parse('1.5h').
 `;
@@ -154,99 +298,24 @@ Units: ms, s, m, h, d. Amounts may be decimal: parse('1.5h').
 /** The repository as the branch stands before the agent touches it, in the order the tree lists it. */
 export function initialFiles(): Files {
     return new Map([
-        ['src/format.ts', FORMAT],
-        ['src/index.ts', INDEX],
-        ['src/parse.ts', PARSE],
-        ['src/units.ts', UNITS_FILE],
-        ['tests/format.test.ts', FORMAT_TEST],
-        ['tests/parse.test.ts', PARSE_TEST],
+        ['src/format.js', FORMAT],
+        ['src/page.js', PAGE],
+        ['src/parse.js', PARSE],
+        ['src/units.js', UNITS_FILE],
+        ['tests/format.test.js', FORMAT_TEST],
+        ['tests/parse.test.js', PARSE_TEST],
+        ['index.html', HTML],
         ['package.json', PACKAGE],
         ['README.md', README],
+        ['style.css', STYLE],
     ]);
 }
 
 /** The highlighter's name for a file's language. */
 export function languageOf(path: string): string {
-    if (path.endsWith('.ts')) return 'typescript';
+    if (path.endsWith('.js')) return 'javascript';
     if (path.endsWith('.json')) return 'json';
+    if (path.endsWith('.html')) return 'html';
+    if (path.endsWith('.css')) return 'css';
     return 'text';
-}
-
-interface TestFile {
-    path: string;
-    tests: string[];
-    /** The test that fails while `parse` still truncates decimals, if this file has one. */
-    decimalTest?: string;
-}
-
-const SUITES: TestFile[] = [
-    {
-        path: 'tests/format.test.ts',
-        tests: ['writes the largest units first', 'writes zero as 0s', 'keeps milliseconds', 'throws on a negative duration', 'round-trips with parse'],
-    },
-    {
-        path: 'tests/parse.test.ts',
-        tests: ['reads a single unit', 'adds several units', 'reads decimal amounts', 'ignores case and spaces', 'throws on an empty string', 'throws on an unknown unit'],
-        decimalTest: 'reads decimal amounts',
-    },
-];
-
-/** A stretch of what the runner prints, in the colour a terminal gives it: 31 red, 32 green, 36 cyan, 90 grey. */
-const ink = (code: 31 | 32 | 36 | 90, text: string): string => `\u001b[${code}m${text}\u001b[39m`;
-const badge = (text: string): string => `\u001b[30;41m ${text} \u001b[0m`;
-
-/**
- * What `pnpm test [file]` prints for the files as they are, and how it ends. The decimal test
- * passes once `src/parse.ts` no longer reads the amount with `parseInt`.
- */
-export function runTests(files: Files, only?: string): { output: string; exitCode: number } {
-    const fixed = !files.get('src/parse.ts')?.includes('parseInt(amount');
-    const suites = SUITES.filter((s) => !only || s.path === only);
-    if (suites.length === 0) return { output: `No test files found, exiting with code 1\nfilter: ${only}`, exitCode: 1 };
-
-    const lines = [ink(90, `> vitest run${only ? ` ${only}` : ''}`), ''];
-    let failed = 0;
-    let passed = 0;
-    for (const suite of suites) {
-        const failing = !fixed && suite.decimalTest ? suite.decimalTest : undefined;
-        const count = suite.tests.length;
-        lines.push(failing
-            ? ` ${ink(31, '❯')} ${suite.path} ${ink(90, `(${count} tests |`)} ${ink(31, '1 failed')}${ink(90, ') 7ms')}`
-            : ` ${ink(32, '✓')} ${suite.path} ${ink(90, `(${count} tests) 5ms`)}`);
-        for (const test of suite.tests) {
-            if (test === failing) {
-                lines.push(ink(31, `   × ${test}`), ink(31, '     → expected 3600000 to be 5400000'));
-                failed++;
-            } else {
-                if (failing) lines.push(`   ${ink(32, '✓')} ${test}`);
-                passed++;
-            }
-        }
-    }
-    if (failed > 0) {
-        lines.push(
-            '',
-            `${badge('FAIL')} tests/parse.test.ts > parse > reads decimal amounts`,
-            ink(31, 'AssertionError: expected 3600000 to be 5400000'),
-            '',
-            ` ${ink(36, '❯')} tests/parse.test.ts:12:31`,
-            `${ink(90, '     11|')}     it('reads decimal amounts', () => {`,
-            `${ink(90, '     12|')}         expect(parse('1.5h')).toBe(5_400_000);`,
-            `${ink(90, '       |')}                               ${ink(31, '^')}`,
-        );
-    }
-    const failedFiles = failed > 0 ? 1 : 0;
-    lines.push(
-        '',
-        ` Test Files  ${tally(failedFiles, suites.length - failedFiles)}`,
-        `      Tests  ${tally(failed, passed)}`,
-        `   Duration  ${380 + 40 * suites.length}ms`,
-    );
-    return { output: lines.join('\n'), exitCode: failed > 0 ? 1 : 0 };
-}
-
-/** "1 failed | 5 passed (6)", the runner's summary line. */
-function tally(failed: number, passed: number): string {
-    const parts = [failed ? ink(31, `${failed} failed`) : '', passed ? ink(32, `${passed} passed`) : ''].filter(Boolean);
-    return `${parts.join(' | ')} ${ink(90, `(${failed + passed})`)}`;
 }

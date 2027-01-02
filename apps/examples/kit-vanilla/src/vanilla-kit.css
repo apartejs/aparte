@@ -7,6 +7,9 @@
 .kv-menu, .kv-dialog { position: fixed; z-index: 50; background: #fff; color: #111; border: 1px solid #888; border-radius: 8px; padding: 6px; font: 13px system-ui; animation: kv-in .06s; }
 .kv-menu { display: flex; flex-direction: column; min-width: 140px; }
 .kv-item { display: block; text-align: start; padding: 5px 8px; border: 0; background: none; font: inherit; }
+.kv-item:has(> kbd) { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+.kv-item > kbd { grid-area: 1 / 2; font-size: 11px; color: #555; white-space: nowrap; }
+.kv-item > small { grid-column: 1; }
 .kv-item:focus { outline: 2px solid #06c; }
 .kv-veil { position: fixed; inset: 0; z-index: 50; background: #0004; }
 .kv-dialog { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 360px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 14px; }

@@ -14,13 +14,20 @@ const reported = new WeakSet<object>();
  * What the config's tool-line providers say about this call (`setToolLineProvider`, then
  * each `registerToolLineProvider` in order — the first to answer wins), or `undefined` when
  * there is none, none says anything, or a throwing one is the only one — the default line
- * then. Called at every draw, update and relabel, never stored: its words follow the locale.
+ * then. Where the call opens is asked apart: the first to give an `open` gives it, whoever wrote the line.
+ * Called at every draw, update and relabel, never stored: its words follow the locale.
  */
 export function toolLineOf(segment: AparteToolCallSegment, config: AparteConfig): AparteToolLine | undefined {
+    let line: AparteToolLine | undefined;
+    let open: AparteToolLine['open'];
     for (const provider of config.getToolLineProviders()) {
         try {
-            const line = provider(segment);
-            if (line && typeof line === 'object') return line;
+            const said = provider(segment);
+            if (!said || typeof said !== 'object') continue;
+            open ??= said.open;
+            // One that only says where it opens leaves the line to the next.
+            if (!line && Object.keys(said).some((key) => key !== 'open')) line = said;
+            if (line && open) break;
         } catch (err) {
             if (!reported.has(provider)) {
                 reported.add(provider);
@@ -28,7 +35,7 @@ export function toolLineOf(segment: AparteToolCallSegment, config: AparteConfig)
             }
         }
     }
-    return undefined;
+    return open && line?.open !== open ? { ...line, open } : line;
 }
 
 /**

@@ -166,12 +166,16 @@ describe('on the real manifest', () => {
 
     it('has every element, the chat among them: a raw `<aparte-chat>` is a tag too', () => {
         expect(real.map((m) => m.tag)).toEqual(elements.map((e: { tagName: string }) => e.tagName));
-        expect(real).toHaveLength(21);
+        expect(real).toHaveLength(23);
     });
 
     it('finds the properties a template has to bind: the list the issue could not bind, and its row hook', () => {
         const withProperties = real.filter((m) => m.properties.length);
-        expect(withProperties.map((m) => [m.tag, m.properties.map((p) => p.name)])).toEqual([['aparte-conversation-list', ['conversations', 'moveTargets', 'renderMeta']]]);
+        expect(withProperties.map((m) => [m.tag, m.properties.map((p) => p.name)])).toEqual([
+            ['aparte-browser', ['resolve', 'starts']],
+            ['aparte-conversation-list', ['conversations', 'moveTargets', 'renderMeta']],
+            ['aparte-views', ['restore']],
+        ]);
     });
 });
 

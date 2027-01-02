@@ -42,7 +42,14 @@ async function open(page: Page, kit: Kit, query = ''): Promise<void> {
     await page.waitForFunction(() => document.documentElement.dataset['realchat'] === 'ready');
     await page.addScriptTag({ content: await (script ??= placesInPage()) });
 }
-const put = (page: Page, name: string): Promise<void> => page.evaluate((n) => window.places.put(n), name);
+/**
+ * Put, then asked about until it is there. Chrome can lose the answer it waits for itself when it clears
+ * its memory just then ("Promise was collected", which Playwright reads as a page that left).
+ */
+async function put(page: Page, name: string): Promise<void> {
+    await page.evaluate((n) => { void window.places.put(n); }, name);
+    await expect.poll(() => page.evaluate(() => window.places.placed), `${name} is on the page`).toBe(name);
+}
 
 /** What the app was asked, one line an act. */
 const acts = (page: Page): Promise<string[]> => page.evaluate(() => window.places.acts);
@@ -383,6 +390,110 @@ const inPlace = (page: Page): Promise<boolean> => page.evaluate(() => !!document
 
 /** The places with gestures of their own. */
 const GESTURES: Record<string, (page: Page) => Promise<void>> = {
+    'the views beside the chat: a tab each, as many as wanted, down to none and back': async (page) => {
+        const before = await empty(page);
+        await put(page, 'views');
+        const views = page.locator('aparte-views');
+        const row = views.getByRole('toolbar', { name: 'Beside the chat' });
+        const tab = (name: string): Locator => row.getByRole('button', { name, exact: true });
+        const on = (name: string): Promise<void> => expect(tab(name)).toHaveAttribute('aria-pressed', 'true');
+        const plus = views.getByRole('button', { name: 'Open a view', exact: true });
+        // Vuetify opens nothing in the 50 ms after a menu closed. Counted in the page, after its own count began.
+        const handsPace = (): Promise<void> => page.evaluate(() => new Promise<void>((done) => { setTimeout(done, 100); }));
+        const pick = async (name: RegExp): Promise<void> => {
+            await handsPace();
+            await plus.focus();
+            await page.keyboard.press('Enter');
+            // A library gives the focus to its first entry a moment after the menu is drawn. Sooner than that,
+            // the key meant for this entry goes to that one: no hand is that quick, a busy machine's robot is.
+            await expect(page.locator('[role^="menuitem"]:focus')).toHaveCount(1);
+            await page.getByRole('menuitem', { name }).press('Enter');
+            await expect(page.getByRole('menu')).toHaveCount(0);
+        };
+        // Nothing open: the kinds, each with its shortcut, which is not in its name.
+        await expect(views.getByRole('button', { name: 'Changes +4 −1', exact: true })).toHaveAttribute('aria-keyshortcuts', 'Ctrl+Shift+Y');
+        await views.getByRole('button', { name: 'Notes', exact: true }).click();
+        await on('Notes');
+        await pick(/^Notes/);
+        await on('Notes 2');
+        await expect(views.getByText('The notes').filter({ visible: true })).toHaveCount(1);
+        await pick(/^Changes/);
+        await pick(/^Notes/);
+        await pick(/^Changes/);
+        await on('Changes');
+        await expect(views.locator('.aparte-views__tab')).toHaveCount(4);
+
+        // The list says the shortcut at the far edge, on the line of the name, and the page hears it.
+        await handsPace();
+        await plus.click();
+        const entry = page.getByRole('menuitem', { name: /^Notes/ });
+        await expect(entry).toHaveAttribute('aria-keyshortcuts', 'Ctrl+Shift+U');
+        const line = await entry.evaluate((el) => {
+            const said = [...el.querySelectorAll('*')].reverse().find((one) => one.textContent === 'Ctrl+Shift+U')!;
+            const [box, keys] = [el.getBoundingClientRect(), said.getBoundingClientRect()];
+            return { shown: keys.width > 0, end: box.right - keys.right, tall: Math.round(keys.height), middle: Math.abs((box.top + box.bottom) / 2 - (keys.top + keys.bottom) / 2) };
+        });
+        expect.soft(line.shown, 'the shortcut is shown').toBe(true);
+        expect.soft(line.end, 'at the far edge').toBeLessThan(40);
+        expect.soft(line.middle, 'on the line of the name').toBeLessThan(6);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+        await page.keyboard.press('Control+Shift+U');
+        await on('Notes 3');
+
+        // More than the row can hold: it scrolls, on one line, the one shown in sight and the + after it.
+        for (let i = 0; i < 4; i++) await pick(/^Notes/);
+        await on('Notes 7');
+        await waitForStill(page, { selector: '.aparte-views__bar' });
+        const fits = await views.evaluate((el) => {
+            const row = el.querySelector('.aparte-views__tabs')!;
+            const box = (at: Element): DOMRect => at.getBoundingClientRect();
+            const [bar, shown, add] = [box(row), box(el.querySelector('.aparte-views__tab[data-shown]')!), box(el.querySelector('.aparte-views__add')!)];
+            const tabs = [...el.querySelectorAll('.aparte-views__tab')].map(box);
+            return {
+                scrolls: row.scrollWidth > row.clientWidth, oneLine: row.scrollHeight <= row.clientHeight + 1 && new Set(tabs.map((tab) => Math.round(tab.top))).size === 1,
+                inSight: shown.left >= bar.left - 1 && shown.right <= bar.right + 1, plus: add.left >= bar.right - 1 && add.right <= box(el).right + 1,
+                stops: [...row.querySelectorAll<HTMLElement>('button, [role="button"], a[href]')].filter((one) => one.tabIndex === 0).length,
+                crossInside: tabs.every((tab, i) => { const cross = box(el.querySelectorAll('.aparte-views__cross')[i]!); return cross.right <= tab.right + 1 && cross.left >= tab.left; }),
+            };
+        });
+        expect.soft(fits).toEqual({ scrolls: true, oneLine: true, inSight: true, plus: true, stops: 1, crossInside: true });
+        expect.soft(await violations(page, 'aparte-views')).toEqual([]);
+
+        // By the keys: along the row, and closed from it, the focus beside what went.
+        await tab('Notes 7').focus();
+        await page.keyboard.press('Home');
+        await expect(tab('Notes')).toBeFocused();
+        await page.keyboard.press('ArrowRight');
+        await expect(tab('Notes 2')).toBeFocused();
+        await on('Notes 7');
+        await page.keyboard.press('Delete');
+        await expect(tab('Notes 2')).toHaveCount(0);
+        await expect(tab('Changes')).toBeFocused();
+        await row.getByRole('button', { name: 'Close Notes 7', exact: true }).click();
+        await on('Notes 6');
+        expect(await acts(page)).toEqual([]);
+
+        // A page and a terminal, in the same boxes.
+        await pick(/^Browser/);
+        await views.getByRole('button', { name: 'Run it' }).click();
+        await expect(page.frameLocator('aparte-browser iframe').getByRole('heading', { name: 'It runs' })).toBeVisible();
+        await expect(views.getByRole('textbox', { name: 'Address of the page' })).toHaveValue('http://localhost:5173/');
+        await expect(views.getByRole('button', { name: 'Back', exact: true })).toBeDisabled();
+        expect.soft(await violations(page, '.aparte-browser__bar')).toEqual([]);
+        await pick(/^Terminal/);
+        await expect(views.getByRole('textbox', { name: 'Command' })).toBeFocused();
+        await page.keyboard.type('false');
+        await page.keyboard.press('Enter');
+        await expect(views.locator('aparte-shell')).toContainText('exit 1');
+
+        // The last one closes, and the pane with it.
+        const crosses = views.locator('.aparte-views__cross').getByRole('button');
+        while (await crosses.count()) await crosses.first().click();
+        await expect(views).toBeHidden();
+        await clear(page);
+        await expect.poll(() => roles(page)).toEqual(before);
+    },
     'a document being written: Copy answers, the rest waits for its end': async (page) => {
         await put(page, 'document being written');
         const button = (name: string | RegExp): Locator => card(page).getByRole('button', { name, exact: true });

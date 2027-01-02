@@ -42,6 +42,8 @@ export interface MenuItem {
     checked: boolean | null;
     /** Stays open after the pick. */
     keepOpen: boolean;
+    /** Its shortcut, as a button's: at the far edge, shown and announced, not in the name. The page hears it, not the menu. */
+    keys: string | null;
 }
 export type MenuEntry =
     | MenuItem

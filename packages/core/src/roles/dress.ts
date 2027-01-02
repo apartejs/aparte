@@ -20,7 +20,7 @@ export function kitFor(at: Element | AparteConfig): AparteKit | null {
 
 type ButtonLook = Partial<Omit<RoleAsk<HTMLElement>['button'], 'label' | 'onAct'>>;
 const none = (): void => {};
-const ROW: MenuEntry = { kind: 'item', id: '', label: '', description: null, icon: null, tone: 'neutral', disabled: false, checked: null, keepOpen: false };
+const ROW: MenuEntry = { kind: 'item', id: '', label: '', description: null, icon: null, tone: 'neutral', disabled: false, checked: null, keepOpen: false, keys: null };
 const dialogOf = (size: Size): RoleProps<HTMLElement>['dialog'] => ({
     kind: 'dialog', title: '', description: null, closeLabel: '', size, content: null, actions: [], open: true, onOpenChange: none, onClosed: none, onAct: none,
 });

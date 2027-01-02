@@ -4,7 +4,7 @@
  * `placesInPage()` (`e2e/tools/scenes.mjs`): the plugins run on that page's own core, so one file
  * serves every kit app and none of them has to know a plugin. It leaves `window.places`.
  */
-import type { AparteChatRequest, AparteMessage, AparteSegment } from '@aparte/core';
+import type { AparteBrowser, AparteChatRequest, AparteMessage, AparteSegment, AparteViews } from '@aparte/core';
 import { setupApproval } from '@aparte/plugin-approval';
 import { setupArtifacts } from '@aparte/plugin-artifacts';
 import '@aparte/plugin-artifacts/panel';
@@ -40,6 +40,7 @@ export const OURS: Record<string, string> = {
     'aparte-triggers [role="listbox"], aparte-triggers [role="option"]': 'the list of "/": the focus stays in the message',
     // Whole things of ours, with their own sheet.
     'aparte-composer-input [contenteditable], aparte-chat-bubble [contenteditable]': 'the message being written, and one being edited',
+    '.aparte-shell-input, .aparte-shell-stop, .aparte-shell-again': 'the screen of a terminal: the line being typed is a line of it',
     '.aparte-conv-item__select': 'a conversation: a row, not a button',
     '.aparte-scroll-rail__tick': 'the marks of the rail',
     '.aparte-citation-card, .aparte-citation-card button': 'the card of a source',
@@ -159,6 +160,36 @@ function diff(): HTMLElement {
 }
 /** The view of the sub-agent of the reply on screen. */
 const view = (): HTMLElement => make('aparte-subagent-view', { closable: '', for: window.realchat.chat.id || (window.realchat.chat.id = 'the-chat'), 'message-id': 'a1', 'agent-id': 'g1' });
+/** What opens beside a chat: a kind that opens many times, one that opens once, a page and a terminal. */
+const views = (...open: string[]): HTMLElement => {
+    const el = make<AparteViews>('aparte-views', { for: window.realchat.chat.id || (window.realchat.chat.id = 'the-chat') });
+    el.style.blockSize = '340px';
+    const text = (label: string) => (box: HTMLElement): { update(): void; destroy(): void } => {
+        box.append(Object.assign(document.createElement('p'), { textContent: `The ${label}` }));
+        return { update() {}, destroy() {} };
+    };
+    const element = <T extends HTMLElement>(tag: string, ready: (one: T) => void) => (box: HTMLElement): { update(): void; destroy(): void; focus(): void } => {
+        const one = make<T>(tag);
+        ready(one);
+        box.append(one);
+        return { update() {}, destroy() {}, focus: () => one.focus() };
+    };
+    // Told once it is an element: a framework's page may bring it a turn later.
+    void customElements.whenDefined('aparte-views').then(() => {
+        el.registerView({ id: 'changes', label: 'Changes', icon: 'edit', keys: 'Ctrl+Shift+Y', unique: true, hint: '+4 −1', mount: text('changes') });
+        el.registerView({ id: 'browser', label: 'Browser', icon: 'maximize', mount: element<AparteBrowser>('aparte-browser', (one) => {
+            one.resolve = (url) => (url.includes(':5173') ? { srcdoc: '<h1>It runs</h1>', title: 'It runs' } : { refused: 'Nothing answers there.' });
+            one.starts = [{ label: 'Run it', description: 'And open the page', icon: 'terminal', act: () => { one.url = 'localhost:5173'; } }];
+        }) });
+        el.registerView({ id: 'notes', label: 'Notes', icon: 'file', keys: 'Ctrl+Shift+U', mount: text('notes') });
+        el.registerView({ id: 'terminal', label: 'Terminal', icon: 'terminal', mount: element<HTMLElement & { run: unknown }>('aparte-shell', (one) => {
+            one.run = (line: string, { write }: { write(text: string): void }) => { write(`${line}: done`); return { exitCode: line === 'false' ? 1 : 0 }; };
+        }) });
+        el.visible = true;
+        for (const kind of open) el.open(kind);
+    });
+    return el;
+};
 const launcher = (): HTMLElement => {
     const el = make('aparte-launcher', { heading: 'Help', maximizable: 'panel' });
     el.append(Object.assign(document.createElement('p'), { textContent: 'The card' }));
@@ -211,6 +242,7 @@ const PLACES: Record<string, () => void | Promise<void>> = {
     agent: async () => { window.realchat.show([user(), reply(AGENT)]); await drawn(); beside(view()); },
     diff: () => beside(diff()),
     launcher: () => beside(launcher()),
+    views: () => beside(views()),
     modes: () => inComposer('aparte-approval-mode'),
     pictures: () => window.realchat.show([user(), reply({ type: 'card', card: 'media', data: { variant: 'strip', title: 'Trip', items: [0, 1, 2].map((i) => ({ src: picture(i), title: `Picture ${i}` })) } }, { type: 'text', content: CITED })]),
     slash,
@@ -246,7 +278,7 @@ const PLACES: Record<string, () => void | Promise<void>> = {
         (composer() as HTMLElement & { addAttachments(files: File[]): void }).addAttachments([new File(['x'], 'a.txt', { type: 'text/plain' })]);
         slash();
         await drawn();
-        beside(panel(), view(), diff(), gauge(), launcher());
+        beside(panel(), view(), diff(), gauge(), views('terminal', 'browser', 'notes'), launcher());
         // A summary the gauge can ask for, and a passage that can be quoted.
         config.setCompactor({ compact: () => new Promise(() => {}), settled: async () => {}, preview: () => ({ messages: 4, tokens: 5200 }) } as unknown as Parameters<typeof config.setCompactor>[0]);
         core.setupQuoteSelection();
@@ -256,6 +288,8 @@ const PLACES: Record<string, () => void | Promise<void>> = {
 export interface Places {
     /** Puts one of the places below, by its name. */
     put(name: string): Promise<void>;
+    /** The last one put, once it is there; or what went wrong. */
+    placed: string | null;
     /** Takes away what `put` put, and any word a test changed. */
     clear(): Promise<void>;
     count: typeof count;
@@ -306,10 +340,17 @@ HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
 };
 
 window.places = {
+    placed: null,
     async put(name) {
-        const place = PLACES[name];
-        if (!place) throw new Error(`no place is called "${name}"`);
-        await place();
+        window.places.placed = null;
+        try {
+            const place = PLACES[name];
+            if (!place) throw new Error(`no place is called "${name}"`);
+            await place();
+            window.places.placed = name;
+        } catch (error) {
+            window.places.placed = String(error);
+        }
     },
     async clear() {
         const { frame, show } = window.realchat;

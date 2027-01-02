@@ -28,7 +28,10 @@ export type { AparteUiProps, AparteUiHandle } from './types.js';
 import AparteToolUI from './components/AparteToolUI.vue';
 import AparteSegmentUI from './components/AparteSegmentUI.vue';
 export { AparteToolUI, AparteSegmentUI };
-export type { AparteToolCallView } from '@aparte/core';
+// And as a view beside the chat, a tab each.
+import AparteViewUI from './components/AparteViewUI.vue';
+export { AparteViewUI };
+export type { AparteToolCallView, AparteView } from '@aparte/core';
 // For `compilerOptions.isCustomElement`, so templates can use the elements without a warning.
 export { isAparteElement } from './is-aparte-element.js';
 

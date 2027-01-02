@@ -59,6 +59,7 @@ import './styles/shell/sidebar.css';
 import './styles/shell/app-header.css';
 import './styles/shell/app-shell.css';
 import './styles/shell/split.css';
+import './styles/shell/views.css';
 import './styles/prose.css';
 import './styles/responsive.css';
 
@@ -234,6 +235,8 @@ export type {
     AparteScrollRailAttributes,
     AparteSidebarAttributes,
     AparteSplitAttributes,
+    AparteBrowserAttributes,
+    AparteViewsAttributes,
     AparteLauncherAttributes,
     AparteSuggestionsAttributes,
 } from './types/index.js';
@@ -289,6 +292,9 @@ export { AparteSidebar } from './components/index.js';
 export type { AparteSidebarToggleDetail } from './components/index.js';
 export { AparteSplit } from './components/index.js';
 export type { AparteSplitResizeDetail } from './components/index.js';
+export { AparteBrowser, AparteViews, registerView } from './components/index.js';
+export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
+export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserStart } from './components/index.js';
 export { AparteLauncher } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 

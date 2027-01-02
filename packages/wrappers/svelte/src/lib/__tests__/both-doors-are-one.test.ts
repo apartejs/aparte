@@ -21,7 +21,7 @@ describe('the two doors of @aparte/svelte', () => {
 
     it('hand out what an app of 1.x imported from /runes', () => {
         expect(Object.keys(root).sort()).toEqual([
-            'AparteChat', 'AparteConversations', 'AparteSegmentUI', 'AparteToolUI', 'AparteUi',
+            'AparteChat', 'AparteConversations', 'AparteSegmentUI', 'AparteToolUI', 'AparteUi', 'AparteViewUI',
             'createAparteClient', 'createAparteSession', 'createConversations', 'sessionMessage', 'sessionSnapshot',
         ]);
     });

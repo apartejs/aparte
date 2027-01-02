@@ -6,6 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -49,6 +50,7 @@ const state = (i: MenuItem) =>
       v-bind="state(e)"
       :data-aparte-part="e.id"
       :disabled="e.disabled"
+      :aria-keyshortcuts="e.keys ?? undefined"
       @select="pick($event, e)"
     >
       <Glyph :name="e.icon" />
@@ -57,6 +59,12 @@ const state = (i: MenuItem) =>
         ><span v-if="e.description" class="text-xs text-muted-foreground">{{
           e.description
         }}</span></span
+      >
+      <DropdownMenuShortcut
+        v-if="e.keys"
+        aria-hidden="true"
+        class="whitespace-nowrap"
+        >{{ e.keys }}</DropdownMenuShortcut
       >
     </component>
   </template>

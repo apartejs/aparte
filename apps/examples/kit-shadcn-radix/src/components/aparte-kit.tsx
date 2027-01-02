@@ -90,6 +90,7 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -398,6 +399,7 @@ const Entries = ({ list, act }: { list: readonly MenuEntry[]; act(id: string): v
     const same = {
       'data-aparte-part': e.id,
       disabled: e.disabled,
+      'aria-keyshortcuts': e.keys ?? undefined,
       onSelect: (ev: Event) => {
         if (e.keepOpen) ev.preventDefault()
         act(e.id)
@@ -413,6 +415,11 @@ const Entries = ({ list, act }: { list: readonly MenuEntry[]; act(id: string): v
           </span>
         ) : (
           e.label
+        )}
+        {e.keys && (
+          <DropdownMenuShortcut aria-hidden className="whitespace-nowrap">
+            {e.keys}
+          </DropdownMenuShortcut>
         )}
       </>
     )

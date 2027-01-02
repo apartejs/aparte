@@ -148,7 +148,9 @@ export function vanillaKit(fault: Fault | null = null): AparteKit {
                 type: 'button', class: 'kv-item', tabindex: '-1', [PART]: e.id,
                 role: checked === null || checked === undefined ? 'menuitem' : 'menuitemcheckbox',
                 'aria-checked': checked === null || checked === undefined ? null : String(checked),
-            }, e.label, e.kind === 'item' && e.description ? h('small', {}, e.description) : null);
+                'aria-keyshortcuts': e.kind === 'item' ? e.keys : null,
+            }, e.label, e.kind === 'item' && e.keys ? h('kbd', { 'aria-hidden': 'true' }, e.keys) : null,
+            e.kind === 'item' && e.description ? h('small', {}, e.description) : null);
             el.disabled = e.kind === 'item' && e.disabled;
             el.addEventListener('click', () => {
                 if (e.kind === 'sub') { subMenu = e.id; draw(); return; }

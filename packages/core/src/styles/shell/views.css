@@ -1,0 +1,182 @@
+/*
+ * aparte-views — what goes beside the chat, a tab each: a row, and one view under it.
+ *
+ * The row is the element's. Each view is a box the app fills: it takes the height that is left, and
+ * scrolls when what is in it is taller, unless that scrolls by itself.
+ */
+aparte-views {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--aparte-surface-1);
+  color: var(--aparte-text);
+}
+
+.aparte-views__view {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.aparte-views__view > * {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+}
+
+.aparte-views__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--aparte-space-2);
+  box-sizing: border-box;
+  min-block-size: var(--aparte-views-bar-height, 2.75rem);
+  padding-inline: var(--aparte-space-3);
+  border-block-end: var(--aparte-border-width) solid var(--aparte-border);
+}
+
+/* The tabs give way first, and scroll: the + stays right after the last one, and in reach. */
+.aparte-views__tabs {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--aparte-space-1);
+  min-inline-size: 0;
+  padding-block: var(--aparte-space-2);
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+/* One tab: the kit draws its name and its cross, the box holds them as one. */
+.aparte-views__tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  border-radius: var(--aparte-radius-sm);
+  white-space: nowrap;
+}
+
+.aparte-views__tab:hover {
+  background: var(--aparte-tint);
+}
+
+.aparte-views__tab[data-shown] {
+  background: var(--aparte-tint-strong);
+}
+
+.aparte-views__name,
+.aparte-views__cross {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* The box says which one is chosen: the button on it, whichever kit drew it, says it to a reader. */
+.aparte-views__tab > .aparte-views__name :is(button, [role='button']) {
+  background: none;
+  border-color: transparent;
+}
+
+/* On that ground, the ink that reads on it: the colour a library gives a chosen button was picked for its own. */
+.aparte-views__tab[data-shown] > .aparte-views__name :is(button, [role='button']) {
+  color: var(--aparte-text);
+}
+
+.aparte-views__cross :is(button, [role='button']):hover {
+  background: var(--aparte-tint-strong);
+}
+
+.aparte-views__cross {
+  margin-inline-start: calc(-1 * var(--aparte-space-2));
+  opacity: 0.55;
+}
+
+.aparte-views__tab:is(:hover, [data-shown], :focus-within) .aparte-views__cross {
+  opacity: 1;
+}
+
+/* A dot on the tab the agent works in, still there once it has finished, until it is looked at. */
+.aparte-views__tab[data-mark]::before,
+[data-aparte-views-toggle][data-mark]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--aparte-primary);
+  /* Cut out of whatever it stands on: an icon, in most kits. */
+  outline: 2px solid var(--aparte-surface-1);
+  pointer-events: none;
+}
+
+[data-aparte-views-toggle] {
+  position: relative;
+}
+
+[data-aparte-views-toggle][data-mark]::after {
+  inset-inline: auto 2px;
+}
+
+.aparte-views__tab[data-mark='working']::before,
+[data-aparte-views-toggle][data-mark='working']::after {
+  animation: aparte-pulse 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aparte-views__tab[data-mark='working']::before,
+  [data-aparte-views-toggle][data-mark='working']::after {
+    animation: none;
+  }
+}
+
+.aparte-views__needs {
+  margin-inline-start: auto;
+}
+
+/* Nothing open: the same list as the +, in the open. */
+.aparte-views__none {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  inline-size: min(100%, 24rem);
+  margin-inline: auto;
+  padding: clamp(var(--aparte-space-8), 12cqb, 6rem) var(--aparte-space-8) var(--aparte-space-8);
+  overflow: auto;
+}
+
+.aparte-views__title {
+  margin: 0 0 var(--aparte-space-6);
+  font-size: var(--aparte-font-size-lg);
+  font-weight: var(--aparte-font-weight-medium);
+  text-align: center;
+}
+
+.aparte-views__kind + .aparte-views__kind {
+  margin-block-start: var(--aparte-space-2);
+}
+
+.aparte-views__kind > * {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+/* The shortcut at the far edge, as quiet text: the list is read by its names. */
+.aparte-views__kind kbd {
+  margin-inline-start: auto;
+  border: 0;
+  background: none;
+  color: var(--aparte-text-muted);
+  font: inherit;
+  font-size: var(--aparte-font-size-sm);
+}
+
+aparte-views [hidden]:is(.aparte-views__view, .aparte-views__tabs, .aparte-views__add, .aparte-views__back, .aparte-views__needs, .aparte-views__none) {
+  display: none;
+}

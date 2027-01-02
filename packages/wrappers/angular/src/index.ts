@@ -12,6 +12,7 @@ export { AparteChatComponent } from './lib/aparte-chat.component';
 export { AparteBubbleDirective } from './lib/aparte-bubble.directive';
 // Your templates in tool calls and segments.
 export { AparteToolUIDirective, AparteSegmentUIDirective } from './lib/aparte-tool-ui.directive';
+export { AparteViewUIDirective } from './lib/aparte-view-ui.directive';
 export { AparteUiComponent } from './lib/aparte-ui.component';
 export type { AparteUiHandle, AparteUiProps } from './lib/aparte-ui.component';
 
@@ -48,6 +49,8 @@ export type {
     AparteChatImperativeApi,
     // What `let-tool` holds in an `aparteToolUI` template.
     AparteToolCallView,
+    // And `let-view` in an `aparteViewUI` template.
+    AparteView,
 } from '@aparte/core';
 
 // Re-export aparteGlobalConfig for direct access (config without `provideAparte`).

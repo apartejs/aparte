@@ -1,0 +1,118 @@
+---
+title: Shell
+description: A terminal to type in — a prompt, what each command writes, and the prompt again. Your app runs the commands.
+catalog:
+  group: chat
+  order: 14
+  claims:
+    elements: [aparte-shell]
+  demos: [shell]
+  tile: { width: 620, show: whole }
+---
+
+import Since from '../../../components/Since.astro';
+import Variant from '../../../components/catalog/Variant.astro';
+import ShellApi from '../../../generated/api/elements/aparte-shell.api.mdx';
+
+<Variant id="shell" caption="Type help. Then count, and stop it with Ctrl C or its button." />
+
+<Since v="2.0" />
+
+A person who works with an agent runs commands too. `<aparte-shell>` is their terminal: they type,
+Enter runs the line, and the next prompt comes.
+
+It runs nothing by itself. **Your app runs the command**, on your server, in a container, or in the
+page for a few commands of your own. What the agent runs is another thing, and has its own place: under
+its line in the chat, and in [`<aparte-terminal>`](/components/terminal/).
+
+```bash
+npm install @aparte/plugin-terminal @aparte/core
+```
+
+```ts
+import '@aparte/plugin-terminal';
+
+const shell = document.querySelector('aparte-shell')!;
+
+shell.cwd = '~/app';
+shell.run = async (line, { write, signal, cwd }) => {
+  const response = await fetch('/api/shell', { method: 'POST', body: JSON.stringify({ line, cwd }), signal });
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  for (let part = await reader.read(); !part.done; part = await reader.read()) write(part.value);
+  return { exitCode: 0 };
+};
+```
+
+`run` (`AparteShellRun`) takes the line, and what it needs to run it (`AparteShellContext`):
+
+- `write(text)` adds to what the command wrote, as it writes it, colours included;
+- `signal` is aborted when the person stops it, or the shell leaves the page;
+- `cwd` is the folder it runs in.
+
+The command goes on until `run` returns, or its promise settles. It says how it ended
+(`AparteShellEnd`): `exitCode`, and `cwd` when the shell has moved. Until `run` is set, there is no
+prompt.
+
+A command that needs a whole screen, such as `vim` or `top`, or that asks questions as it runs, needs a
+real terminal: put [xterm.js](https://xtermjs.org/) in the pane for those.
+
+## Links
+
+An address in what a command writes is a link. `aparte-shell-link` comes before it opens in a new tab,
+and `preventDefault()` keeps it: open the page beside the chat, in a [browser](/components/browser/).
+
+{/* doc-check: vanilla-only the event on the element held as a DOM node: in a framework it is the prop, or the binding, its spec gives (see below) */}
+```ts
+import '@aparte/plugin-terminal';
+
+document.querySelector('aparte-shell')!.addEventListener('aparte-shell-link', (event) => {
+  event.preventDefault();
+  document.querySelector('aparte-browser')!.url = event.detail.url;
+});
+```
+
+## From your code
+
+`execute(line)` runs a line as if it had been typed, after what runs already, and gives its exit code: 130
+when it was stopped.
+`stop()` stops it, `clear()` empties the screen, `write(text)` writes what no command wrote, a greeting
+for one, and `busy` says whether a command runs.
+
+## The keys
+
+| Key | What it does |
+| --- | --- |
+| <kbd>Enter</kbd> | Runs the line. |
+| <kbd>↑</kbd> <kbd>↓</kbd> | Go through the lines typed before. |
+| <kbd>Ctrl</kbd> <kbd>C</kbd> | Stops the command, and those that wait for its end. With text selected, copies it. |
+| <kbd>Ctrl</kbd> <kbd>L</kbd> | Empties the screen, as `clear` does. |
+
+While a command runs, a Stop button does the same as Ctrl C, for a hand with no keyboard. A command that
+failed or was stopped offers to run again. Several lines pasted at once run one after the other, and the
+last one waits for Enter.
+
+## In a framework
+
+The plugin exports `shellElement`, the element's spec, and every framework binds it as it binds
+[any plugin's element](/frameworks/elements/#your-own-element-or-a-plugins).
+
+## Customize
+
+Its colours are the [terminal's ten variables](/components/terminal/#customize), and its classes are
+`aparte-shell-*`. Its words follow the chat's language: `terminalShell`, `terminalInput`,
+`terminalStop`, `terminalAgain`, `terminalExit`.
+
+## API
+
+<ShellApi />
+
+## Accessibility
+
+- The shell is a region called "Terminal", unless you name it with `aria-label`; the line typed is a
+  field called "Command".
+- What commands write is a log, which a screen reader hears as it comes.
+
+## Related
+
+- [Terminal](/components/terminal/) — what the agent runs, in the chat and beside it.
+- [Views](/components/views/) — the tabs beside the chat, as many shells as wanted.

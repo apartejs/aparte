@@ -1477,7 +1477,8 @@ export class AparteConfig extends AparteLogicConfig {
      * holds, and return the function that removes it. The providers are asked in order — the
      * app's `setToolLineProvider` first, then these in the order they were added — and the
      * first one that answers a call wins, so a plugin registering its own never replaces the
-     * app's, nor another plugin's. Each call is a provider of its own, even with the same function.
+     * app's, nor another plugin's. `open` is asked apart: a provider that gives nothing else adds
+     * its Open button to the line another one writes. Each call is a provider of its own, even with the same function.
      * @example
      * const release = aparteGlobalConfig.registerToolLineProvider((segment) =>
      *     segment.toolCall.name === 'delegate' ? { activity: 'Reading the parser' } : undefined);

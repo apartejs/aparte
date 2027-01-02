@@ -14,10 +14,10 @@ import { diffTexts, formatUnifiedDiff } from '@aparte/plugin-diff';
 import type { Scenario, ScenarioStep, ScenarioSubagent, ScenarioTurn } from '@aparte/provider-scenario';
 import { initialFiles } from './repo';
 import { PLAN_TOOL, type PlanStep, type ToolName } from './tools';
-import { REVIEW_HEADING } from './workspace';
+import { REVIEW_HEADING } from './views';
 
 /** What the landing's showcase types, and the first suggestion. */
-export const PLAY_QUESTION = "Issue #42: parse('1.5h') returns one hour instead of ninety minutes. Find the cause and fix it.";
+export const PLAY_QUESTION = 'Issue #42: the timesheet reads 1.5h as 60 minutes instead of 90. Find the cause and fix it.';
 
 /** The starters under the empty chat: each one is a scripted path below. */
 export const SUGGESTIONS = [
@@ -32,8 +32,8 @@ const EXPLAIN = /how does|explain|walk me/i;
 const APPLY = /apply it|go ahead/i;
 const DELEGATE = /sub-?agents?\b/i;
 
-const FIX_EDIT = { path: 'src/parse.ts', find: 'parseInt(amount, 10)', replace: 'Number(amount)' };
-const PARSER_TESTS = 'pnpm test tests/parse.test.ts';
+const FIX_EDIT = { path: 'src/parse.js', find: 'parseInt(amount, 10)', replace: 'Number(amount)' };
+const PARSER_TESTS = 'pnpm test tests/parse.test.js';
 
 /** The patch the agent produces once the tests pass: the diff of its own edit. */
 const PATCH = (() => {
@@ -42,7 +42,7 @@ const PATCH = (() => {
 })();
 
 /**
- * The answer to a review sent from Changes (workspace.ts writes it, one line per comment): a
+ * The answer to a review sent from Changes (views.ts writes it, one line per comment): a
  * word on each comment, in the order they came. Written when the review arrives (`route`), since
  * what it says depends on what the reader wrote.
  */
@@ -50,7 +50,7 @@ const REVIEW: Scenario = { turn: '' };
 
 function answerOne(comment: string): string {
     if (/parseFloat/i.test(comment)) return '`parseFloat` would read `1.5h` too, stopping at the `h`. `Number` takes the amount the pattern captured, which is only digits and one dot, so the two read the same here and `Number` says what is meant.';
-    if (/\btests?\b/i.test(comment)) return "Agreed: I will add *reads a decimal minute* to `tests/parse.test.ts`, with `parse('0.5m')` as 30 000 ms, before the pull request.";
+    if (/\btests?\b/i.test(comment)) return "Agreed: I will add *reads a decimal minute* to `tests/parse.test.js`, with `parse('0.5m')` as 30 000 ms, before the pull request.";
     if (/\?\s*$/.test(comment)) return 'It is the one place the fraction was lost: no other code in `src/` reads the amount, so the change stays on this line.';
     return 'Noted. I will take it into account before I open the pull request.';
 }
@@ -85,14 +85,14 @@ const WRITE_FIX: ScenarioStep[] = [plan('done', 'done', 'in-progress'), { tool: 
 
 /**
  * The sub-agents the investigation is split between, each with its task and its own model's
- * turns. They call the page's real tools, so their reads open in Files and their test run lands
- * in Terminal, and their rows are drawn like the agent's own under each line (app.ts).
+ * turns. They call the page's real tools, so their test run lands in the agent's
+ * own terminal, and their rows are drawn like the agent's own under each line (app.ts).
  */
 /** What the Test runner says when its `pnpm test` did not run; `route` reads it in its report. */
 const TESTS_NOT_RUN = 'I could not run the tests: `pnpm test` was refused';
 
 /** The file the agent reads itself while its sub-agents investigate. */
-const FAILING_TEST = 'tests/parse.test.ts';
+const FAILING_TEST = 'tests/parse.test.js';
 
 /** How the loop says that the sub-agents started in the background are back. */
 const BACK = /sub-agents? you started (is|are) back/i;
@@ -112,7 +112,7 @@ function refusalOf(result: string): 'plan' | 'person' | undefined {
  * conversation (under its line), drawn by the plan card (`setupPlanCard({ activity: 'plan' })`)
  * and ticked in place as it reads. The first `done` steps are done, the next one runs.
  */
-const READER_STEPS = ['Read src/parse.ts', 'Follow the amount to where it becomes a number', 'Report the line'];
+const READER_STEPS = ['Read src/parse.js', 'Follow the amount to where it becomes a number', 'Report the line'];
 function readerPlan(done: number): ScenarioStep {
     return {
         activity: {
@@ -126,10 +126,10 @@ function readerPlan(done: number): ScenarioStep {
 export const INVESTIGATORS: ScenarioSubagent[] = [
     {
         name: 'Parser reader',
-        task: 'Read src/parse.ts and find where the amount becomes a number',
+        task: 'Read src/parse.js and find where the amount becomes a number',
         turns: [
             // A step its line says while no call of it runs: before the read, and after it.
-            [readerPlan(0), { step: 'Reading the parser' }, { thinking: 'The amount is captured by the pattern, then turned into a number in the replace callback.' }, { tool: 'read_file', input: { path: 'src/parse.ts' } }],
+            [readerPlan(0), { step: 'Reading the parser' }, { thinking: 'The amount is captured by the pattern, then turned into a number in the replace callback.' }, { tool: 'read_file', input: { path: 'src/parse.js' } }],
             [
                 readerPlan(1),
                 { wait: 500 },
@@ -147,7 +147,7 @@ export const INVESTIGATORS: ScenarioSubagent[] = [
             [{ step: 'Searching the repository' }, { wait: 400 }, { tool: 'search', input: { query: 'parse(' } }],
             [
                 { endStep: 'Searching the repository' },
-                { text: "No code in `src/` calls `parse()` besides its own definition. Its callers are the tests, six in `tests/parse.test.ts` and the round-trip in `tests/format.test.ts`, and the README, which already promises decimal amounts: `parse('1.5h')`." },
+                { text: "In `src/`, one caller: `src/page.js` reads every duration of the timesheet with `parse()`, so the page is where the bug shows. The others are the tests, six in `tests/parse.test.js` and the round-trip in `tests/format.test.js`, and the README, which already promises decimal amounts: `parse('1.5h')`." },
             ],
         ],
     },
@@ -162,7 +162,7 @@ export const INVESTIGATORS: ScenarioSubagent[] = [
                 const why = last?.role === 'tool' ? refusalOf(contentToText(last.content)) : undefined;
                 if (why === 'plan') return `${TESTS_NOT_RUN} in Plan mode.`;
                 if (why === 'person') return `${TESTS_NOT_RUN}.`;
-                return '1 of 11 tests fails: *reads decimal amounts* in `tests/parse.test.ts`, `expected 3600000 to be 5400000`. The other 10 pass.';
+                return '1 of 11 tests fails: *reads decimal amounts* in `tests/parse.test.js`, `expected 3600000 to be 5400000`. The other 10 pass.';
             },
         ],
     },
@@ -193,7 +193,7 @@ function usage(inputTokens: number, outputTokens: number): ScenarioStep {
 
 export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     default:
-        'That is outside what this demo agent is scripted for. I work in **spanwise**, the repository beside this chat: I can search and read it, edit its files and run its tests, and I ask before I write or run anything. Try one of the suggestions.',
+        'That is outside what this demo agent is scripted for. I work in **spanwise**, the timesheet beside this chat: I can search and read it, edit its files and run its tests, and I ask before I write or run anything. Try one of the suggestions.',
 
     // ── Investigate #42 with sub-agents, then fix it ─────────────────────────
     // Before `fix`, whose pattern the prompt also matches. The three run side by side, in the
@@ -220,7 +220,7 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     investigated: {
         after: 'delegate',
         turn: [
-            { text: 'All three point at one line: `parseInt` on line 15 drops the fraction, and *reads decimal amounts* is the one failing test. No code in `src/` calls `parse()`, so reading the amount with `Number` changes nothing else.' },
+            { text: 'All three point at one line: `parseInt` on line 15 drops the fraction, and *reads decimal amounts* is the one failing test. `src/page.js` is the only caller, and reading the amount with `Number` is what it needs.' },
             ...WRITE_FIX,
         ],
     },
@@ -242,7 +242,7 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
             { tool: 'search', input: { query: 'parseInt', path: 'src' } },
         ],
     },
-    found: { after: 'search', turn: [{ tool: 'read_file', input: { path: 'src/parse.ts' } }] },
+    found: { after: 'search', turn: [{ tool: 'read_file', input: { path: 'src/parse.js' } }] },
     reproduce: {
         after: 'read_file',
         turn: [
@@ -266,7 +266,7 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     wrapped: {
         after: 'create_artifact',
         turn: reply(
-            'Done: one line changed in `src/parse.ts`, and the parser’s tests are green.\n\n**Pull request summary.** *Fix #42: keep the fraction of a decimal amount.* `parse("1.5h")` returned one hour because the amount went through `parseInt`, which stops at the decimal point; it now goes through `Number`. Tests: `pnpm test tests/parse.test.ts`, 6 passed. Closes #42.',
+            'Done: one line changed in `src/parse.js`, and the parser’s tests are green.\n\n**Pull request summary.** *Fix #42: keep the fraction of a decimal amount.* `parse("1.5h")` returned one hour because the amount went through `parseInt`, which stops at the decimal point; it now goes through `Number`. Tests: `pnpm test tests/parse.test.js`, 6 passed. Closes #42.',
             12600,
         ),
     },
@@ -274,7 +274,7 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     // ── After a plan, or a refusal ───────────────────────────────────────────
     apply: { when: APPLY, turn: [{ text: 'Applying it.' }, { tool: 'write_file', input: FIX_EDIT }] },
     planned: {
-        turn: reply('In **Plan** mode I can read but not run or change anything, so nothing has moved. The plan:\n\n1. In `src/parse.ts`, line 15, read the amount with `Number(amount)` instead of `parseInt(amount, 10)`, which drops the fraction.\n2. Run `pnpm test tests/parse.test.ts`: *reads decimal amounts* should pass with the other five.\n\nSwitch the mode to **Ask** and tell me to *apply it*.', 9400),
+        turn: reply('In **Plan** mode I can read but not run or change anything, so nothing has moved. The plan:\n\n1. In `src/parse.js`, line 15, read the amount with `Number(amount)` instead of `parseInt(amount, 10)`, which drops the fraction.\n2. Run `pnpm test tests/parse.test.js`: *reads decimal amounts* should pass with the other five.\n\nSwitch the mode to **Ask** and tell me to *apply it*.', 9400),
     },
     refused: {
         turn: reply('In **Plan** mode I can read but not run or change anything, so I stopped there. Switch the mode to **Ask** and ask me again.', 7600),
@@ -284,12 +284,12 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     },
 
     // ── Explain the parser ───────────────────────────────────────────────────
-    explain: { when: EXPLAIN, turn: [{ tool: 'read_file', input: { path: 'src/parse.ts' } }] },
+    explain: { when: EXPLAIN, turn: [{ tool: 'read_file', input: { path: 'src/parse.js' } }] },
     explained: {
         turn: [
             { thinking: 'Walk through the one pattern and the replace callback, with 1h 30m as the example.' },
             {
-                text: '`parse` trims and lowercases the input, then walks it with one pattern, `TOKEN`: an amount, optional space, a unit.\n\n```ts\nconst TOKEN = /(\\d+(?:\\.\\d+)?)\\s*(ms|s|m|h|d)/g;\n```\n\nFor `1h 30m` it finds `1h` and `30m`. Each match adds its amount times `UNITS[unit]` to the total (an hour is 3\u00a0600\u00a0000\u00a0ms, a minute 60\u00a0000) and is replaced by nothing, so the total is **5\u00a0400\u00a0000\u00a0ms**. Whatever is left over means the input had something the pattern could not read, and `parse` throws a `RangeError`: `1h banana` fails loudly instead of returning an hour.',
+                text: '`parse` trims and lowercases the input, then walks it with one pattern, `TOKEN`: an amount, optional space, a unit.\n\n```js\nconst TOKEN = /(\\d+(?:\\.\\d+)?)\\s*(ms|s|m|h|d)/g;\n```\n\nFor `1h 30m` it finds `1h` and `30m`. Each match adds its amount times `UNITS[unit]` to the total (an hour is 3\u00a0600\u00a0000\u00a0ms, a minute 60\u00a0000) and is replaced by nothing, so the total is **5\u00a0400\u00a0000\u00a0ms**. Whatever is left over means the input had something the pattern could not read, and `parse` throws a `RangeError`: `1h banana` fails loudly instead of returning an hour.',
             },
             usage(7800, 160),
         ],
@@ -298,10 +298,10 @@ export const SCENARIOS: Record<string, Scenario | ScenarioTurn> = {
     // ── Run the suite ────────────────────────────────────────────────────────
     tests: { when: /test suite|run (the )?tests/i, turn: [{ text: 'Running the whole suite.' }, { tool: 'run_command', input: { command: 'pnpm test' } }] },
     failingSuite: {
-        turn: reply('One test of 11 fails: *reads decimal amounts* in `tests/parse.test.ts`, because `parse(\'1.5h\')` returns one hour. That is issue #42; ask me to fix it.', 8900),
+        turn: reply('One test of 11 fails: *reads decimal amounts* in `tests/parse.test.js`, because `parse(\'1.5h\')` returns one hour. That is issue #42; ask me to fix it.', 8900),
     },
     greenParser: reply('The parser’s 6 tests pass.', 8700),
-    green: reply('All 11 tests pass, in `tests/format.test.ts` and `tests/parse.test.ts`.', 8700),
+    green: reply('All 11 tests pass, in `tests/format.test.js` and `tests/parse.test.js`.', 8700),
 
     // ── A review sent from Changes ───────────────────────────────────────────
     review: REVIEW,
@@ -396,7 +396,7 @@ export type SeedStep =
 export const SEED_STEPS: SeedStep[] = [
     plan('in-progress'),
     { tool: 'search', input: { query: 'parseInt', path: 'src' } },
-    { tool: 'read_file', input: { path: 'src/parse.ts' } },
+    { tool: 'read_file', input: { path: 'src/parse.js' } },
     { text: '`parseInt` stops at the decimal point: `1.5` becomes `1`.' },
     { tool: 'run_command', input: { command: 'pnpm test' }, rejected: 'Just the parser’s tests for now.' },
     { tool: 'run_command', input: { command: PARSER_TESTS } },

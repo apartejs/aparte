@@ -51,6 +51,26 @@ export const WORDS = {
         en: 'No commands yet', fr: 'Aucune commande pour l’instant', de: 'Noch keine Befehle', es: 'Aún no hay comandos', it: 'Ancora nessun comando',
         ja: 'コマンドはまだありません', ko: '아직 명령이 없습니다', pt: 'Ainda não há comandos', ru: 'Команд пока нет', zh: '还没有命令',
     },
+    /** What `<aparte-shell>` is called. */
+    terminalShell: {
+        en: 'Terminal', fr: 'Terminal', de: 'Terminal', es: 'Terminal', it: 'Terminale',
+        ja: 'ターミナル', ko: '터미널', pt: 'Terminal', ru: 'Терминал', zh: '终端',
+    },
+    /** The line where a command is typed. */
+    terminalInput: {
+        en: 'Command', fr: 'Commande', de: 'Befehl', es: 'Comando', it: 'Comando',
+        ja: 'コマンド', ko: '명령', pt: 'Comando', ru: 'Команда', zh: '命令',
+    },
+    /** The button that stops the command that runs, as Ctrl C does. */
+    terminalStop: {
+        en: 'Stop', fr: 'Arrêter', de: 'Stoppen', es: 'Detener', it: 'Ferma',
+        ja: '停止', ko: '중지', pt: 'Parar', ru: 'Остановить', zh: '停止',
+    },
+    /** Under a command that failed or was stopped: the same line, once more. */
+    terminalAgain: {
+        en: 'Run again', fr: 'Relancer', de: 'Erneut ausführen', es: 'Ejecutar de nuevo', it: 'Esegui di nuovo',
+        ja: 'もう一度実行', ko: '다시 실행', pt: 'Executar de novo', ru: 'Запустить снова', zh: '重新运行',
+    },
 } satisfies Record<string, Word>;
 
 export type WordKey = keyof typeof WORDS;

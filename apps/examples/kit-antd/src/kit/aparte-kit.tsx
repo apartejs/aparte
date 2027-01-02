@@ -346,7 +346,14 @@ const items = (entries: readonly MenuEntry[]): Item[] =>
       disabled: e.disabled,
       danger: e.tone === 'danger',
       className: red(e.tone),
-      extra: e.checked ? <Glyph name="check" /> : undefined,
+      extra:
+        e.keys || e.checked ? (
+          <>
+            {e.keys && <kbd aria-hidden>{e.keys}</kbd>}
+            {e.checked && <Glyph name="check" />}
+          </>
+        ) : undefined,
+      ...(e.keys ? { 'aria-keyshortcuts': e.keys } : {}),
       ...(e.checked === null ? {} : { role: 'menuitemcheckbox', 'aria-checked': e.checked }),
       label: e.description ? (
         <span className="kit-lines">
@@ -358,6 +365,18 @@ const items = (entries: readonly MenuEntry[]): Item[] =>
       ),
     } as Item
   })
+
+/**
+ * Enter or Space on an entry is a click on it. Ant Design acts on the key, then looks through its list once
+ * more: a menu that left with the choice has none by then, and it throws.
+ */
+const choose = (event: KeyboardEvent<HTMLElement>): void => {
+  const entry = (event.target as Element).closest<HTMLElement>('[role^=menuitem]:not([aria-haspopup])')
+  if (!entry || (event.key !== 'Enter' && event.key !== ' ') || event.nativeEvent.isComposing) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) entry.click()
+}
 
 /** A `Dropdown` around a button, or around a point. */
 function Floating({
@@ -465,7 +484,12 @@ function Floating({
           } as MenuProps
         }
         popupRender={(list) => (
-          <div ref={panel} tabIndex={-1} onKeyDown={escape(() => menu.onOpenChange(false, 'escape'))}>
+          <div
+            ref={panel}
+            tabIndex={-1}
+            onKeyDown={escape(() => menu.onOpenChange(false, 'escape'))}
+            onKeyDownCapture={choose}
+          >
             {list}
             <Inside arrived={fit} gone={menu.onClosed} />
           </div>

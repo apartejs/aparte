@@ -105,6 +105,15 @@ export class AparteTerminal extends ElementBase {
     /** Read the conversation again. The element does it on its own when a call moves, and when the chat shows another conversation. */
     refresh(): void { this._draw(true); }
 
+    /** Bring one command into view, by the id of its tool call. `false`: it is not in this conversation, or has not run. */
+    reveal(toolCallId: string): boolean {
+        const run = [...this._runs.values()].find(({ segment, drawing }) => drawing && segment.toolCall?.id === toolCallId);
+        if (!run) return false;
+        // The pane scrolls, and not the page around it.
+        this.scrollTop += run.drawing!.root.getBoundingClientRect().top - this.getBoundingClientRect().top - this.clientTop;
+        return true;
+    }
+
     connectedCallback(): void {
         ensureStyles();
         this._follow ??= new Follow(this);

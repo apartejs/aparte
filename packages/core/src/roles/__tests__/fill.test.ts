@@ -41,7 +41,7 @@ describe('an ask reduced to what it must say', () => {
     });
     it('the pieces inside have all their keys too', () => {
         expect(Object.keys(FILLED.actions.items[0]!).sort()).toEqual(['disabled', 'icon', 'iconOnly', 'id', 'label', 'menu', 'pressed', 'tone']);
-        expect(Object.keys(FILLED.menu.entries![0]!).sort()).toEqual(['checked', 'description', 'disabled', 'icon', 'id', 'keepOpen', 'kind', 'label', 'tone']);
+        expect(Object.keys(FILLED.menu.entries![0]!).sort()).toEqual(['checked', 'description', 'disabled', 'icon', 'id', 'keepOpen', 'keys', 'kind', 'label', 'tone']);
         expect(Object.keys(FILLED.dialog.actions[0]!).sort()).toEqual(['disabled', 'emphasis', 'id', 'label', 'safe', 'tone']);
         expect(Object.keys(FILLED.choice.options[0]!).sort()).toEqual(['badge', 'description', 'disabled', 'keys', 'label', 'value']);
         expect(Object.keys(FILLED.select.groups[0]!).sort()).toEqual(['id', 'label', 'loading', 'open', 'options']);

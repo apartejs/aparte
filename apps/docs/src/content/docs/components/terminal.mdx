@@ -26,7 +26,8 @@ tool's line, as the command writes it, and `<aparte-terminal>` lists every comma
 conversation beside the chat.
 
 It is there to watch. **Your app runs the command**, in a tool of its own; the plugin shows it, and
-there is nothing to type.
+there is nothing to type. A terminal for the person is [`<aparte-shell>`](/components/shell/), of the same
+plugin.
 
 ## Usage
 
@@ -307,9 +308,9 @@ left to right, in a right-to-left page too.
 
 ## A terminal to type in
 
-This is not one. A real terminal, with a prompt and a process behind it, belongs to your app: put
-[xterm.js](https://xtermjs.org/) and your server in a pane of the split, and keep `setupTerminal` for
-what the agent ran, in the reply.
+This is not one: it is the agent's. The person's own is [`<aparte-shell>`](/components/shell/), a prompt
+whose lines your app runs. For a program that takes the whole screen, put
+[xterm.js](https://xtermjs.org/) and your server in the pane.
 
 ## API
 
@@ -321,4 +322,6 @@ what the agent ran, in the reply.
 
 - [Build an agent](/guides/build-an-agent/) — tools, approval, commands and a loop, from nothing.
 - [Tools and approval](/guides/tools/) — the tool that runs a command, and the question before it.
+- [Shell](/components/shell/) — the person's own terminal.
+- [Views](/components/views/) — the tabs beside the chat.
 - [Diff](/components/diff/) — what the agent changed, line by line.

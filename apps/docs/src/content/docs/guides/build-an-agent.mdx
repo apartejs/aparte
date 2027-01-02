@@ -233,9 +233,12 @@ not allow what it asks next.
 
 ## A terminal to type in
 
-`<aparte-terminal>` shows what the agent ran. A terminal where the person types is another thing: a
-process on your server, and a screen that speaks its language. Put [xterm.js](https://xtermjs.org/) in
-a pane, on a socket of yours:
+`<aparte-terminal>` shows what the agent ran. A terminal where the person types is another thing:
+[`<aparte-shell>`](/components/shell/), a prompt whose lines your server runs, in a
+[tab beside the chat](/components/views/).
+
+For programs that take the whole screen, such as `vim`, the person needs a process on your server and
+a screen that speaks its language. Put [xterm.js](https://xtermjs.org/) in that tab, on a socket of yours:
 
 {/* doc-check: skip excerpt — xterm.js is not a dependency of this site, and the socket is your server's */}
 ```ts
@@ -259,6 +262,7 @@ message.
 
 <Cards
     cards={[
+        { href: '/components/views/', title: 'Views', line: 'A terminal, a browser, the changes: tabs beside the chat.' },
         { href: '/components/terminal/', title: 'Terminal', line: 'What a command writes, under its line and in a pane.' },
         { href: '/components/approval-mode/', title: 'Approval modes', line: 'Plan, ask, auto-edit, auto: how much it does alone.' },
         { href: '/guides/server-loop/', title: 'Run the loop on your server', line: 'The tools and the key next to each other, and nothing in the page.' },

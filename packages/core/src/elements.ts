@@ -32,6 +32,8 @@ import { defineContext } from './components/context/aparte-context.js';
 import { defineScrollRail } from './components/scroll-rail/aparte-scroll-rail.js';
 import { defineSidebar } from './components/sidebar/aparte-sidebar.js';
 import { defineSplit } from './components/split/aparte-split.js';
+import { defineViews } from './components/views/aparte-views.js';
+import { defineBrowser } from './components/browser/aparte-browser.js';
 import { defineLauncher } from './components/launcher/aparte-launcher.js';
 
 export { AparteIcon, defineIcon } from './primitives/icon/aparte-icon.js';
@@ -54,6 +56,8 @@ export { AparteContext, defineContext } from './components/context/aparte-contex
 export { AparteScrollRail, defineScrollRail } from './components/scroll-rail/aparte-scroll-rail.js';
 export { AparteSidebar, defineSidebar } from './components/sidebar/aparte-sidebar.js';
 export { AparteSplit, defineSplit } from './components/split/aparte-split.js';
+export { AparteViews, defineViews } from './components/views/aparte-views.js';
+export { AparteBrowser, defineBrowser } from './components/browser/aparte-browser.js';
 export { AparteLauncher, defineLauncher } from './components/launcher/aparte-launcher.js';
 
 /**
@@ -83,7 +87,7 @@ export function defineChatElements(): void {
     if (drawnByAnother()) warnOnce('Two versions of aparté are on this page, and the other one defined the elements first: it draws the chats, without your kit. Load this one first, or move both to one version.');
 }
 
-/** Define the twenty-one elements of this entry: a chat's, and what goes around it. */
+/** Define the twenty-three elements of this entry: a chat's, and what goes around it. */
 export function defineAllElements(): void {
     defineChatElements();
     defineConversationList();
@@ -92,5 +96,7 @@ export function defineAllElements(): void {
     defineScrollRail();
     defineSidebar();
     defineSplit();
+    defineViews();
+    defineBrowser();
     defineLauncher();
 }
