@@ -17,8 +17,8 @@ export const LLMS_SETS = [
   },
   {
     label: 'Run the agent loop on your server',
-    description: 'createAparteAgentHandler on the server and createAgentStreamRunner in the page: tools run next to your server, approvals cross the network and survive a reload, browser tools still run in the page.',
-    paths: ['guides/server-loop'],
+    description: 'createAparteAgentHandler on the server and createAgentStreamRunner in the page: tools run next to your server, approvals cross the network and survive a reload, browser tools still run in the page; and what to check for security before you ship.',
+    paths: ['guides/server-loop', 'guides/security'],
   },
   {
     label: 'Bring your own loop (display-only)',

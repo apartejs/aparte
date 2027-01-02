@@ -65,6 +65,9 @@ npm install @aparte/angular @aparte/core @aparte/kit @aparte/provider-scenario
 </TabItem>
 </Tabs>
 
+`@aparte/kit` is aparté's own buttons, menus and colours. Your app has a component library already? The chat can be drawn
+[with your components](/guides/kits/) instead, and you leave it out.
+
 ## Put it on the page
 
 <Tabs syncKey="framework">
@@ -283,17 +286,19 @@ provideAparte({ clientOptions: { keyResolver: () => localStorage.getItem('openro
 </Tabs>
 
 Your key can stay on your server instead, and the page then asks for none:
-[Key on your server](/guides/backend-transport/). For a model on your own machine, see
-[Local models](/guides/local-models/).
+[Key on your server](/guides/backend-transport/) has the route to copy, for Next.js, Express, Hono and FastAPI (Python).
+For a model on your own machine, see [Local models](/guides/local-models/).
 
 ## What you may want to change
 
 | I want to… | Go to |
 | --- | --- |
-| Keep the key on my server | [Key on your server](/guides/backend-transport/) |
+| Keep the key on my server | [Key on your server](/guides/backend-transport/), with Next.js, Express, Hono or FastAPI |
+| Tell the model who it is and how to answer | [`setSystemPrompt`](#tell-the-model-how-to-answer) |
+| Change the temperature, or the length of a reply | [`requestInterceptor`](#temperature-and-length) |
 | Show bold, lists and tables | [Render Markdown](#render-markdown) |
 | Add copy, retry and edit buttons | [`setBubbleActions`](#turn-on-copy-retry-and-edit) |
-| Change the colours, or take a ready look | [Compose your chat](/compose/) |
+| Change the colours, or take a ready-made skin | [Compose your chat](/compose/) |
 | Use the buttons and menus of my app | [Your components](/guides/kits/) |
 | Keep the conversations | [Save them](/guides/conversation-persistence/) |
 | Send the message to my own code | [Stream from your own code](#stream-from-your-own-code) |
@@ -327,6 +332,41 @@ aparteGlobalConfig.setBubbleActions({ copy: true, retry: true, edit: true });
 A message shows no button by default. Copy the chat does alone; retry and edit need a client to
 send the conversation again. All three are yours to turn on; [Conversations and branches](/guides/conversations-branching/)
 shows the versions of a reply that retry keeps.
+
+## Tell the model how to answer
+
+```ts
+import { aparteGlobalConfig } from '@aparte/core';
+
+declare const user: { name: string; language: string };   // yours
+
+aparteGlobalConfig.setSystemPrompt(`You help the customers of a bookshop, in three sentences at most.
+Answer in {{language}}. The person is called {{name}}.`);
+aparteGlobalConfig.setSystemPromptVarsProvider(() => ({ name: user.name, language: user.language }));
+```
+
+The system prompt goes first in every request. The function is called for each one, so a name or a language that changed is
+right at the next message; a `{{word}}` it does not give is left empty. The page sends this text, so anyone can read it: what
+has to stay private is added on your server, by the `prepareRequest` of the [loop that runs there](/guides/server-loop/#route-options-and-runtimes).
+
+## Temperature and length
+
+```ts
+import { AparteClient } from '@aparte/core';
+
+new AparteClient({
+  requestInterceptor: (request) => ({ ...request, temperature: 0.2, maxTokens: 800 }),
+}).start();
+```
+
+`requestInterceptor` gets each request before it leaves, and returns the one to send. In a framework it is an option of the
+same call: `useAparteClient`, `createAparteClient`, or the `clientOptions` of `provideAparte`. A reply cut at `maxTokens` says
+so under its text.
+
+A model may refuse one of these, and the request then fails with a 400: the reasoning models of OpenAI's own API take
+no temperature, and count the length in a field of another name, which a provider sends with
+[`extraBody`](/providers/ai/openai-compat/#fields-the-openai-format-does-not-have):
+`extraBody: { max_completion_tokens: 800 }`.
 
 ## What a real model needs
 

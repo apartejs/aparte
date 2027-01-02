@@ -122,7 +122,8 @@ declared both as the frame's attribute and in a `<meta>`. Whoever builds the doc
 frame inside its own, which may not go anywhere, nor hold a frame of another site. What no browser lets a page
 close is a connection that loads nothing: a script can open a WebRTC one to a server the model names, and in
 Firefox a `preconnect` hint reaches its address. Set `preview: false` where a document may hold something
-that must not leave.
+that must not leave. A preview follows your page's own Content-Security-Policy too: a strict one shows it with its scripts
+stopped ([a policy that works](/guides/security/#a-content-security-policy-that-works)).
 
 A document from a builder of yours may talk with your page. What it posts to `parent` arrives from the card's
 frame, and your answer comes back, both passed on by the frame between them: post with `'*'` as the address,

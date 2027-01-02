@@ -1,7 +1,7 @@
 /**
- * The menu of the Docs, whole: what a reader came to do, eighteen links, and everything else folded under "Go further".
+ * The menu of the Docs, whole: what a reader came to do, some twenty links, and everything else folded under "Go further".
  *
- * Written here rather than gathered from the pages: which page is one of the eighteen is a choice made for the whole
+ * Written here rather than gathered from the pages: which page is one of them is a choice made for the whole
  * list, and each has a name short enough to scan. A page of the Docs that is in no group stops the build, and so does a
  * link here with no page.
  */
@@ -121,6 +121,7 @@ export const DOCS_MENU = [
     ] },
     { label: 'Help', items: [
         ['Something is wrong', guide('troubleshooting')],
+        ['Security', guide('security')],
         ['Upgrading', guide('upgrading')],
     ] },
     { label: 'More help', collapsed: true, items: [
