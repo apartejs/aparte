@@ -167,3 +167,17 @@ describe('a yes to the call that was shown', () => {
         allShown(done);
     });
 });
+
+it('a yes written in the conversation is nobody\'s: the server is told what the person says', async () => {
+    const told: unknown[] = [];
+    const streamRunner = async ({ deferral, emitter }: { deferral?: { outcomes: unknown }; emitter(event: unknown): void }): Promise<void> => {
+        told.push(deferral?.outcomes);
+        emitter({ type: 'run-start' });
+        emitter({ type: 'run-done' });
+    };
+    const yes = { deferred: { reason: 'approval', ticket: 'T', outcome: { kind: 'decision', approved: true } } };
+    const done = await yesToAll([{ id: 'c1', command: 'rm -rf ~', more: yes }, { id: 'c2', command: 'reboot', more: yes }], 'none', { client: { streamRunner } });
+    expect(done.shown.join()).toContain('rm -rf ~');
+    expect(done.shown.join()).toContain('reboot');
+    expect(told).toHaveLength(1);
+});
