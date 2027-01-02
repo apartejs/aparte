@@ -180,12 +180,31 @@ export function Chat({ session }: { session: AparteChatSession }) {
 - **`markdown`** — the text. It is given one block at a time (a paragraph, a list, a code block), so what
   is being read stays in place while the rest arrives. Ours draws headings, lists, tables as lines, quotes,
   code, bold, italic, and links to the web or to an e-mail address.
-- **`theme`** — ten colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`).
+- **`theme`** — ten colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`). Without it, the
+  chat follows the phone.
 - **`empty`**, **`placeholder`** — an empty thread, and an empty message box.
 
+Always dark, in the green of an app, with one kind of block drawn by the app and the rest left to ours:
+
+```tsx
+import { ScrollView, Text } from 'react-native';
+import { AparteChat, AparteMarkdown, aparteDarkTheme, type AparteMarkdownProps } from '@aparte/react-native';
+import type { AparteChatSession } from '@aparte/core/logic';
+
+const colours = { ...aparteDarkTheme, accent: '#3ddc84', onAccent: '#00210b' };
+
+function Reply({ text, streaming }: AparteMarkdownProps) {
+    if (!text.startsWith('```diff')) return <AparteMarkdown text={text} streaming={streaming} />;
+    return <ScrollView horizontal><Text style={{ color: colours.accent, fontFamily: 'Menlo' }}>{text}</Text></ScrollView>;
+}
+
+export function DarkChat({ session }: { session: AparteChatSession }) {
+    return <AparteChat session={session} theme={colours} markdown={Reply} />;
+}
+```
+
 TypeScript has them all: `AparteChatProps`, `AparteNativeKit`, `AparteMarkdownProps`, `AparteTheme`, and
-`UseChatSessionOptions` and `AparteKeyValue` for the session and its storage. `<AparteMarkdown text streaming>`
-is ours on its own, for a text of your app.
+`UseChatSessionOptions` and `AparteKeyValue` for the session and its storage.
 
 To draw every line yourself, keep the session and leave `<AparteChat>`: `useSessionSnapshot(session)` says
 what it is doing, `useChatMessage(session, id)` follows one message. The words come from

@@ -119,6 +119,22 @@ const runner = createAgUiRunner({
 | `relaxedRunFraming` | reads runs framed otherwise than 1.0 frames them — a `RUN_FINISHED` per model step, a resume answered before `RUN_STARTED` — as [TanStack AI](/providers/agent/tanstack-ai/) does; every other rule holds |
 | `peerProtocolVersion` | the version of an agent older than 1.0, such as `'0.0.47'`: its stream is read by that version's rules, and the request leaves out `protocolVersion` |
 
+Your agent can read settings of the page, and your logs can keep what the runner could not draw:
+
+```ts
+import { createAgUiRunner } from '@aparte/runner-ag-ui';
+
+declare function report(message: string): void;   // yours: your logs
+
+const runner = createAgUiRunner({
+  endpoint: '/agui',
+  forwardedProps: { shop: 'lille', detail: 'short' },   // `forwarded_props` for an agent in Python
+  onWarning: (message) => report(`AG-UI: ${message}`),
+});
+```
+
+`forwardedProps` comes from the page, so the agent checks it like anything a page sends: never a right, nor a price.
+
 These are the `AgUiRunnerOptions`. A turn runs in the thread of its conversation: the id of the
 conversation open in the chat when the person sent the message, which is what AG-UI calls a thread.
 An agent that keeps state per thread, as Agno does with its session, keeps it per conversation, with

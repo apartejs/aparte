@@ -50,6 +50,26 @@ request the model refused as over its window turns it `danger` until the next re
 
 <Usage />
 
+### Say it in your own words
+
+`aparte-context-threshold` comes when the level changes, up or down:
+
+```ts
+import '@aparte/core/all';
+
+const note = document.querySelector<HTMLElement>('#long-chat')!;   // a line of yours, under the chat
+
+window.addEventListener('aparte-context-threshold', (event) => {
+  const { level, ratio } = event.detail;
+  note.hidden = level === 'ok';
+  note.textContent = level === 'danger'
+    ? 'This conversation is nearly full. Start a new one to keep good answers.'
+    : `This conversation is ${Math.round(ratio * 100)}% full.`;
+});
+```
+
+The detail also has `used` and `window`, in tokens, and `targetId`, the chat's id when it has one.
+
 ### When the window is full
 
 The gauge measures; `@aparte/plugin-compaction` decides when to summarise the older turns, past 80 % of
