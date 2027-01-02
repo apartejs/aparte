@@ -172,22 +172,26 @@ export function createHand(project: Project): Hand {
             if (project.ports.size === 0) server = project.serve();
             taken = [];
             for (const player of [watched, hidden]) player?.open().catch(() => {});
-            for (const step of steps) {
-                if (signal.aborted) throw new Error('Stopped.');
-                taken.push(step);
-                const player = watched ?? offScreen();
-                try {
-                    await player.catchUp(true);
-                } catch (error) {
-                    if (player === watched || player === hidden) throw error;
-                    // Closed under its hand: it goes on where nobody looks.
-                    await offScreen().catchUp(false);
+            try {
+                for (const step of steps) {
+                    if (signal.aborted) throw new Error('Stopped.');
+                    taken.push(step);
+                    const player = watched ?? offScreen();
+                    try {
+                        await player.catchUp(true);
+                    } catch (error) {
+                        if (player === watched || player === hidden) throw error;
+                        // Closed under its hand: it goes on where nobody looks.
+                        await offScreen().catchUp(false);
+                    }
                 }
+                const player = watched ?? offScreen();
+                const shown = await player.read();
+                return `${address() ?? ''}\n${String(shown)}`;
+            } finally {
+                // Stopped or failed in the middle too: its hand leaves the page with it.
+                for (const player of [watched, hidden]) void player?.browser.point(null);
             }
-            const player = watched ?? offScreen();
-            const shown = await player.read();
-            void player.browser.point(null);
-            return `${address() ?? ''}\n${String(shown)}`;
         },
         show(browser) {
             const player = new Player(browser);

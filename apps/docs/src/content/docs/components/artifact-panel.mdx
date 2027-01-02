@@ -464,10 +464,12 @@ function exportShown() {
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare function exportAsPdf(title: string, markdown: string): void; // yours
+</script>
+
 <script lang="ts">
   import type { AparteArtifactPanel } from '@aparte/plugin-artifacts/panel';
-
-  declare function exportAsPdf(title: string, markdown: string): void; // yours
 
   let panel: AparteArtifactPanel;
 

@@ -167,7 +167,7 @@ setupAparteKit();   // its buttons, in aparté's look
 defineLauncher();   // <aparte-launcher> now works on this page
 ```
 
-`import '@aparte/core'` defines the fourteen elements of a chat as it loads, and `@aparte/core/all` the seven that go
+`import '@aparte/core'` defines the fourteen elements of a chat as it loads, and `@aparte/core/all` the nine that go
 around one as well. `@aparte/core/elements` defines none: it exports the class of an element (`AparteLauncher`) with the
 function that defines its tag, and your bundler keeps the ones you name. Take it to add one element to a chat, or on a
 page that shows one without a chat. Calling a
@@ -178,7 +178,7 @@ they draw.
 | Function | Defines |
 | --- | --- |
 | `defineChatElements()` | the fourteen a chat is made of: what `<aparte-chat>` needs to draw |
-| `defineAllElements()` | those fourteen, and the seven that go around a chat |
+| `defineAllElements()` | those fourteen, and the nine that go around a chat |
 | `defineChat()`, `defineChatViewport()`, `defineChatBubble()`, `defineChatStatus()`, `defineIcon()`, `defineElicitation()` | one part of the chat each: the shell, the transcript, a message, the waiting line, an icon, the question panel |
 | `defineComposer()`, `defineComposerInput()`, `defineComposerSend()`, `defineComposerCancel()`, `defineComposerAttachments()`, `defineComposerAddAttachment()`, `defineComposerAction()`, `defineComposerToolbar()` | the composer, and each of its seven parts |
 | `defineConversationList()`, `defineSuggestions()`, `defineContext()`, `defineScrollRail()`, `defineSidebar()`, `defineSplit()`, `defineViews()`, `defineBrowser()`, `defineLauncher()` | one element each, around the chat |

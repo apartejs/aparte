@@ -475,6 +475,37 @@ describe('the views of each conversation', () => {
         expect(changes.at(-1)).toMatchObject({ conversation: 'one', open: [{ label: 'pnpm dev' }] });
     });
 
+    it('a conversation forgotten on screen is not asked for again: what was kept of it would come back alive', () => {
+        const asked: (string | null)[] = [];
+        views.conversation = 'one';
+        views.open('terminal');
+        views.restore = (id) => { asked.push(id); return { open: [{ type: 'terminal' }], shown: null, visible: true } as never; };
+        asked.length = 0;
+        seen.clear();
+        views.forget('one');
+        expect(row()).toEqual([]);
+        expect(asked).toEqual([]);
+        expect(seen.size).toBe(0);
+        // Out of the archive, and opened again: it has what was kept of it.
+        views.conversation = 'two';
+        views.conversation = 'one';
+        expect(asked).toEqual(['two', 'one']);
+        expect(row()).toEqual(['Terminal']);
+    });
+
+    it('what is opened in a conversation already forgotten stays its own, and is not lost alive', () => {
+        views.conversation = 'one';
+        views.forget('one');
+        views.open('terminal');
+        const view = [...seen.values()].at(-1)!;
+        views.conversation = 'two';
+        expect(view.destroyed).toBe(0);
+        views.conversation = 'one';
+        expect(row()).toEqual(['Terminal']);
+        views.forget('one');
+        expect(view.destroyed).toBe(1);
+    });
+
     it('goes with a conversation the manager deletes, or archives', async () => {
         const manager = new AparteConversationManager(memoryStore());
         await manager.init();
@@ -552,6 +583,15 @@ describe('the agent at work beside a chat', () => {
         expect(mark()).toBe('working');
         say({ type: 'tool-failed', toolCallId: 't1', error: 'x' });
         expect(mark()).toBeUndefined();
+    });
+
+    it('looks for the reply only when a call is concerned, and not with every word of it', () => {
+        const look = vi.spyOn(chat, 'querySelector');
+        for (let i = 0; i < 20; i++) say({ type: 'text', delta: 'word ' });
+        say({ type: 'tool-output', toolCallId: 'unheard', delta: 'x' });
+        expect(look).not.toHaveBeenCalled();
+        start();
+        expect(look).toHaveBeenCalled();
     });
 
     it('does nothing for a call that waits for a yes, nor for one refused, nor for a sub-agent', () => {
@@ -668,6 +708,16 @@ describe('what the conversation has to open', () => {
 
 describe('a line of the chat that opens in a view', () => {
     const call = (name: string, input: Record<string, unknown> = {}) => ({ id: 's1', type: 'tool_call' as const, status: 'resolved' as const, toolCall: { id: 't1', name, input } });
+
+    it('one that cannot be read keeps no other view from opening, and says so', () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        views.registerView(kind('broken', { listed: false, items: () => { throw new Error('not read yet'); } }));
+        views.open('terminal');
+        expect(row()).toEqual(['Terminal']);
+        expect(changes.at(-1)).toMatchObject({ open: [{ type: 'terminal' }] });
+        expect(error.mock.calls.flat().join()).toContain('"broken"');
+        error.mockRestore();
+    });
 
     it('has an Open button for a tool a kind names, whoever else writes the line', async () => {
         const release = aparteGlobalConfig.registerToolLineProvider((segment) => (segment.toolCall.name === 'read_file' ? { label: 'Read', note: '12 lines' } : undefined));

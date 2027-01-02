@@ -470,6 +470,8 @@ export class AparteChatHost {
         // Read before a token stream of this host's is stopped, which writes its last words first.
         const cut = this._store.busy && !givenSession(this.binding.host) ? this._store.streamingId : null;
         this.stopTokenStream();
+        // A frame still to come would hand this list to an app that may show another conversation by then.
+        this._cancelFlush();
         this._tellTheCut(cut);
         this._bound = false;
         for (const off of this._teardown.splice(0)) {
@@ -964,7 +966,8 @@ export class AparteChatHost {
                 this._announceWrite(change.message, 'append');
                 return;
         }
-        const isText = change.type === 'segment-text' || (change.type === 'text' && !change.replace);
+        const isText = change.type === 'segment-text' || (change.type === 'text' && !change.replace)
+            || (change.type === 'segment-updated' && this._isMoreOfReply(change));
         // The frame that hands over the text before it takes this one along.
         if (isText && this._dirty) return;
         // A message off the path is written in the tree; the list does not hold it.
@@ -988,6 +991,12 @@ export class AparteChatHost {
         }
         this._report(this._hand(path));
         if (change.type === 'message-updated') this._announceWrite(change.message, 'update');
+    }
+
+    /** The client gives a segment its whole text with every word. What settles it, or says anything else of it, is no word. */
+    private _isMoreOfReply({ messageId, updates }: { messageId: string; updates: Partial<AparteSegment> }): boolean {
+        const message = this._store.getMessage(messageId);
+        return message?.status === 'streaming' && 'content' in updates && Object.keys(updates).every((key) => key === 'content' || key === 'meta');
     }
 
     /**
@@ -1053,7 +1062,7 @@ export class AparteChatHost {
      * for thinking blocks, tool pills and any segment that grows token by token.
      *
      * The chunk is in the chat's store, and in the bubble its viewport draws, at once. The
-     * framework's message list follows **once per frame**: that avoids a full list rebuild plus `setMessages` +
+     * framework's message list follows **once per frame**, or four times a second in a tab nobody looks at: that avoids a full list rebuild plus `setMessages` +
      * `onMessagesChange`, i.e. one complete framework render, for every chunk.
      */
     appendToSegment(segmentId: string, content: string): void {
@@ -1068,6 +1077,8 @@ export class AparteChatHost {
             this._flushHandle = null;
             this._flushStreamState();
         };
+        // A hidden tab is given no frame: what an app saves from its list would stop with the reply halfway.
+        this._flushLate = setTimeout(() => this._flushStreamState(), 250);
         // rAF paces the sync with rendering; without it (SSR, jsdom without the
         // polyfill) fall back to a macrotask so the batching still happens.
         this._flushHandle = typeof requestAnimationFrame === 'function'
@@ -1086,8 +1097,10 @@ export class AparteChatHost {
         if (dirty) this._report(this._project());
     }
 
+    private _flushLate: ReturnType<typeof setTimeout> | undefined;
     private _cancelFlush(): void {
         this._dirty = false;
+        clearTimeout(this._flushLate);
         if (this._flushHandle === null) return;
         if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(this._flushHandle);
         else clearTimeout(this._flushHandle);

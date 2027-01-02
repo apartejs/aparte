@@ -15,7 +15,7 @@ asks, the composer, the layout around the chat (app shell, sidebar, conversation
 UI kit for the rest of the app — each one [shown live with its variants](https://apartejs.dev/components/),
 and assembled into [templates](https://apartejs.dev/templates/) you can copy.
 
-> **2.x.** On npm, released in lockstep with every other `@aparte/*` package, and the
+> **2.x.** On npm, released in lockstep with the other `@aparte/*` packages, and the
 > declared surface follows semver: a [frozen](https://apartejs.dev/reference/stability/)
 > name keeps its name, and what its documentation says it does, until 3.0. Part of the
 > [aparté](https://github.com/apartejs/aparte)
@@ -83,7 +83,8 @@ Import it by that name where nothing is drawn by aparté, a worker included
 ([an example](https://apartejs.dev/guides/bring-your-own-loop/#without-a-page)).
 
 `@aparte/core` defines the chat. `@aparte/core/all` is the same package with what goes around one defined too: the
-launcher, the sidebar, the split, the list of conversations, the suggestions, the context gauge and the scroll rail.
+launcher, the sidebar, the split, the list of conversations, the suggestions, the context gauge, the scroll rail, the
+tabs of views and the browser.
 
 `@aparte/core/elements` defines nothing by itself: it exports the class of an element with the
 function that defines its tag, to add one element and no other. `defineLauncher()` from there bundles the launcher alone

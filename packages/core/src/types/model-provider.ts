@@ -21,15 +21,15 @@ import type { AparteErrorCode } from './errors.js';
  * @example
  * ```typescript
  * const model: AparteAIModel = {
- *   id: 'gpt-4-turbo',
- *   name: 'GPT-4 Turbo',
+ *   id: 'gpt-6-luna',
+ *   name: 'GPT-6 Luna',
  *   contextWindow: 128000,
  *   capabilities: ['vision', 'function_calling', 'streaming']
  * };
  * ```
  */
 export interface AparteAIModel {
-    /** Unique identifier for the model (e.g., 'gpt-4-turbo', 'claude-3-opus') */
+    /** Unique identifier for the model (e.g., 'gpt-6-luna', 'claude-haiku-5-5') */
     id: string;
 
     /** Human-readable display name */

@@ -16,7 +16,7 @@ import World from '../components/home/World.astro';
 import { SHELF } from '../compose/kits';
 import { REPO_URL } from '../components/site/sections';
 import { LANDING_DESCRIPTION, LANDING_IMAGE_ALT, LANDING_TITLE } from '../data/landing-meta';
-import { FIRST_CHAT, INSTALL, SERVER } from '../home/code';
+import { FIRST_CHAT, INSTALL, SERVER, TO_SERVER } from '../home/code';
 import { LOOKS } from '../home/looks';
 import Landing from '../layouts/Landing.astro';
 import { BROWSER_ENGINES, CORE_VERSION, TESTS } from '../lib/facts';
@@ -48,7 +48,7 @@ const COUNT: Record<number, string> = { 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Ni
 const engines = new Intl.ListFormat('en', { type: 'conjunction' }).format(BROWSER_ENGINES);
 const FACTS = [
     ...(TESTS ? [{ what: `${TESTS.tests.toLocaleString('en-US')} tests`, line: 'run before a change is accepted.' }] : []),
-    { what: engines, line: 'play the examples from end to end.' },
+    { what: engines, line: 'run the chat on every change; Chromium plays every example.' },
     { what: 'An accessibility scan', line: 'reads every example, at rest and while a reply streams.' },
     { what: 'No third-party package', line: 'comes with @aparte/core. Markdown and code colours are plugins you add.' },
 ];
@@ -152,7 +152,8 @@ const FACTS = [
                     <details class="run__next">
                         <summary>Then your own model, with the key on your server</summary>
                         <Code code={SERVER} lang="ts" />
-                        <p>The page keeps one line of it: <code>new AparteBackendTransport(&#123; endpoint: '/api/chat' &#125;)</code>. The route can call any OpenAI-compatible API or the Vercel AI SDK. <a href="/guides/backend-transport/">Your own backend</a> · <a href="/providers/">Every model and agent</a></p>
+                        <Code code={TO_SERVER} lang="ts" />
+                        <p>Both need <code>@aparte/provider-openai-compat</code>. The route can call any OpenAI-compatible API or the Vercel AI SDK. <a href="/guides/backend-transport/">Your own backend</a> · <a href="/providers/">Every model and agent</a></p>
                     </details>
                 </div>
                 <div class="run__chat" data-live="whole"></div>

@@ -157,6 +157,17 @@ describe('the views open beside a chat', () => {
         expect(views.state).toEqual({ open: [], shown: null, visible: false });
     });
 
+    it('takes the name of an icon from a state, never a drawing: that one is markup', () => {
+        const views = make();
+        views.add('file', { id: 'mine', icon: '<svg></svg>' });
+        expect(views.find('mine')!.icon).toBe('<svg></svg>'); // the app's own, as it opens it
+        views.state = { open: [
+            { type: 'terminal', id: 'a', icon: 'terminal' }, { type: 'terminal', id: 'b', icon: '<img src=x onerror=alert(1)>' },
+            { type: 'terminal', id: 'c', icon: ' <b>' }, { type: 'terminal', id: 'd', icon: { toString: () => '<b>' } },
+        ], shown: null, visible: true } as never;
+        expect(views.open.map((view) => view.icon)).toEqual(['terminal', undefined, undefined, undefined]);
+    });
+
     it('keeps a view whose kind nobody has told yet, and shows it once it is there', () => {
         const late: Record<string, { label: string }> = {};
         const views = new OpenViews((type) => late[type] ?? null);

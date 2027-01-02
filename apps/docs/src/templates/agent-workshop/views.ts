@@ -136,7 +136,11 @@ function terminalKind(views: AparteViews, project: Project): AparteViewType<{ ru
                 openPage(views, event.detail.url);
             });
             host.append(shell);
-            if (view.data?.run) void shell.execute(view.data.run);
+            // Once: kept with the tab, it would run again the day the tab is given back.
+            if (view.data?.run) {
+                void shell.execute(view.data.run);
+                view.update({ data: {} });
+            }
             return { update() {}, destroy: () => shell.remove(), focus: () => shell.focus() };
         },
     };

@@ -125,7 +125,7 @@ export interface AparteModelChangeEventDetail extends AparteChatScoped {
     /** Selected provider ID (e.g., 'openrouter', 'gemini') */
     providerId?: string;
 
-    /** Selected model ID (e.g., 'gpt-4-turbo', 'claude-3-opus') */
+    /** Selected model ID (e.g., 'gpt-6-luna', 'claude-haiku-5-5') */
     modelId: string;
 
     /** Previous model ID if changed */

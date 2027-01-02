@@ -498,13 +498,34 @@ export class AparteConversationList extends HTMLElement {
      * open or a title is being renamed, and run when that ends.
      *
      * A host assigns this on every manager change, and a wrapper on every render of the app around
-     * it, often the very array the list holds (mutated in place, so it is drawn again rather than
-     * skipped). A render replaces the rows, and with them the open menu and the field being typed
+     * it, often the very array the list holds, changed in place: what the rows say is compared, and
+     * the same rows are left as they are. A render replaces the rows, and with them the open menu and the field being typed
      * in: those are the reader's, so the rows wait for them, as they wait for a press to land.
      */
     set conversations(items: AparteConversationListItem[]) {
         this._conversations = Array.isArray(items) ? items : [];
-        this._renderUnlessHeld();
+        if (!this._saysTheSame()) this._renderUnlessHeld();
+    }
+
+    /** What the rows on screen were drawn from, and the first of them. */
+    private _drawn: { rows: string; first: Element | null } | null = null;
+    private _rowsNow(): string {
+        return this._groups().map((g) => this._renderGroup(g)).join('');
+    }
+    /**
+     * Whether the list as it is now would be drawn as it stands: a save tells it every few seconds while a reply is
+     * written, and nothing in it has changed. What holds a render, and what the app draws in a row, is not guessed at.
+     */
+    private _saysTheSame(): boolean {
+        const { _drawn: drawn } = this;
+        if (!drawn?.first || drawn.first.parentNode !== this || this._renderMeta || this._openMenu || this._renaming || this._asking
+            || this._dragging || this._pressed || this._renderAfterMenu || this.hasAttribute('loading')) return false;
+        if (this._rowsNow() !== drawn.rows) return false;
+        const menus = this._conversations.map((conv) => ({ conv, menu: this._rowMenus.get(conv.id) }));
+        // Its group is in its menu, and in a flat list nowhere else.
+        if (menus.some(({ conv, menu }) => conv.group?.key !== menu?.conv?.group?.key || conv.group?.label !== menu?.conv?.group?.label)) return false;
+        for (const { conv, menu } of menus) if (menu) menu.conv = conv;
+        return true;
     }
 
     /** A render held by an open menu or a rename (see `conversations`): run once it is over. */
@@ -743,6 +764,7 @@ export class AparteConversationList extends HTMLElement {
             // `.repeat()` on a string as an interpolation it cannot see through, and a red
             // guard is a guard somebody skips.
             const row = '<span class="aparte-skeleton aparte-skeleton--text"></span>';
+            this._drawn = null;
             this._clear(null);
             this.insertAdjacentHTML('afterbegin',
                 '<div class="aparte-conv-list-loading" aria-hidden="true">' + row + row + row + row + row + row + '</div>'
@@ -761,9 +783,10 @@ export class AparteConversationList extends HTMLElement {
         // them, or detached and put back, it is a new live region to the accessibility tree,
         // whose text may be announced again — "No conversation matches" after every save.
         const line = this.querySelector<HTMLElement>(':scope > .aparte-conv-list-no-match');
-        const groups = this._groups().map(g => this._renderGroup(g)).join('');
+        const html = this._rowsNow();
         this._clear(line);
-        this.insertAdjacentHTML('afterbegin', groups);
+        this.insertAdjacentHTML('afterbegin', html);
+        this._drawn = { rows: html, first: this.querySelector(':scope > .aparte-conv-group') };
         this._applyMeta();
         this._applyFilter();
         this._placeMenus();

@@ -364,11 +364,13 @@ async function loadAndSend() {
 <TabItem label="Svelte">
 
 ```svelte
+<script lang="ts" module>
+  declare const engine: { loaded: boolean; load(): Promise<void> };
+</script>
+
 <script lang="ts">
   import { AparteChat, type AparteChatImperativeApi } from '@aparte/svelte';
   import type { AparteSendEventDetail } from '@aparte/core';
-
-  declare const engine: { loaded: boolean; load(): Promise<void> };
 
   let chat = $state<AparteChatImperativeApi>();
   let held = $state(false);
