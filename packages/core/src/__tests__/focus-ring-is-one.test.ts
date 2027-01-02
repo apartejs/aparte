@@ -92,6 +92,8 @@ const INSET_ALLOWED = new Set([
     // A pending file's ✕ sits inside its tile, and the tile clips: the 2px ring 2px out was
     // cut along the top and the end.
     '.aparte-thumb__remove:focus-visible',
+    // The row of tabs scrolls, and cuts what stands out of it. A name that fades would hide the ring of its button.
+    '.aparte-views__tab[data-cut]:has(> .aparte-views__name :focus-visible)',
     // A zone that scrolls fills the panel that cuts it: a file, a terminal, an argument.
     ":where([data-aparte-chat], [data-aparte-host], aparte-chat, .aparte-app-shell) :where([tabindex='0']):where([role='region'], [role='log'], [role='group'], pre):focus-visible",
 ]);

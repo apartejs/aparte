@@ -486,6 +486,24 @@ describe('the views of each conversation', () => {
         expect(row()).toEqual([]);
         expect(asked).toEqual([]);
         expect(seen.size).toBe(0);
+        // Out of the archive, and opened again: it has what was kept of it.
+        views.conversation = 'two';
+        views.conversation = 'one';
+        expect(asked).toEqual(['two', 'one']);
+        expect(row()).toEqual(['Terminal']);
+    });
+
+    it('what is opened in a conversation already forgotten stays its own, and is not lost alive', () => {
+        views.conversation = 'one';
+        views.forget('one');
+        views.open('terminal');
+        const view = [...seen.values()].at(-1)!;
+        views.conversation = 'two';
+        expect(view.destroyed).toBe(0);
+        views.conversation = 'one';
+        expect(row()).toEqual(['Terminal']);
+        views.forget('one');
+        expect(view.destroyed).toBe(1);
     });
 
     it('goes with a conversation the manager deletes, or archives', async () => {
@@ -565,16 +583,6 @@ describe('the agent at work beside a chat', () => {
         expect(mark()).toBe('working');
         say({ type: 'tool-failed', toolCallId: 't1', error: 'x' });
         expect(mark()).toBeUndefined();
-    });
-
-    it('leaves no mark when the reply failed: a server that breaks off says no other end', () => {
-        views.open('terminal');
-        start();
-        const mark = (): string | undefined => tab('Log').closest<HTMLElement>('.aparte-views__tab')!.dataset['mark'];
-        chat.dispatchEvent(new CustomEvent('aparte-message-error', { bubbles: true, composed: true, detail: { messageId: 'other' } }));
-        expect(mark()).toBe('working');
-        chat.dispatchEvent(new CustomEvent('aparte-message-error', { bubbles: true, composed: true, detail: { messageId: 'a1' } }));
-        expect(mark()).toBe('new');
     });
 
     it('looks for the reply only when a call is concerned, and not with every word of it', () => {

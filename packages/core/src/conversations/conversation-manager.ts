@@ -785,9 +785,8 @@ export class AparteConversationManager {
         // place in the list. What the store refused goes as any other late write does, which reads it first: another
         // device may have written there since, or deleted it.
         if (!contentChanged && !treeChanged && !retitled) {
-            if (!this._owed.has(convId)) return;
-            this.writeOwed();
-            await this._writing.get(convId);
+            // Not one on its way out, nor one left alone because somebody else wrote there.
+            if (this._owed.has(convId) && !this._going.has(convId) && !this._changedThere.has(convId)) await this._inOrder(convId, () => this._writeLate(convId));
             return;
         }
         const updated: AparteConversation = {

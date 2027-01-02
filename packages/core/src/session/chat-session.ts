@@ -125,7 +125,7 @@ function ruledUntil<T>(ruling: T | Promise<T>, signal: AbortSignal): Promise<T> 
  * whose it is: a sub-agent's calls are numbered on their own.
  */
 const approvalKey = (call: { id: string; name: string; input: unknown }, agentId: string | undefined): string =>
-    JSON.stringify([call.id, call.name, call.input, agentId]);
+    JSON.stringify([call.id, call.name, call.input ?? {}, agentId]);
 
 /**
  * Stands in for a provider the page does not have, when the turn's runner calls the model
@@ -847,6 +847,7 @@ export class ChatSession {
         // before the first await — see `_send`.
         const conversationId = this._ports.conversationId();
         this._resuming.add(last.id);
+        let asked: (() => void) | undefined;
         try {
             // A tool of the page is at work, in another page: it is that page's to go on from.
             const begun = [...open.map((s) => ({ toolCallId: s.toolCall.id, ...s.deferred })), ...kept].filter((c) => c.begun && !c.outcome);
@@ -873,9 +874,9 @@ export class ChatSession {
                 const at = now.findIndex((m) => m.id === last.id);
                 return at >= 0 ? this._prompt.resumed(now, at, byId) : this._prompt.resumed(messages, messages.indexOf(last), byId);
             };
-            // With no server to run it, a call that says it waits its turn is this page's to gate.
-            if (!this.modelRunsElsewhere) for (const c of pending) if (c.reason === 'queued') this._behind.add(c.toolCallId);
-            await this._turn(own, last.id, provider, await base(), modelId, authConfig, {
+            const sent = await base();
+            asked = this._askAbout(last.id);
+            await this._turn(own, last.id, provider, sent, modelId, authConfig, {
                 resume: { pending, ticket },
                 rebuild: base,
                 ...ran,
@@ -884,7 +885,7 @@ export class ChatSession {
             });
         } finally {
             this._resuming.delete(last.id);
-            for (const s of open) this._behind.delete(s.toolCall.id);
+            asked?.();
         }
         return { messageId: last.id };
     }
@@ -929,7 +930,7 @@ export class ChatSession {
         const conversationId = this._ports.conversationId();
         this._resuming.add(last.id);
         const { keeper } = this._store;
-        let release: (() => void) | null = null;
+        let release: (() => void) | null = null, asked: (() => void) | undefined;
         try {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             // The next step is somebody's to do once: not where another page is doing it, or has.
@@ -952,7 +953,9 @@ export class ChatSession {
             const { byId } = await this._filesOfQuestion(messages, last, own.signal);
             if (own.signal.aborted) return null;
             this._store.leftOpen?.delete(last.id);
-            for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c); else this._behind.add(c.toolCallId);
+            for (const c of calls) if (c.state !== 'queued') this._reopened.set(c.toolCallId, c);
+            // The load closed them: the turn opens them again.
+            asked = this._askAbout(last.id, calls);
             await this._turn(own, last.id, provider, this._prompt.resumed(messages, messages.indexOf(last), byId), modelId, authConfig, {
                 again: new Set(calls.map((c) => c.toolCallId)),
                 ...ran,
@@ -960,11 +963,23 @@ export class ChatSession {
             });
         } finally {
             this._resuming.delete(last.id);
-            for (const c of calls) { this._reopened.delete(c.toolCallId); this._behind.delete(c.toolCallId); }
+            for (const c of calls) this._reopened.delete(c.toolCallId);
+            asked?.();
             // Given back once what was done is where another page reads it.
             if (release) void keeper!.save().catch(() => { /* the keeper says it */ }).then(release);
         }
         return { messageId: last.id };
+    }
+
+    /**
+     * Whatever a saved reply says of a call it left open (that it waits its turn, that a server will run it, nothing
+     * at all), the person is asked before this page runs it. Until what this returns is called.
+     */
+    private _askAbout(messageId: string, closed: readonly LeftOpenCall[] = []): () => void {
+        const ids = [...unansweredTail(this._resumeMessages(messageId, [])).map((call) => call.id), ...closed.map((call) => call.toolCallId)]
+            .filter((id) => !this._reopened.has(id));
+        for (const id of ids) this._behind.add(id);
+        return () => { for (const id of ids) this._behind.delete(id); };
     }
 
     /** The replies another page is at work on, each waited for once. */
@@ -1355,7 +1370,7 @@ export class ChatSession {
                     own, messageId, provider,
                     { ...baseRequest, messages },
                     authConfig, deferral,
-                    undefined, opts?.conversationId, opts?.userMessage,
+                    undefined, opts?.conversationId, opts?.userMessage, false, approvedNow,
                 );
             }
             const usage = result.usage;
@@ -1504,6 +1519,8 @@ export class ChatSession {
         userMessage?: AparteStreamRunOptions['userMessage'],
         // The request ends on calls a closed page left open.
         again = false,
+        // The calls this pause's answers said yes to ({@link approvalKey}).
+        allowed?: ReadonlySet<string>,
     ): Promise<AparteRunResult> {
         // The loop is the engine's. `streamRunner` lets a host wrap or replace it
         // (`onHistoryAppend`, a prefix-cache transport…); absent, `runStreamAgent`
@@ -1654,7 +1671,7 @@ export class ChatSession {
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
                         const today = this._config.ruleOnToolCallNow(call, turn, this._policy);
-                        // One saved behind it was never asked about: it is now, unless nothing gates its tool.
+                        // Any other of a saved reply is asked about too, unless nothing gates its tool.
                         const again = this._reopened.has(call.id), behind = this._behind.has(call.id);
                         const known: { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling>; yeses?: number } = { input: call.input, ruling: today, yeses: this._yeses };
                         const asked = (r: AparteApprovalRuling): AparteApprovalRuling => {
@@ -1668,6 +1685,17 @@ export class ChatSession {
                         const gate = (r: AparteApprovalRuling) => (r.verdict === 'allow' ? false : r.verdict);
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
                     },
+            };
+            const gate = config.needsApproval;
+            // Answers go by id. One that said yes to another call is no yes to this one, which nobody was shown.
+            if (deferral) config.needsApproval = (call) => {
+                const answer = deferral.outcomes?.[call.id];
+                if (answer?.kind === 'decision' && answer.approved && !allowed?.has(approvalKey(call, undefined))) {
+                    ruled.set(call.id, { input: call.input, ruling: { verdict: 'deny', reason: 'Another call was answered under the id of this one, so it was not run.' } });
+                    return 'deny';
+                }
+                const gated = typeof gate === 'function' ? gate(call) : gate ?? false;
+                return gated === true ? 'ask' : gated;
             };
             const { needsApproval } = config;
             // One that ran already was gated before it did.
@@ -1828,7 +1856,7 @@ export class ChatSession {
     private _yeses = 0;
     /** By call: those a closed page left open, asked about again here. */
     private readonly _reopened = new Map<string, LeftOpenCall>();
-    /** By call: those a saved reply has behind one of these, that nobody was asked about yet. */
+    /** By call: the others a saved reply left open. See {@link _askAbout}. */
     private readonly _behind = new Set<string>();
     /** A right asked of the store. `null`: another page has it. `undefined`: the store failed, or kept silent; the right it gives later is given back. */
     private async _right(asked: Promise<(() => void) | null>, signal: AbortSignal): Promise<(() => void) | null | undefined> {
@@ -2036,7 +2064,6 @@ export class ChatSession {
         person: { readonly asked: boolean; yes: boolean } = { asked: false, yes: false },
     ): Promise<Record<string, StreamDeferredOutcome> | undefined> {
         const outcomes: Record<string, StreamDeferredOutcome> = {};
-        /** By call, not by id: two sub-agents may number theirs alike, and each is asked about. */
         const settled = new Set<StreamDeferredCall>();
         const { messageId } = turn;
         const resolver = (p: StreamDeferredCall): StreamApprovalResolver => this._approvalResolverFor(turn, true, undefined, person.asked || this._behind.has(p.toolCallId));
@@ -2062,6 +2089,16 @@ export class ChatSession {
         for (const [index, p] of pending.entries()) {
             if (signal.aborted) break;
             if (settled.has(p)) continue;
+            const twins = pending.filter((other) => other !== p && other.toolCallId === p.toolCallId);
+            for (const twin of twins) settled.add(twin);
+            // The same one, said twice, is asked about once. Two calls under one id (two sub-agents that number theirs
+            // alike) have one answer between them: neither runs, rather than one on the yes given to the other.
+            const said = (call: StreamDeferredCall): string => JSON.stringify([call.name, call.input, call.agentId, call.reason]);
+            if (twins.some((twin) => said(twin) !== said(p))) {
+                this._ports.warn(`[aparte] Two calls wait under the id "${p.toolCallId}": no answer can tell them apart, so neither was run.`);
+                outcomes[p.toolCallId] = { kind: 'decision', approved: false, reason: 'Two calls share this id, so neither was run.' };
+                continue;
+            }
             const call = { id: p.toolCallId, name: p.name, input: (p.input ?? {}) as Record<string, unknown> };
             // A sub-agent's call is asked about as its: by name, when its `agent-start` gave one.
             const agentName = p.agentId === undefined ? undefined : this._agentNames.get(messageId)?.get(p.agentId);
@@ -2094,7 +2131,7 @@ export class ChatSession {
                 const key = approvalKey(call, p.agentId);
                 if (!approvedBefore.has(key) && !approvedNow.has(key)) {
                     try {
-                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents, person.asked);
+                        gate = await this._gateBrowserTool(asked, signal, turn, rowEvents, person.asked || this._behind.has(p.toolCallId));
                         if (gate?.approved) person.yes = true;
                     } catch (error: unknown) {
                         if (!signal.aborted && (error as { name?: string } | undefined)?.name !== 'AbortError') throw error;

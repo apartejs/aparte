@@ -142,7 +142,8 @@ function readable(message: AparteMessage): AparteMessage {
 /**
  * A saved message where no open call goes by the id of one before it. The loop gives each call an id of its own, so
  * two under one id were written by somebody else: a yes is given to an id, and would run both, one of them never
- * shown. The later one is closed as not run, under an id of its own, as the loop would have named it.
+ * shown. The later one takes an id of its own, as the loop would have named it, and is closed as not run; in a reply an
+ * app is still writing it stays open, and is asked about by that id.
  */
 function oneCallAnId(message: AparteMessage): AparteMessage {
     const ids = new Set<string>();
@@ -150,17 +151,19 @@ function oneCallAnId(message: AparteMessage): AparteMessage {
     for (const segment of message.segments ?? []) {
         const { type, toolCall, status, approved, abortCause } = segment as AparteToolCallSegment;
         if (type !== 'tool_call' || !toolCall) continue;
-        let { id } = toolCall;
+        let id = String(toolCall.id);
         const open = status === 'pending' || status === 'awaiting-approval' || (approved === true && abortCause === 'page');
         if (ids.has(id) && open) {
             for (let n = 2; ids.has(id); n++) id = `${toolCall.id}_${n}`;
             const { deferred: _ticket, queued: _turn, approved: _yes, mayHaveRun: _ran, ...rest } = segment as AparteToolCallSegment;
-            again.set(segment, { ...rest, toolCall: { ...toolCall, id }, status: 'aborted', abortCause: 'stopped' } as AparteToolCallSegment);
+            const writing = message.status === 'streaming' || message.status === 'pending';
+            again.set(segment, writing ? { ...segment, toolCall: { ...toolCall, id } } as AparteToolCallSegment
+                : { ...rest, toolCall: { ...toolCall, id }, status: 'aborted', abortCause: 'stopped' } as AparteToolCallSegment);
         }
         ids.add(id);
     }
     if (again.size === 0) return message;
-    console.warn('[aparte] A saved reply has several calls under one id: only the first can still run.', message.id);
+    console.warn('[aparte] A reply has several calls under one id: each later one was given its own.', message.id);
     return { ...message, segments: message.segments!.map((segment) => again.get(segment) ?? segment) };
 }
 

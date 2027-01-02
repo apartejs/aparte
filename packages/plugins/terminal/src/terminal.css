@@ -278,6 +278,14 @@ aparte-shell [hidden] {
     font: inherit;
 }
 
+/* The lines of a paste that wait for the one in the prompt: read, and not run yet. */
+.aparte-shell-waiting {
+    padding-inline-start: 2ch;
+    color: var(--aparte-text-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* A command runs: the keyboard is still there, for Ctrl C, and there is nothing to type yet. */
 aparte-shell[data-busy] .aparte-shell-prompt {
     position: absolute;

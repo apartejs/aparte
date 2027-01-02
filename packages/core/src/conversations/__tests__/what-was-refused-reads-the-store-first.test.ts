@@ -4,7 +4,8 @@
  * device may have written there, or deleted it: with a store that has no `update`, its copy is read before ours goes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Disk, asked, conversation, openPage, settle } from './pages-on-one-disk.js';
+import { Disk, answered, asked, conversation, openPage, settle } from './pages-on-one-disk.js';
+import { AparteConversationManager } from '../conversation-manager.js';
 import type { AparteConversation } from '../types.js';
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
@@ -52,6 +53,38 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         await settle(20);
         expect(disk.kept('a')).toEqual(['q0', 'q1', 'the reply']);
         page.close();
+    });
+
+    it('refused again, whoever asked for the save is told', async () => {
+        const disk = new Disk(conversation('a', asked('q')));
+        const manager = new AparteConversationManager(disk.adapter({ update }));
+        await manager.init();
+        await manager.ensureFull('a');
+        disk.full = true;
+        await expect(manager.updateMessages('a', [asked('q'), answered('r')])).rejects.toThrow();
+        await expect(manager.updateMessages('a', [asked('q'), answered('r')])).rejects.toThrow();
+    });
+
+    it('a deletion under way keeps nobody waiting, and loses nothing once it is refused', async () => {
+        const disk = new Disk(conversation('a', asked('q')), conversation('b', asked('z')));
+        const adapter = disk.adapter({ update });
+        const manager = new AparteConversationManager(adapter);
+        await manager.init();
+        await manager.ensureFull('a');
+        await manager.ensureFull('b');
+        disk.full = true;
+        await manager.updateMessages('a', [asked('q'), answered('r')]).catch(() => { /* still owed */ });
+        disk.full = false;
+        let refuse!: () => void;
+        adapter.delete = () => new Promise((_done, no) => { refuse = () => no(new Error('no')); });
+        const gone = manager.delete('a').catch(() => { /* refused below */ });
+        await settle(1);
+        await manager.updateMessages('a', [asked('q'), answered('r')]);
+        refuse();
+        await gone;
+        await manager.updateMessages('b', [asked('z'), answered('zz')]);
+        await settle(10);
+        expect(disk.kept('a')).toEqual(['q', 'r']);
     });
 
     it('a conversation deleted on another device does not come back', async () => {
