@@ -139,14 +139,11 @@ aparte-artifact-panel > [slot='actions'] {
 /* Code / Preview, in the header. */
 .aparte-art-panel__body--card .aparte-art-card__tabs {
     grid-area: 1 / 4;
-    align-self: stretch;
     padding-inline: var(--aparte-space-2);
 }
 
-/* Our kit's are as tall as the header. */
+/* Our kit's, as in a card: two small buttons, the chosen one on its ground. */
 .aparte-art-panel__body--card :where(.aparte-art-card__tabs) > .aparte-tabs {
-    align-self: stretch;
-    align-items: stretch;
     margin: 0 calc(-1 * var(--aparte-space-2));
     padding-inline: var(--aparte-space-2);
     border: 0;
@@ -206,4 +203,9 @@ aparte-artifact-panel > [slot='actions'] {
 .aparte-art-card__prose > .aparte-segment-content {
     max-inline-size: var(--aparte-artifact-panel-measure, 72ch);
     margin-inline: auto;
+}
+
+/* In a tab beside the chat, the tab has the cross. */
+aparte-views .aparte-art-panel__close {
+    display: none;
 }
