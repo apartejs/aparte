@@ -45,6 +45,14 @@ const send = async (el: Element, text = 'Hello'): Promise<void> => {
 const said = (what: RegExp): number => warn.mock.calls.filter(([text]) => what.test(String(text))).length;
 const TWICE = /Two clients answer/, NOBODY = /nobody answers this chat/;
 
+it('an app may keep the message in a store that freezes it, and read it there', async () => {
+    const el = chat('a');
+    const kept: AparteSendEventDetail[] = [];
+    el.addEventListener('aparte-send', (e) => { kept.push(Object.freeze((e as CustomEvent<AparteSendEventDetail>).detail)); });
+    await send(el);
+    expect([kept[0]!.content, kept[0]!.content]).toEqual(['Hello', 'Hello']);
+});
+
 describe('two clients on one chat', () => {
     it('says it once, with what to remove', async () => {
         start(); start();

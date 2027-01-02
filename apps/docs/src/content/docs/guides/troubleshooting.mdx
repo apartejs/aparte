@@ -80,7 +80,8 @@ keep the composer from sending until a model is chosen,
 
 A page that never calls `new AparteClient().start()` looks the same from the outside: nothing
 streams, because nothing answers the send. A few seconds later the console says it: `nobody answers
-this chat`. It also says `Two clients answer the same chat` when a second one was started beside the one
+this chat`. A chat that keeps its [conversations](/guides/conversation-persistence/) reads each message itself, so there
+the console stays silent. It also says `Two clients answer the same chat` when a second one was started beside the one
 your framework's hook starts.
 
 ## The warning about an API key sent from the browser

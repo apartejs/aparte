@@ -489,6 +489,39 @@ describe('the views of each conversation', () => {
             expect(changes.map(({ open, by }) => [open.map((view) => view.type), by])).toEqual([[['document', 'terminal', 'log'], 'agent']]);
         });
 
+        it('one it opened without a name is never taken for one that was kept', async () => {
+            slow();
+            views.open('terminal', { by: 'agent', data: 'its own' });
+            const its = seen.get(`/${views.state.open[0]!.id}`)!;
+            give({ open: [{ id: views.state.open[0]!.id, type: 'terminal', label: 'pnpm dev', data: 'mine' }], shown: 'terminal-1', visible: true });
+            await tick();
+            expect(views.state.open.map(({ data }) => data)).toEqual(['mine', 'its own']);
+            expect([row(), shown(), its.destroyed]).toEqual([['pnpm dev', 'Terminal'], ['pnpm dev'], 0]);
+            expect(changes.at(-1)!.open.map(({ data }) => data)).toEqual(['mine', 'its own']);
+        });
+
+        it('closed again before the answer: the app is told what is back', async () => {
+            slow();
+            views.open('log', { by: 'agent' });
+            views.close('log');
+            give(kept);
+            await tick();
+            expect(row()).toEqual(['Plan', 'Terminal']);
+            expect(changes.at(-1)!.open.map((view) => view.type)).toEqual(['document', 'terminal']);
+        });
+
+        it('a conversation deleted meanwhile says nothing more, under no name either', async () => {
+            views.conversation = 'x';
+            slow();
+            views.open('terminal', { by: 'agent' });
+            await tick();
+            views.forget('x');
+            changes.length = 0;
+            give(kept);
+            await tick();
+            expect([changes, row()]).toEqual([[], []]);
+        });
+
         it('one that is both stays the one that lives, in its place, with what was kept of it', async () => {
             slow();
             views.open('terminal', { id: 'terminal-1', by: 'agent' });

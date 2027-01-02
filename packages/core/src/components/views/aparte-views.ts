@@ -66,6 +66,8 @@ interface Pane {
     readonly badges: Map<string, string>;
     /** `restore` was asked for it. */
     asked: boolean;
+    /** The app was told of a change: what it keeps is no longer what it kept. */
+    told: boolean;
     /** Somebody other than the agent opened something: what `restore` gives after that comes too late. */
     own: boolean;
     /** Hidden by a window too narrow for two sides: it comes back with the room. */
@@ -451,7 +453,7 @@ export class AparteViews extends HTMLElement {
         if (!pane) {
             pane = {
                 views: new OpenViews((type) => this._types.get(type) ?? null),
-                boxes: new Map(), working: new Map(), unseen: new Set(), shut: new Set(), badges: new Map(), asked: false, own: false, wide: false,
+                boxes: new Map(), working: new Map(), unseen: new Set(), shut: new Set(), badges: new Map(), asked: false, told: false, own: false, wide: false,
             };
             this._panes.set(this._conversation, pane);
         }
@@ -495,6 +497,8 @@ export class AparteViews extends HTMLElement {
         pane.asked = true;
         const take = (state: AparteViewsState | null | undefined): void => {
             const late = pane.views.open.length > 0;
+            // Its conversation was deleted meanwhile.
+            if (![...this._panes.values()].includes(pane)) return;
             if (!state || (late && pane.own)) return;
             if (late) pane.views.putBefore(state); else pane.views.state = state;
             if (pane === this._pane && this._ready) {
@@ -502,8 +506,8 @@ export class AparteViews extends HTMLElement {
                 this._place();
                 this._draw();
             }
-            // What the app keeps by now is the agent's alone.
-            if (late) this._announce('agent', pane);
+            // What the app keeps by now is what was opened meanwhile, or nothing once that was closed.
+            if (late || pane.told) this._announce('agent', pane);
         };
         const failed = (error: unknown): void => { console.error('[aparte] what was open beside the chat could not be read.', error); };
         try {
@@ -626,6 +630,7 @@ export class AparteViews extends HTMLElement {
     }
 
     private _announce(by: AparteViewsCause, pane = this._pane): void {
+        pane.told = true;
         this._tell({ ...this._stateOf(pane), conversation: this._idOf(pane), by });
     }
 

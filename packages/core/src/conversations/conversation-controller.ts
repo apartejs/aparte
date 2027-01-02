@@ -1097,20 +1097,36 @@ export class AparteConversationController {
     private _leaveDraft(): void {
         if (this._draftDue === null) { this._stashOpenDraft(); return; }
         const { typed } = putAwayOf(this._binding.host, this._manager()), text = this._composer?.value.trim();
-        if (!text) return;
+        const early = this._early.get(this._draftDue);
+        if (!text) {
+            // Sent or erased since a hidden page kept it: the store has it still.
+            if (!early || typed.has(this._draftDue)) return;
+            this._early.delete(this._draftDue);
+            this._drafts.set(this._draftDue, early.read);
+            this._saveDraft(this._draftDue, early.read);
+            return;
+        }
         typed.set(this._draftDue, paragraphs(typed.get(this._draftDue), text));
         void this._keepTyped(this._draftDue);
     }
 
     /** By conversation, what was written to the store before its draft was back: `read`, what it held until then. */
     private readonly _early = new Map<string, { readonly read: string; readonly kept: string }>();
+    /** The reads on their way, one for a conversation: of two, the older could end last. */
+    private readonly _reads = new Map<string, Promise<string | null>>();
     /** What the store holds of it, without what was written early. `null`: it cannot be read, so it is not written over. */
     private async _readDraft(key: string): Promise<string | null> {
         const here = this._early.get(key)?.read ?? this._drafts.get(key), adapter = this._draftAdapter();
         if (here !== undefined) return here;
         if (!key || !adapter) return null;
-        // Written early while this was on its way: what came may have it already.
-        return Promise.resolve(adapter.loadDraft!(key)).then((text) => this._early.get(key)?.read ?? text ?? '', () => null);
+        let read = this._reads.get(key);
+        if (!read) {
+            // Written early while this was on its way: what came may have it already.
+            read = Promise.resolve(adapter.loadDraft!(key)).then((text) => this._early.get(key)?.read ?? text ?? '', () => null);
+            this._reads.set(key, read);
+            void read.then(() => { this._reads.delete(key); });
+        }
+        return read;
     }
     /** Typed in one that was left before its draft had come: the store has it now, or a page that closes takes it along. */
     private async _keepTyped(key: string): Promise<void> {
@@ -1129,9 +1145,15 @@ export class AparteConversationController {
         const call = this._draftCalls, text = this._composer?.value.trim(), save = this._draftSaver(key);
         if (!text && !this._early.has(key)) return;
         const read = await this._readDraft(key);
+        if (read === null) return;
         // Its draft came first, or it was left: what there is to keep is kept as ever.
         if (this._bound && (call !== this._draftCalls || this._draftDue !== key)) { this._stashOpenDraft(); return; }
-        if (read === null) return;
+        if (!this._bound && this._draftDue !== key) {
+            // Let go of since, and its draft was back first: the field has it all, or nothing once it was sent.
+            const whole = this._composer?.value;
+            if (whole !== undefined && whole !== this._draftKept) save(whole);
+            return;
+        }
         const kept = paragraphs(read, text);
         this._early.set(key, { read, kept });
         save(kept);

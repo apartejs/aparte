@@ -22,7 +22,7 @@ async function slowDrafts(drafts: Record<string, string>, slow = 20) {
     adapter.loadDraft = async (id) => { await settle(slow); return kept.get(id) ?? null; };
     adapter.saveDraft = async (id, text) => { kept.set(id, text); };
     const page = await openPage(disk, { adapter, keepDrafts: true });
-    return { disk, page, kept, chat: page.chat, field: () => [page.chat.composer.value, page.chat.composer.attachments.map((f) => f.name)] };
+    return { disk, adapter, page, kept, chat: page.chat, field: () => [page.chat.composer.value, page.chat.composer.attachments.map((f) => f.name)] };
 }
 
 it('what was drafted in one is not sent in the other by an Enter pressed before the draft comes', async () => {
@@ -297,4 +297,71 @@ it('written while the first message is still creating its conversation, it is a 
     const born = manager.conversations.find((c) => c.id !== 'b')!;
     await chat.open(born.id);
     expect(chat.composer.value).toBe('and then');
+});
+
+const hide = (): void => { window.dispatchEvent(new Event('pagehide')); };
+/** Conversation b is open and its draft on its way: each read of the store is answered by hand, in any order. */
+async function readByHand(drafts: Record<string, string>) {
+    const all = await slowDrafts(drafts);
+    await all.chat.open('a');
+    const reads: (() => void)[] = [];
+    all.adapter.loadDraft = (id) => new Promise((done) => { reads.push(() => done(all.kept.get(id) ?? null)); });
+    const opening = all.chat.open('b');
+    await settle(5);
+    const answer = async (...order: number[]): Promise<void> => { for (const at of order) { reads[at]?.(); await settle(5); } };
+    return { ...all, opening, answer };
+}
+
+it.each(['sent', 'erased'])('what was kept of a hidden page does not come back once it was %s', async (how) => {
+    const { chat, kept, disk, page } = await slowDrafts({ b: 'draft of b' });
+    await chat.open('a');
+    (page.manager as unknown as { _loaded: Set<string> })._loaded.clear();
+    disk.slow = 120;
+    void chat.open('b');
+    await settle(5);
+    chat.composer.setValue('a question');
+    hide();
+    await settle(50);
+    expect(kept.get('b')).toBe('draft of b\n\na question');
+    if (how === 'erased') chat.composer.setValue(''); else chat.composer.submit();
+    void chat.open('a');
+    await settle(200);
+    hide();
+    page.close();
+    await settle(50);
+    expect(kept.get('b')).toBe('draft of b');
+});
+
+it('a page hidden, then closed, while the draft is read keeps the words once', async () => {
+    const { chat, kept, page, answer } = await readByHand({});
+    chat.composer.setValue('typed since');
+    hide();
+    page.close();
+    await answer(1, 0, 2);
+    expect(kept.get('b')).toBe('typed since');
+});
+
+it('a message that went does not come back as a draft when an older read ends last', async () => {
+    const { chat, kept, page, opening, answer } = await readByHand({});
+    chat.composer.setValue('a question');
+    hide();
+    await answer(0);
+    await opening;
+    chat.composer.submit();
+    await vi.waitFor(() => expect(chat.requests).toHaveLength(1));
+    page.close();
+    await settle(5);
+    await answer(1, 2);
+    expect(kept.get('b') ?? '').toBe('');
+});
+
+it('an older read that ends last does not write over the words that came after it', async () => {
+    const { chat, kept, page, answer } = await readByHand({ b: 'B' });
+    chat.composer.setValue('one');
+    hide();
+    chat.composer.setValue('one two');
+    page.close();
+    await answer(2, 1, 0);
+    await settle(20);
+    expect(kept.get('b')).toBe('B\n\none two');
 });

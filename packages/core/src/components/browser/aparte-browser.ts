@@ -76,9 +76,10 @@ function addressOf(typed: string): string | null {
  * in another page, and most large ones do: its own button opens it in a new tab.
  *
  * What is shown is kept apart: its scripts run, and do not reach your page. Back and forward go
- * through the addresses opened here, not the links followed inside a page, which stay the page's. A page
- * that loads another by itself leaves the address empty: where it went is not for this one to know, and
- * the address it left would vouch for it. Reload goes back to the one that was opened.
+ * through the addresses opened here, not the links followed inside a page, which stay the page's. Once it
+ * has loaded, a page that goes elsewhere by itself leaves the address empty: where it went is not for this
+ * one to know, and the address it left would vouch for it. Reload goes back to the one that was opened. One
+ * that leaves while it loads is not seen to leave, and its address stays: show pages you trust.
  *
  * When the agent uses the page, `point` shows where it is, as a mouse that glides there. It only shows:
  * what types and clicks is yours, in the page itself (`contentWindow`) or in the browser you drive.
@@ -227,6 +228,9 @@ export class AparteBrowser extends HTMLElement {
         else if (this._at >= 0 && !this._frame) this._soon();
         this._draw();
     }
+
+    /** Moved without leaving the page (`moveBefore`), its frame goes on as it was: nothing starts again. */
+    connectedMoveCallback(): void {}
 
     disconnectedCallback(): void {
         this._ready = false;

@@ -33,7 +33,8 @@ function inline(spans: readonly Span[], t: AparteTheme): ReactNode[] {
                 return (
                     <Text key={i} accessibilityRole="link" onPress={() => { Linking.openURL(span.url).catch(() => undefined); }}>
                         <Text style={{ color: t.accent, textDecorationLine: 'underline' }}>{inline(span.of, t)}</Text>
-                        {place !== null && <Text style={{ color: t.muted }}>{` (${place})`}</Text>}
+                        {/* Set apart from the words: one of them may turn what follows it around. */}
+                        {place !== null && <Text style={{ color: t.muted }}>{`\u2066 (${place})\u2069`}</Text>}
                     </Text>
                 );
             }

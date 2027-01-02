@@ -21,7 +21,8 @@ export function watchAnswer(from: Element, detail: AparteSendEventDetail): Apart
     if (told.has(chat) || givenSession(chat) || [...startedClients()].some((client) => answers(client, chat, targetId))) return detail;
     const read = (value: string): void => {
         clearTimeout(timer);
-        Object.defineProperty(detail, 'content', { value, writable: true, enumerable: true, configurable: true });
+        // Kept in a store that freezes what it holds, it stays as it is.
+        Reflect.defineProperty(detail, 'content', { value, writable: true, enumerable: true, configurable: true });
     };
     const timer = setTimeout(() => {
         told.add(chat);

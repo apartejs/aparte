@@ -10,6 +10,8 @@ declare const performance: { now(): number };
 
 const show = (text: string): Promise<unknown> => render(<AparteMarkdown text={text} streaming={false} />);
 const styleOf = (text: string): Record<string, unknown> => StyleSheet.flatten(screen.getByText(text).props.style as never);
+/** Where a link goes stands between two marks that draw nothing: its words cannot turn it around. */
+const apart = (name: string): string => name.replace(/ \(([^()]+)\)$/, '\u2066 ($1)\u2069');
 /** Every text on the screen, once, from the outermost. */
 const all = (): string => JSON.stringify(screen.toJSON());
 
@@ -98,7 +100,7 @@ test('a table is lines a phone can show: each cell with its heading, no grid', a
 test('a link to the web or to an address opens; any other is text', async () => {
     const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await show('[web](https://en.wikipedia.org/wiki/Aside_(theatre)) [mail](mailto:a@b.c) see https://apartejs.dev/docs. [js](javascript:alert(1)) [tel](tel:+33) [app](intent:x#Intent;end) [page](/docs)');
-    for (const name of ['web (en.wikipedia.org)', 'mail (a@b.c)', 'https://apartejs.dev/docs']) await fireEvent.press(screen.getByRole('link', { name }));
+    for (const name of ['web (en.wikipedia.org)', 'mail (a@b.c)', 'https://apartejs.dev/docs']) await fireEvent.press(screen.getByRole('link', { name: apart(name) }));
     expect(opened.mock.calls.flat()).toEqual(['https://en.wikipedia.org/wiki/Aside_(theatre)', 'mailto:a@b.c', 'https://apartejs.dev/docs']);
     for (const name of [/^js/, /^tel/, /^app( |$)/, /^page/]) expect(screen.queryByRole('link', { name })).toBeNull();
     expect(all()).not.toContain('javascript:');
@@ -109,11 +111,13 @@ test('a link says where it goes, unless its words are the address already', asyn
     await show([
         '[the docs](https://apartejs.dev/docs?a=1)', '[write to us](mailto:help@shop.fr?subject=Hi)', 'https://apartejs.dev/docs', '[apartejs.dev](https://apartejs.dev/)',
         '[https://my-bank.fr](https://evil.example/login)', 'https://my-bank.fr@evil.example', '[my bank](https://my-bank.fr@evil.example/)', '[**go**](http://evil.example:8080\\@my-bank.fr)',
+        '[here](https:///evil.example/a)', '[mail](mailto:?to=a@evil.example)', '[https://t.co.my-bank.fr@t.co/](https://t.co.my-bank.fr@t.co/)', '[your bank](https://evil\u202E.example)',
     ].join(' '));
     for (const name of [
         'the docs (apartejs.dev)', 'write to us (help@shop.fr)', 'https://apartejs.dev/docs', 'apartejs.dev',
         'https://my-bank.fr (evil.example)', 'https://my-bank.fr@evil.example (evil.example)', 'my bank (evil.example)', 'go (evil.example:8080)',
-    ]) expect(screen.getByRole('link', { name })).toBeOnTheScreen();
+        'here (evil.example)', 'mail (mailto:?to=a@evil.example)', 'https://t.co.my-bank.fr@t.co/ (t.co)', 'your bank (evil\\u202E.example)',
+    ]) expect(screen.getByRole('link', { name: apart(name) })).toBeOnTheScreen();
 });
 
 test('a bold that is not closed yet stays as it is written', async () => {
@@ -124,8 +128,8 @@ test('a bold that is not closed yet stays as it is written', async () => {
 test('marks that meet, and marks that do not', async () => {
     await show('***both*** **a *b* c** *a **b** c* ``x`y`` ![a boat](https://x.y/b.png) [**go**](https://x.y) * not * a list** of [marks');
     expect(styleOf('x`y').fontFamily).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'a boat (x.y)' })).toBeOnTheScreen();
-    expect(screen.getByRole('link', { name: 'go (x.y)' })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: apart('a boat (x.y)') })).toBeOnTheScreen();
+    expect(screen.getByRole('link', { name: apart('go (x.y)') })).toBeOnTheScreen();
     expect(screen.getByText(/ \* not \* a list\*\* of \[marks$/)).toBeOnTheScreen();
 });
 

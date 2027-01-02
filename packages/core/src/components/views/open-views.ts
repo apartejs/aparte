@@ -44,6 +44,8 @@ export class OpenViews {
     /** The ids shown, the last one last. */
     private _looked: string[] = [];
     private _made = 0;
+    /** The ids made here, for a view opened without one: kept under the same, another view has it by chance. */
+    private readonly _ours = new Set<string>();
 
     /** `kindOf` answers `null` for a kind nobody has told of yet: its views wait, and are kept. */
     constructor(private readonly _kindOf: (type: string) => Kind | null) {}
@@ -79,8 +81,8 @@ export class OpenViews {
     }
 
     /**
-     * What was kept came late: it takes its place before what was opened meanwhile. One that is both (the same `id`, or
-     * a kind that opens once) is the one that is open, where it was kept, and keeps what nothing new was said of.
+     * What was kept came late: it takes its place before what was opened meanwhile. One that is both (the `id` its opener
+     * gave it, or a kind that opens once) is the one that is open, where it was kept, and keeps what nothing new was said of.
      */
     putBefore(kept: AparteViewsState): void {
         const now = this.open, looked = this.visible ? this._shown : null;
@@ -91,8 +93,9 @@ export class OpenViews {
             if (this._shown === was.id) this.shown = view.id;
         };
         for (const view of now) {
-            const same = this.open.findIndex((one) => one.type === view.type && (one.id === view.id || this._kindOf(view.type)?.unique === true));
-            // Another kind was kept under its id, which what is open is known by.
+            const same = this.open.findIndex((one) => one.type === view.type
+                && ((one.id === view.id && !this._ours.has(view.id)) || this._kindOf(view.type)?.unique === true));
+            // Another was kept under its id, which what is open is known by.
             const taken = this.open.findIndex((one, at) => one.id === view.id && at !== same);
             if (taken >= 0) name(taken, { ...this.open[taken]!, id: this._id(this.open[taken]!.type) });
             if (same < 0) { this._put(view); continue; }
@@ -196,6 +199,7 @@ export class OpenViews {
     private _id(type: string): string {
         let id: string;
         do id = `${type}-${++this._made}`; while (this.find(id));
+        this._ours.add(id);
         return id;
     }
 }

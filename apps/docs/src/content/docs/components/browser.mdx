@@ -106,10 +106,13 @@ of script in it and speak to them through `browser.contentWindow`, as the
 <Usage />
 
 `reload()`, `back()` and `forward()` do what the buttons do. Back and forward go through the addresses
-opened in the bar, not the links followed inside the page. A page that loads another by itself, or
-loads again, leaves the address empty: the browser does not say where it went, and the address it left
-would vouch for it. Reload goes back to that one. `aparte-browser-navigate` gives the address
-and the title of each page shown: name a [tab](/components/views/) after it.
+opened in the bar, not the links followed inside the page. Once a page has loaded, it leaves the address
+empty when it loads another by itself, or loads again: the browser does not say where it went, and the
+address it left would vouch for it. Reload goes back to that one. `aparte-browser-navigate` gives the address
+and the title of each page opened from here: name a [tab](/components/views/) after it.
+
+**Show pages you trust.** A page that leaves while it is still loading is not seen to leave: its address stays
+in the bar, over another page.
 
 ## Customize
 
