@@ -199,8 +199,8 @@ const LATE = 3000;
 /** The token stream each conversation has now. */
 const tokenStreams = new WeakMap<ChatStore, AbortController>();
 
-/** The hosts of the page that are bound. */
-const bound = new Set<AparteChatHost>();
+/** How each host of the page that is bound takes a reply cut with another chat. */
+const bound = new Set<(cut: AparteMessage, from: object) => void>();
 
 export class AparteChatHost {
     private readonly binding: AparteChatHostBinding;
@@ -431,7 +431,7 @@ export class AparteChatHost {
     bind(): () => void {
         if (this._bound) return () => this.unbind();
         this._bound = true;
-        bound.add(this);
+        bound.add(this._takeCut);
 
         const host = this.binding.host as HTMLElement & Record<string, unknown>;
         if (!host.id) host.id = this.binding.hostId;
@@ -477,7 +477,7 @@ export class AparteChatHost {
         // A frame still to come would hand this list to an app that may show another conversation by then.
         this._cancelFlush();
         this._bound = false;
-        bound.delete(this);
+        bound.delete(this._takeCut);
         this._leaveTheCut(cut);
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
@@ -528,10 +528,12 @@ export class AparteChatHost {
         const kept = savedCopy(message, true);
         // One paused for a server's answer is not cut: its pause is kept.
         const cut = kept.interrupted ? { ...kept, status: 'completed' as const, isStreaming: false } : kept;
-        for (const other of bound) if (other !== this && other._store !== this._store) other._store.takeCut(cut);
+        for (const take of bound) take(cut, this._store);
         // Kept all the same: the list of this chat's parent may be another one than theirs.
         keepCut(cut);
     }
+    /** Two chats on one list share its store: it was cut there already. */
+    private readonly _takeCut = (cut: AparteMessage, from: object): void => { if (this._store !== from) this._store.takeCut(cut); };
 
     // ── streaming state ────────────────────────────────────────────────────
 
