@@ -133,6 +133,23 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         expect(disk.kept(a.id)).toEqual(['q0', 'q1', 'q2', 'q3']);
     });
 
+    it.skipIf(update)('a store that changes what it is given is not read again at every write', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const [a, b] = [await manager.createNew('a'), await manager.createNew('b')];
+        await manager.updateMessages(a.id, [asked('q0')]);
+        refused.add('a');
+        await expect(manager.updateMessages(a.id, [asked('q0'), asked('q1')])).rejects.toThrow('out of reach');
+        refused.clear();
+        elsewhere(disk, a.id, (c) => { c.messages = c.messages.map((m) => ({ ...m, savedAt: 'today' })); });
+        disk.reads = 0;
+        const said = [];
+        for (const word of ['b1', 'b2', 'b3', 'b4']) { said.push(asked(word)); await manager.updateMessages(b.id, [...said]); await settle(3); }
+        expect(disk.reads).toBe(1);
+        // Its own next save still writes it whole.
+        await manager.updateMessages(a.id, [asked('q0'), asked('q1'), asked('q2')]);
+        expect(disk.kept(a.id)).toEqual(['q0', 'q1', 'q2']);
+    });
+
     it('one the store took without being able to say so is not written over', async () => {
         const { disk, manager, answerLost } = await managed(update);
         const b = await manager.createNew('b');

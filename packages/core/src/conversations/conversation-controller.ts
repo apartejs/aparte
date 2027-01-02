@@ -772,15 +772,17 @@ export class AparteConversationController {
             this._composer?.setValue('');
             this._draftDue = id ?? '';
         }
+        // The list is on its way, and this comes again with it. Over a conversation that is open, that one stays
+        // on screen until then, and so does what is in its field.
+        const waits = (): boolean => this._stopHydrationRetry !== null && this._openId() === null;
         try {
             await this._openConversation(id);
-            // The list is on its way: this comes again with it.
-            if (call !== this._draftCalls || this._stopHydrationRetry) return;
+            if (call !== this._draftCalls || waits()) return;
             this._draftDue = this._openId() ?? '';
             this._giveFilesBack();
             await this._restoreDraft(call);
         } finally {
-            if (call === this._draftCalls && !this._stopHydrationRetry) this._draftDue = null;
+            if (call === this._draftCalls && !waits()) this._draftDue = null;
         }
         if (call === this._draftCalls) this._giveQueueBack(id);
     }
@@ -857,9 +859,10 @@ export class AparteConversationController {
         if (!this._options.keepDrafts) return;
         if (this._draftDue !== null) {
             // Sent before the draft of its conversation came: that one is still to come back.
-            if (!this._stopHydrationRetry || this._openId() !== null) return;
-            // The list was still awaited: this message opens a conversation of its own, and what is typed next is that one's.
-            this._draftDue = null;
+            // Or the list is still awaited: this message opens a conversation of its own, what is typed next is that
+            // one's, and what was in the field before the address waits at home.
+            if (this._stopHydrationRetry && this._openId() === null) this._draftDue = null;
+            return;
         }
         const key = this._activeId ?? '';
         this._drafts.delete(key);

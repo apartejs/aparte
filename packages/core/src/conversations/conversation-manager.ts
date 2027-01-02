@@ -220,6 +220,8 @@ export class AparteConversationManager {
      * conversation it never took. See {@link writeOwed}.
      */
     private _owed = new Map<string, AparteConversation | null>();
+    /** Owed, and found changed in a store with no `update`: not read again for it until its own next save. */
+    private readonly _changedThere = new Set<string>();
     /** The list on its way: a conversation created meanwhile waits for it, or the list would replace it. */
     private _initPromise: Promise<void> | null = null;
 
@@ -522,6 +524,7 @@ export class AparteConversationManager {
         const { id } = next;
         return this._inOrder(id, async () => {
             const owed = this._owed.has(id), from = owed ? this._owed.get(id)! : base;
+            this._changedThere.delete(id);
             try {
                 // `null`, and owed: the store never said it took this one, and may have.
                 await (this._adapter.update && (from || owed) ? this._writeAmongTabs(next, from) : this._adapter.save(next));
@@ -540,7 +543,7 @@ export class AparteConversationManager {
      */
     writeOwed(): void {
         for (const id of [...this._owed.keys()]) {
-            if (!this._writing.has(id)) this._inOrder(id, () => this._writeLate(id)).catch(() => { /* still owed: with the next one */ });
+            if (!this._writing.has(id) && !this._changedThere.has(id)) this._inOrder(id, () => this._writeLate(id)).catch(() => { /* still owed: with the next one */ });
         }
     }
 
@@ -557,15 +560,19 @@ export class AparteConversationManager {
     }
 
     /**
-     * For a store with no `update`, which cannot put two versions together: written only on what this page knew to
-     * be there. Somebody else's words are left alone, and so is a store that answers nothing, which may be one
-     * that is down (`r.ok ? r.json() : null`): `false`, and it is still owed, and still on screen.
+     * For a store with no `update`, which cannot put two versions together: written only where the messages are
+     * as this page last wrote them. Anything else is left alone, somebody's words or what the store makes of its own
+     * (ids, dates), and so is a store that answers nothing, which may be one that is down
+     * (`r.ok ? r.json() : null`): `false`, and it is still owed, and still on screen.
      */
     private async _writeAlone(row: AparteConversation, base: AparteConversation | null): Promise<boolean> {
         const stored = await this._stored(row.id, base);
         if (!stored && base) return false;
         const was = base ?? (stored && emptied(stored));
-        if (was && mergeTranscripts(was, row, stored!) !== row) return false;
+        if (was && mergeTranscripts(was, row, stored!) !== row) {
+            this._changedThere.add(row.id);
+            return false;
+        }
         await this._adapter.save(was ? mergeRecords(was, row, stored!) : row);
         return true;
     }
@@ -858,6 +865,7 @@ export class AparteConversationManager {
         this._conversations = this._conversations.filter(c => c.id !== id);
         this._loaded.delete(id);
         this._owed.delete(id);
+        this._changedThere.delete(id);
         if (this._activeId === id) this._activeId = null;
     }
 

@@ -152,6 +152,38 @@ it('a message sent before the list came opens a conversation of its own: what is
     expect(field()).toEqual(['more for the first', ['more.txt']]);
 });
 
+it('a message sent before the list came does not take along what was in the field before the address', async () => {
+    const { manager, chat, field } = await beforeTheList('b');
+    await chat.open('b');
+    chat.type('something else');
+    await vi.waitFor(() => expect(chat.replies).toHaveLength(1));
+    chat.replies[0]!.end();
+    await manager.init();
+    await settle(5);
+    await chat.open(null);
+    expect(field()).toEqual(['in the field', ['home.txt']]);
+});
+
+it('an address opened again over a conversation made since, the list never there, leaves its field alone', async () => {
+    const { manager, chat, field } = await beforeTheList();
+    manager.adapter.loadMeta = async () => { throw new Error('down'); };
+    await chat.open('b');
+    await manager.init().catch(() => {});
+    chat.type('hello');
+    await vi.waitFor(() => expect(chat.replies).toHaveLength(1));
+    chat.replies[0]!.end();
+    await settle(5);
+    const made = manager.activeId!;
+    chat.composer.setValue('draft of it');
+    await chat.open('b'); // Back
+    expect(chat.shown()[0]).toBe('hello');
+    expect(field()).toEqual(['draft of it', []]);
+    chat.composer.setValue('draft of it, and more');
+    await chat.open(null);
+    await chat.open(made);
+    expect(field()).toEqual(['draft of it, and more', []]);
+});
+
 it('a list that never comes does not keep the drafts of the conversations made since', async () => {
     const { manager, chat, field } = await beforeTheList();
     manager.adapter.loadMeta = async () => { throw new Error('down'); };
