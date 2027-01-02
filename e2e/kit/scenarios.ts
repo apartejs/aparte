@@ -425,7 +425,7 @@ export const scenarios: readonly Scenario[] = [
     },
     {
         title: 'two menus: opening the second, the focus stays in it',
-        async play({ page, ok, box, item, seen, rest, roleMenu }) {
+        async play({ page, ok, box, item, seen, gone, rest, roleMenu }) {
             await page.evaluate((menu) => {
                 const c = window.conformance;
                 c.mount('a', 'menu', menu);
@@ -443,6 +443,8 @@ export const scenarios: readonly Scenario[] = [
             await box('b').getByRole('button', { includeHidden: true }).click({ force: true });
             if (!(await seen(item('Entry of the other'), 500))) await box('b').getByRole('button').click();
             ok(await seen(item('Entry of the other')), 'the second one is open');
+            // The first one leaves in its own time, longer on a busy machine.
+            await gone(item('Rename'));
             await rest(250);
             ok(await roleMenu().filter({ visible: true }).count() === 1, 'a single menu on the screen');
             ok(await item('Entry of the other').evaluate((e) => !!document.activeElement?.closest('[role=menu]')?.contains(e)), 'the focus is inside');
