@@ -289,8 +289,9 @@ element in the chat first and hand it to them last: the panel is made in it, dra
 
 An app that gathers what waits for the person across conversations (an inbox, a notification
 with its own buttons) can answer a question where it shows it, while the chat still asks it.
-`observeElicitations` hands you each question and approval a chat puts on screen, with
-`respond()`:
+`observeElicitations` hands you each question and approval a chat puts on screen, and those asked in a
+conversation the person has left while its reply goes on, with `respond()`. Call it as your app starts: it hears what
+is asked from then on. After a reload, a question that still waits is asked again when its conversation is opened.
 
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';

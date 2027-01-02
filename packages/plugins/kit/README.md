@@ -31,7 +31,7 @@ Every colour, size and radius is a CSS variable (`--aparte-primary`, `--aparte-b
 
 ## Skins
 
-A finished look, in one more stylesheet and one attribute:
+A finished design, in one more stylesheet and one attribute:
 
 ```ts
 import '@aparte/kit/skins/pebble.css';

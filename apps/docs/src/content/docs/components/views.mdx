@@ -168,7 +168,46 @@ state while its tab is out of sight.
 | `follows` | The tools [it goes with](#when-the-agent-works). |
 | `mount(host, view)` | Fills the box. It returns `update(view)`, `destroy()`, and `focus()` if the person starts somewhere in it. In a component, `data-autofocus` says where. One that throws says “Failed” in its box, the error on the console, and is tried again once it is closed and opened. |
 
-Call `registerView` again with the same `id` to change a word of it: the views open on it stay. It
+For the changes an agent makes, with most of them at once:
+
+```ts
+import { registerView, type AparteViewType } from '@aparte/core';
+import type { AparteDiffSource } from '@aparte/plugin-diff';
+
+/** Yours: the files the agent changed. */
+declare const project: {
+  changes(): AparteDiffSource[];
+  lines(): { added: number; removed: number };
+  onChange(listener: () => void): () => void;
+};
+
+const changes: AparteViewType = {
+  id: 'changes',
+  label: 'Changes',
+  icon: 'edit',
+  keys: 'Ctrl+Shift+D',      // shows it, and hides the pane when it is shown
+  unique: true,              // one tab, never two
+  follows: ['write_file'],   // the agent writes: its tab joins the row, with a dot until it is looked at
+  mount(host) {
+    const diff = document.createElement('aparte-diff');
+    const draw = () => { diff.diff = project.changes(); };
+    const stop = project.onChange(draw);
+    draw();
+    host.append(diff);
+    return { update() {}, destroy() { stop(); diff.remove(); } };
+  },
+};
+
+registerView(changes);
+project.onChange(() => {
+  const { added, removed } = project.lines();
+  registerView({ ...changes, hint: `+${added} −${removed}` });   // the list now says "Changes +43 −15"
+});
+```
+
+`<aparte-diff>` comes from [`@aparte/plugin-diff`](/components/diff/).
+
+Call `registerView` again with the same `id`, as the last lines do, to change a word of it: the views open on it stay. It
 returns the function that takes the kind back. The second argument is a config, for the chat that has
 one of its own; `views.registerView()` tells one pane alone.
 
@@ -191,8 +230,34 @@ views.visible = false;                                     // hides it: nothing 
 `open` returns the `id` of the view. The same `id` is the same tab, so a file, a document or a page is
 never open twice. With `by: 'person'`, for a button of yours, the focus goes in the view.
 
-`aparte-view-close` comes before one closes, and `preventDefault()` keeps it: ask first while a command
-runs.
+`aparte-view-close` comes before one closes, and `preventDefault()` keeps it. To ask first while a command runs:
+
+```ts
+import { registerView } from '@aparte/core';
+import type { AparteShell, AparteShellRun } from '@aparte/plugin-terminal';
+
+declare const run: AparteShellRun;   // yours: what runs a line
+
+const shells = new Map<string, AparteShell>();
+
+registerView({
+  id: 'terminal',
+  label: 'Terminal',
+  icon: 'terminal',
+  mount(host, view) {
+    const shell = document.createElement('aparte-shell');
+    shell.run = run;
+    shells.set(view.id, shell);
+    host.append(shell);
+    return { update() {}, destroy() { shells.delete(view.id); shell.remove(); }, focus: () => shell.focus() };
+  },
+});
+
+window.addEventListener('aparte-view-close', (event) => {
+  if (!shells.get(event.detail.id)?.busy) return;
+  if (!confirm('A command is still running. Close it?')) event.preventDefault();
+});
+```
 
 ## What the conversation holds
 

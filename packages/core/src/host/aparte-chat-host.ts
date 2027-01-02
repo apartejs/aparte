@@ -8,7 +8,7 @@ import type {
 } from '../types/index.js';
 import type { SyncableBubble } from '../components/bubble/bubble-sync.js';
 import { populateBubbleFromMessage } from '../components/bubble/bubble-sync.js';
-import { ChatStore, offerStore, storeOf, type ChatStoreChange, type Say } from '../session/chat-store.js';
+import { ChatStore, keepCut, offerStore, storeOf, type ChatStoreChange, type Say } from '../session/chat-store.js';
 import { giveStore, takeStore } from '../session/show-store.js';
 import type { ExportedMessageRepository } from '../runtime/message-repository.js';
 import {
@@ -198,6 +198,9 @@ const LATE = 3000;
 
 /** The token stream each conversation has now. */
 const tokenStreams = new WeakMap<ChatStore, AbortController>();
+
+/** How each host of the page that is bound takes a reply cut with another chat. */
+const bound = new Set<(cut: AparteMessage, from: object) => void>();
 
 export class AparteChatHost {
     private readonly binding: AparteChatHostBinding;
@@ -428,6 +431,7 @@ export class AparteChatHost {
     bind(): () => void {
         if (this._bound) return () => this.unbind();
         this._bound = true;
+        bound.add(this._takeCut);
 
         const host = this.binding.host as HTMLElement & Record<string, unknown>;
         if (!host.id) host.id = this.binding.hostId;
@@ -472,8 +476,9 @@ export class AparteChatHost {
         this.stopTokenStream();
         // A frame still to come would hand this list to an app that may show another conversation by then.
         this._cancelFlush();
-        this._tellTheCut(cut);
         this._bound = false;
+        bound.delete(this._takeCut);
+        this._leaveTheCut(cut);
         for (const off of this._teardown.splice(0)) {
             try { off(); } catch { /* ignore */ }
         }
@@ -513,21 +518,22 @@ export class AparteChatHost {
     private _untold: string | null = null;
 
     /**
-     * The reply being written is cut with this chat, once nobody listens any more: the parent's list says it
-     * now, as the saved conversation does. Left as it was, it held a reply still running for ever, which a
-     * chat given that list drew so, and the model was never sent. One of a session the app gave goes on, and
-     * an app's own loop says its own end.
+     * The reply being written is cut with this chat. Its parent is not told: it may show another conversation by now, and
+     * one list for both would be given the messages of this one. A chat that shows the same list takes it at once (a
+     * panel drawn again elsewhere), else the next one that is given it. One of a session the app gave goes on.
      */
-    private _tellTheCut(id: string | null): void {
-        if (id === null) return;
-        const list = this._store.getMessages().map((message) => {
-            const kept = savedCopy(message, message.id === id);
-            // One paused for a server's answer is not cut: its pause is kept.
-            return message.id === id && kept.interrupted ? { ...kept, status: 'completed' as const } : kept;
-        });
-        this.binding.setMessages(list);
-        this.binding.onMessagesChange?.(list);
+    private _leaveTheCut(id: string | null): void {
+        const message = id === null ? undefined : this._store.getMessage(id);
+        if (!message) return;
+        const kept = savedCopy(message, true);
+        // One paused for a server's answer is not cut: its pause is kept.
+        const cut = kept.interrupted ? { ...kept, status: 'completed' as const, isStreaming: false } : kept;
+        for (const take of bound) take(cut, this._store);
+        // Kept all the same: the list of this chat's parent may be another one than theirs.
+        keepCut(cut);
     }
+    /** Two chats on one list share its store: it was cut there already. */
+    private readonly _takeCut = (cut: AparteMessage, from: object): void => { if (this._store !== from) this._store.takeCut(cut); };
 
     // ── streaming state ────────────────────────────────────────────────────
 
@@ -913,7 +919,8 @@ export class AparteChatHost {
         // hand the copy back for ever; of a word that waits for its frame, it is, as ever.
         if (this._refused) queueMicrotask(() => {
             if (!this._bound || !this._refused) return;
-            const waits = this._dirty, now = this._hand(this._store.getMessages());
+            const waits = this._dirty || this._store.tookCut, now = this._hand(this._store.getMessages());
+            this._store.tookCut = false;
             if (waits) this._report(now);
         });
         // The app wrote it: its last reply may have a call that waits, or no longer.

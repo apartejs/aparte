@@ -1872,8 +1872,8 @@ export class AparteConfig extends AparteLogicConfig {
     }
 
     /**
-     * Be handed every question and approval a chat of this config asks, as it is put on screen,
-     * with a way to answer it from anywhere: an inbox of what waits for the person across
+     * Be handed every question and approval a chat of this config asks, as it is put on screen, or as it is asked in a
+     * conversation that goes on out of sight, with a way to answer it from anywhere: an inbox of what waits for the person across
      * conversations, a notification with its own buttons.
      *
      * The chat still asks: its panel is up as usual, and the person can answer there.
@@ -1881,7 +1881,8 @@ export class AparteConfig extends AparteLogicConfig {
      * {@link AparteElicitationPending}); the request resolves with it and the panel is taken
      * down. Whichever answers first is the answer. `settled` tells when it no longer waits,
      * however it ended, so the app takes its own copy down. `request.conversationId` says which
-     * conversation asked. A question waiting behind another in the same chat reaches you when
+     * conversation asked. One that waits as the person opens another conversation is settled there, and handed to you
+     * again for the conversation left. A question waiting behind another in the same chat reaches you when
      * its turn comes; an approval a client's `approvalResolver` decides never reaches the chat,
      * so never here either. A listener that throws is reported at the console and harms no one.
      *
@@ -1898,6 +1899,11 @@ export class AparteConfig extends AparteLogicConfig {
     observeElicitations(listener: (pending: AparteElicitationPending) => void): () => void {
         this._elicitationObservers.add(listener);
         return () => { this._elicitationObservers.delete(listener); };
+    }
+
+    /** @internal Asked in a conversation no chat shows: whoever observes is told, and may answer. Until then it waits. */
+    askUnseen(request: AparteElicitationRequest): Promise<AparteElicitationResult> {
+        return this._presentObserved(() => new Promise(() => { /* nobody draws it */ }), request);
     }
 
     /**

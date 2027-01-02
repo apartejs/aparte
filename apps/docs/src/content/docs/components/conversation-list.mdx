@@ -256,6 +256,37 @@ list.renderMeta = (item) => {
 Setting it draws the rows again, and it is read on every render after that. `renderMeta` is a
 property, like `conversations`; its look is `.aparte-conv-item__meta`.
 
+### Show the archive
+
+*Archive* takes a conversation out of the list and keeps it. Show those somewhere, or nobody finds them again: a second
+list, on the manager's `archivedConversations`.
+
+```html
+<aparte-conversation-list id="recent" manage></aparte-conversation-list>
+<details>
+  <summary>Archived</summary>
+  <aparte-conversation-list id="archived" manage></aparte-conversation-list>
+</details>
+```
+
+```ts
+import { aparteGlobalConfig, type AparteConversationList } from '@aparte/core';
+
+const manager = aparteGlobalConfig.getConversationManager()!;   // the one you registered
+const recent = document.querySelector<AparteConversationList>('#recent')!;
+const archived = document.querySelector<AparteConversationList>('#archived')!;
+
+const draw = () => {
+  recent.conversations = manager.activeConversations;
+  archived.conversations = manager.archivedConversations;
+};
+draw();
+manager.subscribe(draw);
+```
+
+There, the row's menu says *Unarchive*, which puts the conversation back. In a framework, the
+[helper](/guides/conversation-persistence/#register-a-manager) has `archivedConversations` beside `activeConversations`.
+
 ### While it loads
 
 <Variant id="conversation-list-loading" />

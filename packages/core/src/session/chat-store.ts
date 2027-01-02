@@ -221,6 +221,19 @@ export interface ChatKeeper {
     cut?(): () => void;
 }
 
+/**
+ * Replies cut as the chat that wrote them left, as they stood then. The list its parent keeps still says that they are
+ * being written, and is not corrected behind its back: an app that changed conversation in the same breath would be
+ * handed the messages of the one it left. The first chat given that list takes them from here.
+ */
+const cutReplies = new Map<string, AparteMessage>();
+export function keepCut(message: AparteMessage): void {
+    cutReplies.set(message.id, message);
+    // As many as a page may leave behind, and no more.
+    if (cutReplies.size > 100) cutReplies.delete(cutReplies.keys().next().value!);
+}
+const isUnderWay = (m: AparteMessage): boolean => m.isStreaming === true || m.status === 'streaming' || m.status === 'pending';
+
 /** A call a loaded conversation left open, before the load closed it (`adoptSegment`). */
 export interface LeftOpenCall {
     readonly toolCallId: string;
@@ -700,6 +713,16 @@ export class ChatStore implements ChatWrites {
         this._emit({ type: 'removed', messageIds: path.slice(at).map((m) => m.id) });
     }
 
+    /** The list just taken had a reply cut with another chat ({@link keepCut}): its owner does not know, and is told. */
+    tookCut = false;
+    /** A reply another chat was writing as it left, in the list this one shows too. `false`: it is not, or is over here. */
+    takeCut(message: AparteMessage): boolean {
+        const here = this.getMessage(message.id);
+        if (!here || this.busy || !isUnderWay(here)) return false;
+        this.update(message.id, message);
+        return true;
+    }
+
     /**
      * Take the path from a list somebody else owns (a framework's state): its messages, its order,
      * and what the list no longer has is removed. Never a merge message by message: that brought
@@ -719,8 +742,19 @@ export class ChatStore implements ChatWrites {
         if (path.length > 0 && !path.some((m) => kept.has(m.id))) this._repo.clear();
         let parentId: string | null = null;
         for (const one of list) {
-            const given = readable(one);
+            let given = readable(one);
             const known = this._repo.getMessage(given.id);
+            const cut = cutReplies.get(given.id);
+            if (cut) {
+                cutReplies.delete(given.id);
+                // Only the copy this reply was cut from: one that says more was written since, by its owner.
+                if (!this.busy && isUnderWay(given) && isBehind(given, cut)) {
+                    refused = this.tookCut = true;
+                    if (!known || isUnderWay(known.message)) given = cut;
+                    // An older copy may still come after this one.
+                    this._written.add(given.id);
+                }
+            }
             if (!known) {
                 this._repo.addOrUpdateMessage(parentId, isAwaitingReply(given) ? { ...given, isStreaming: true } : given);
             } else {

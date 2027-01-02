@@ -253,6 +253,9 @@ socket.onmessage = (event) => screen.write(event.data);
 screen.onData((typed) => socket.send(typed));
 ```
 
+Any page open in the browser can try that socket: your server checks who is signed in, and refuses an `Origin` that is not
+your app's.
+
 What the person types there is theirs: the model reads none of it, unless you hand it over in a
 message.
 

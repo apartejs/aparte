@@ -30,6 +30,7 @@ export const OPENAI: OpenAICompatProviderOptions = {
     helpUrl: 'https://platform.openai.com/api-keys',
     // OpenAI's own API takes a participant name: who wrote a message reaches the model.
     sendNames: true,
+    maxTokensField: 'max_completion_tokens',
 };
 
 export const MISTRAL: OpenAICompatProviderOptions = {

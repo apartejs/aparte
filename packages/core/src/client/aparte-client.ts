@@ -15,7 +15,7 @@ import { openConversationOf } from '../conversations/open-conversation.js';
 import { isHeld } from '../utils/held-chats.js';
 import { warnUndefinedElements } from '../utils/undefined-elements.js';
 import { warnOnce } from '../roles/page.js';
-import { askOnPage } from './approval-request.js';
+import { askOnPage, askUnseen } from './approval-request.js';
 import { answers, answersToo, givenSession, lendConfig, sessionsMade, startedClients, turnOver, turnsUnder, underWay, type StartedClient } from './chat-parts.js';
 import { warnIfAnsweredTwice } from './who-answers.js';
 import { standIn } from '../session/stand-in.js';
@@ -383,6 +383,8 @@ export class AparteClient {
             if (at) seat.at = at;
             seat.away = at ? null : standIn(store, () => resolveConfig(seat.at), () => targetIdOf(seat.at) ?? '') as HTMLElement;
             if (at) close = askOnPage(turn.waits, at, this._config);
+            // It goes on with no chat to show it: whoever gathers what waits for the person is told.
+            else if (turn.waits.later) close = askUnseen(turn.waits, resolveConfig(seat.at), () => store.conversationId ?? undefined);
         });
     }
 

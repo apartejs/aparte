@@ -218,7 +218,9 @@ export class AparteViews extends HTMLElement {
     private _managerNow: AparteConversationManager | null = null;
     private _unheed: (() => void) | null = null;
     /** Questions on screen in the chat, or in another of the same config. */
-    private _asking = 0;
+    private readonly _asked = new Set<{ conversationId?: string | undefined }>();
+    /** Those of the conversation on screen: one that goes on out of sight asks nothing here. */
+    private get _asking(): number { return [...this._asked].filter((r) => r.conversationId === undefined || r.conversationId === openConversationOf(this._chatNow)).length; }
     private readonly _stops: (() => void)[] = [];
     private readonly _chatStops: (() => void)[] = [];
     private _unoffer: (() => void) | null = null;
@@ -1178,7 +1180,7 @@ export class AparteViews extends HTMLElement {
         if (chat === this._chatNow) return;
         for (const stop of this._chatStops.splice(0)) stop();
         this._chatNow = chat;
-        this._asking = 0;
+        this._asked.clear();
         this._offerLines();
         this._heedManager();
         if (!chat) return;
@@ -1198,9 +1200,9 @@ export class AparteViews extends HTMLElement {
         }));
         this._chatStops.push(resolveConfig(chat).observeElicitations(({ request, settled }) => {
             if (request.target && !chat.contains(request.target)) return;
-            this._asking++;
+            this._asked.add(request);
             this._draw();
-            void settled.then(() => { this._asking = Math.max(0, this._asking - 1); this._draw(); });
+            void settled.then(() => { this._asked.delete(request); this._draw(); });
         }));
         const onLeave = (): void => this._sync(true);
         for (const name of ['aparte-conversation-loaded', 'aparte-reset-done'] as const) {

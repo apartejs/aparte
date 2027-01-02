@@ -15,7 +15,7 @@ with CSS variables.
 
 Begin from a [template](https://apartejs.dev/templates/) — an assistant, an agent workshop, a
 support widget, a research assistant, a shopping assistant, a travel concierge — or see
-[how it compares](https://apartejs.dev/compare/) with assistant-ui, AI Elements, Deep Chat and Loquix.
+[how it compares](https://apartejs.dev/compare/) with the other libraries.
 
 [![CI](https://github.com/apartejs/aparte/actions/workflows/ci.yml/badge.svg)](https://github.com/apartejs/aparte/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@aparte/core?label=npm&color=d9a24b)](https://www.npmjs.com/package/@aparte/core)
@@ -56,6 +56,10 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 - **Agents, not only models.** Put the chat on an AG-UI agent (Agno, LangGraph, Mastra, CrewAI,
   or a TanStack AI route), on an n8n chat workflow, or on a
   [server-side loop](https://apartejs.dev/guides/server-loop/) behind your own `/api/chat`.
+- **A desk beside the chat.** [Tabs](https://apartejs.dev/components/views/) the person opens: a
+  [terminal](https://apartejs.dev/components/shell/), a [browser](https://apartejs.dev/components/browser/), the
+  [changes](https://apartejs.dev/components/diff/) an agent made, the
+  [documents](https://apartejs.dev/components/artifact-panel/) it wrote.
 - **A human in the loop.** Mark a tool `needsApproval` and the user allows or denies the
   call; the agent can ask typed questions; and with the
   [server loop](https://apartejs.dev/guides/server-loop/) an approval survives a reload.
@@ -63,7 +67,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
   model or a tool chose waits for the reader's click until you allow where it comes from, because
   its address alone can carry the conversation to another host. One line loads yours:
   `setImagePolicy(['https://cdn.example.com'])`
-  ([why](https://apartejs.dev/guides/markdown/#pictures-a-reply-can-load)).
+  ([Security](https://apartejs.dev/guides/security/) has the whole picture).
 - **Framework-agnostic core.** One engine — vanilla Web Components — renders the
   *same* chat everywhere. Thin wrappers give React/Vue/Svelte/Angular an
   ergonomic component; with no framework, use the `<aparte-*>` custom elements
@@ -75,6 +79,9 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
   `AparteBackendTransport` (your `/api/chat`, key stays server-side). Providers cover
   the OpenAI-compatible family, the Vercel AI SDK (25+ vendors), and in-browser
   Transformers.js.
+- **By voice, and on a phone.** A [microphone](https://apartejs.dev/components/dictation/) writes what
+  the person says in the message box, and an Expo app draws the same chat with native components
+  ([React Native](https://apartejs.dev/frameworks/react-native/), experimental).
 - **Yours to restyle.** Theme everything through CSS variables (no forking), swap
   icons and render hooks, and localise the UI strings (English built-in, nine more
   languages in `@aparte/locales`).
@@ -194,24 +201,6 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-titler` | A title for every conversation, from a small model that runs in the browser |
 | `@aparte/locales` | The UI strings in nine languages — French, Spanish, Portuguese (Brazil), German, Italian, Russian, Japanese, Korean, Chinese (Simplified); English is core's built-in default |
 
-## Documentation
-
-Live at **[apartejs.dev](https://apartejs.dev/)** — a [Starlight](https://starlight.astro.build/)
-site in [`apps/docs`](./apps/docs) (run `pnpm run docs` locally):
-
-- **[Getting started](https://apartejs.dev/guides/getting-started/)** — your first streaming chat, no framework
-- **[Providers](https://apartejs.dev/providers/)** — connect a real model (OpenAI-compatible, AI SDK, Transformers.js)
-- **[Theming](https://apartejs.dev/guides/theming/)** — restyle everything through CSS variables
-- **[Customization](https://apartejs.dev/guides/customization/)** — icons, render hooks, action registries
-- **[Conversations & branching](https://apartejs.dev/guides/conversations-branching/)** — retry, edit, branches, persistence
-- **[The agent engine](https://apartejs.dev/guides/engine/)** — the headless `runStreamAgent` loop
-- **[Tools & human-in-the-loop](https://apartejs.dev/guides/tools/)** — function calling with an approve/reject gate
-- **[Backend transport](https://apartejs.dev/guides/backend-transport/)** — your `/api/chat`, key stays server-side
-- **[Bring your own loop](https://apartejs.dev/guides/bring-your-own-loop/)** — display-only mode for an external agent loop
-- **[Cards](https://apartejs.dev/guides/cards/)** — a tool's result drawn as an interactive card (generative UI)
-- **[Server loop](https://apartejs.dev/guides/server-loop/)** — run the agent loop on your server; approvals survive a reload
-- **[Docs for agents](https://apartejs.dev/guides/docs-for-agents/)** — [`llms.txt`](https://apartejs.dev/llms.txt) and an MCP server for your coding agent
-
 ## Status
 
 2.0, built in the open. The core, engine, four wrappers, providers and plugins are
@@ -226,6 +215,17 @@ them at the same number. Two have a number of their own, and say which
 `@aparte/core` they take: `@aparte/kit-material`, and `@aparte/react-native`, which is
 experimental. What shipped when: **[CHANGELOG.md](./CHANGELOG.md)** (the
 aggregate), or a package's own `CHANGELOG.md` for its detail.
+
+## Where to go next
+
+- **[Your first chat](https://apartejs.dev/guides/getting-started/)** — on a page in five minutes, with a scripted model and no key
+- **[Key on your server](https://apartejs.dev/guides/backend-transport/)** — the route to copy: Next.js, Express, Hono, FastAPI
+- **[Your components](https://apartejs.dev/guides/kits/)** — the chat drawn with your shadcn/ui, MUI, Material, Vuetify…
+- **[Build an agent](https://apartejs.dev/guides/build-an-agent/)** — tools, approvals, and what it does in plain sight
+- **[All the docs](https://apartejs.dev/guides/)**, and for your coding agent, [`llms.txt`](https://apartejs.dev/llms.txt) and
+  [an MCP server](https://apartejs.dev/guides/docs-for-agents/)
+
+A question, or something you made with it? [Discussions](https://github.com/apartejs/aparte/discussions) are open.
 
 ## Contributing
 

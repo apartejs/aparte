@@ -126,10 +126,11 @@ export class ChatWaits {
     }
 
     /** Ask here from now on, what already waits included. One view at a time: the one before closes its panel. */
-    showIn(view: WaitView): () => void {
+    showIn(view: WaitView, unseen = false): () => void {
         this._view = view;
         for (const entry of [...this._entries.values()]) entry.show(view);
-        this.onAsker?.();
+        // `unseen`: told to whoever gathers what waits, with nobody here to ask. What a closed page left open stays closed.
+        if (!unseen) this.onAsker?.();
         return () => {
             if (this._view !== view) return;
             this._view = null;
