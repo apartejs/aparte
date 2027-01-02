@@ -129,6 +129,57 @@ test('a change is allowed, commented and taken back where it is drawn, and the p
     await expect(page.locator('aparte-views iframe[title="Timesheet"]').filter({ visible: true }).contentFrame().locator('li', { hasText: 'Quarterly report' })).toContainText('60 min');
 });
 
+test('a comment not sent yet keeps Changes open, and is still there once its change is taken back', async ({ page }) => {
+    await askToFix(page);
+    await page.locator('.aparte-elic-panel').getByRole('button', { name: 'Allow', exact: true }).click();
+    await expect(page.locator('aparte-chat-bubble').last()).toContainText('It closes #42', { timeout: 30_000 });
+    await page.keyboard.press('Control+Shift+D');
+    const comment = async (text: string): Promise<void> => {
+        const diff = views(page).locator('aparte-diff').filter({ visible: true });
+        await diff.locator('.aparte-diff-line[data-kind="add"] button').first().click();
+        await page.keyboard.type(text);
+        await diff.getByRole('button', { name: 'Comment', exact: true }).click();
+    };
+    await comment('Why not parseFloat?');
+
+    // Its cross, from another tab: it stays, comes to the front, and says what would be lost.
+    const changes = tabs(page).filter({ hasText: 'Changes' });
+    await tabs(page).filter({ hasText: 'Agent’s browser' }).click();
+    await page.getByRole('button', { name: 'Close Changes' }).click();
+    await expect(page.locator('.aparte-views__tab[data-shown]')).toContainText('Changes');
+    await expect(views(page).getByText('Still open: 1 comment not sent.')).toBeVisible();
+
+    // Its change is taken back: the comment is read, and can still go.
+    await views(page).getByRole('button', { name: /^Revert/ }).click();
+    await expect(views(page).getByRole('listitem')).toContainText('Why not parseFloat?');
+    await expect(views(page).getByText('No changes yet')).toBeHidden();
+    await views(page).getByRole('button', { name: 'Discard and close' }).click();
+    await expect(changes).toHaveCount(0);
+
+    // With nothing left to send, it closes at once.
+    await page.keyboard.press('Control+Shift+D');
+    await expect(views(page).getByText('No changes yet')).toBeVisible();
+    await page.getByRole('button', { name: 'Close Changes' }).click();
+    await expect(changes).toHaveCount(0);
+});
+
+test('Stop is heard before the word is typed to its end: the agent does no more in the page', async ({ page }) => {
+    await askToFix(page);
+    await page.locator('.aparte-elic-panel').getByRole('button', { name: 'Allow', exact: true }).click();
+    await page.getByRole('button', { name: 'Open in Agent’s browser' }).click({ timeout: 20_000 });
+    const browser = views(page).locator('aparte-browser');
+    // Its mouse says what it is about to type, a moment before it does.
+    const about = browser.locator('.aparte-browser__pointer', { hasText: /^Type / });
+    await expect(about).toBeVisible({ timeout: 20_000 });
+    const word = (await about.innerText()).replace(/^Type /, '');
+    await page.getByRole('button', { name: /^Stop/ }).click();
+    await expect(browser.locator('.aparte-browser__pointer')).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    // The two fields it fills, after those of the list.
+    const typed = await browser.frameLocator('iframe').locator('input').evaluateAll((all) => all.slice(-2).map((one) => (one as HTMLInputElement).value));
+    expect(typed).not.toContain(word);
+});
+
 test('the tree of the files is walked with the keyboard, and the reader keeps their place', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 520 });
     await page.goto(AGENT);

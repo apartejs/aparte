@@ -259,12 +259,20 @@
     flex: 1;
 }
 
+.agent-workshop__adrift {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--aparte-font-size-sm);
+    overflow-wrap: anywhere;
+}
+
 .agent-workshop__asked {
     display: grid;
     gap: var(--aparte-space-3);
     margin-block-end: var(--aparte-space-3);
 }
 
-.agent-workshop__changes > [hidden] {
+:is(.agent-workshop__changes, .agent-workshop__review) > [hidden] {
     display: none;
 }

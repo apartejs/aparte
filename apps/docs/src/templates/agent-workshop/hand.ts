@@ -52,6 +52,7 @@ ${'</'}script>`;
 const PATIENCE = 3000;
 
 const pause = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+const stopIf = (signal?: AbortSignal): void => { if (signal?.aborted) throw new Error('Stopped.'); };
 const nameOf = (step: Step): string => ('fill' in step ? step.fill : step.click);
 
 export function createHand(project: Project): Hand {
@@ -92,12 +93,12 @@ export function createHand(project: Project): Hand {
         }
 
         /** Do what it has not done yet: the last step at a hand's pace, for whoever watches, and the ones before at once. */
-        catchUp(live: boolean): Promise<void> {
+        catchUp(live: boolean, signal?: AbortSignal): Promise<void> {
             this.turn = this.turn.then(async () => {
                 await this.opened;
                 while (this.done < taken.length) {
                     const step = taken[this.done++]!;
-                    await this.take(step, live && this.done === taken.length && !reducedMotion());
+                    await this.take(step, live && this.done === taken.length && !reducedMotion(), signal);
                 }
             });
             return this.turn;
@@ -106,19 +107,23 @@ export function createHand(project: Project): Hand {
         read(): Promise<unknown> { return this.ask({ act: 'read' }); }
         stop(): void { this.browser.remove(); }
 
-        private async take(step: Step, slowly: boolean): Promise<void> {
+        /** Stop is heard between two letters, and before a click: the step is left where it is. */
+        private async take(step: Step, slowly: boolean, signal?: AbortSignal): Promise<void> {
             const name = nameOf(step);
             const at = await this.ask({ act: 'find', name }) as { x: number; y: number } | null;
+            stopIf(signal);
             if (!at) throw new Error(`Nothing on the page is called “${name}”.`);
             const click = 'click' in step;
             if (slowly) {
                 await this.browser.point({ ...at, label: click ? `Click ${name}` : `Type ${step.with}`, press: true });
                 await pause(300);
+                stopIf(signal);
             }
             if (click) await this.ask({ act: 'click', name });
             else for (let end = slowly ? 1 : step.with.length; end <= step.with.length; end++) {
                 await this.ask({ act: 'fill', name, text: step.with.slice(0, end) });
                 if (slowly) await pause(45);
+                stopIf(signal);
             }
             if (!slowly) return;
             // Done: what it said it would do is over.
@@ -174,15 +179,17 @@ export function createHand(project: Project): Hand {
             for (const player of [watched, hidden]) player?.open().catch(() => {});
             try {
                 for (const step of steps) {
-                    if (signal.aborted) throw new Error('Stopped.');
+                    stopIf(signal);
                     taken.push(step);
                     const player = watched ?? offScreen();
                     try {
-                        await player.catchUp(true);
+                        await player.catchUp(true, signal);
                     } catch (error) {
+                        // Left in the middle: a browser opened later does not do it to the end.
+                        if (signal.aborted) taken.pop();
                         if (player === watched || player === hidden) throw error;
                         // Closed under its hand: it goes on where nobody looks.
-                        await offScreen().catchUp(false);
+                        await offScreen().catchUp(false, signal);
                     }
                 }
                 const player = watched ?? offScreen();
