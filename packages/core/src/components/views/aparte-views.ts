@@ -9,6 +9,7 @@ import { mountButton, mountMenu, releaseRoles, type RoleHandle } from '../../rol
 import { FOCUSABLE, focusIn } from '../../roles/focus.js';
 import { order } from '../../roles/native-dom.js';
 import { chevronLeftIcon, plusIcon } from '../../icons/extended.js';
+import { chatStoreNear } from '../../utils/chat-boundary.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { activeElementIn, eventOrigin, rootOf } from '../../utils/event-target.js';
 import { presenceOn } from '../../utils/presence.js';
@@ -67,6 +68,7 @@ interface Pane {
 }
 
 interface Tab {
+    title: string;
     readonly box: HTMLElement;
     readonly name: RoleHandle<'button'>;
     readonly cross: RoleHandle<'button'>;
@@ -342,7 +344,12 @@ export class AparteViews extends HTMLElement {
         if (!pane) return;
         for (const id of [...pane.boxes.keys()]) this._destroy(pane, id);
         this._panes.delete(conversation);
-        if (this._conversation === conversation) this._arrive();
+        if (this._conversation !== conversation) return;
+        // Still on screen for a moment: what the app kept of it is not asked for, and does not come back alive. It is
+        // the next time it is opened, should it come back from the archive.
+        this._pane.asked = true;
+        this._gone = true;
+        this._arrive();
     }
 
     // ─── Lifecycle ────────────────────────────────────────────────────────
@@ -353,6 +360,7 @@ export class AparteViews extends HTMLElement {
         const doc = this.ownerDocument;
         doc.addEventListener('click', this._onPageClick);
         doc.addEventListener('keydown', this._onPageKey);
+        this._stops.push(() => { for (const off of this._storesHeard.values()) off(); this._storesHeard.clear(); });
         this._stops.push(() => {
             doc.removeEventListener('click', this._onPageClick);
             doc.removeEventListener('keydown', this._onPageKey);
@@ -363,7 +371,15 @@ export class AparteViews extends HTMLElement {
         this._rowWatch ??= new MutationObserver(() => this._syncStops());
         this._rowWatch.observe(this._row, { childList: true, subtree: true });
         if (typeof ResizeObserver !== 'undefined') {
-            this._sizes ??= new ResizeObserver(() => { if (!this._scrolled) this._reveal(this._stop); });
+            this._sizes ??= new ResizeObserver(() => {
+                // A name too long for its tab fades at its end, and is whole in its tooltip.
+                for (const { box, boxes: [name] } of this._tabs.values()) {
+                    const cut = name.scrollWidth > name.clientWidth + 1;
+                    box.toggleAttribute('data-cut', cut);
+                    if (cut) name.title = name.textContent!.trim(); else name.removeAttribute('title');
+                }
+                if (!this._scrolled) this._reveal(this._stop);
+            });
             this._sizes.observe(this._row);
             for (const tab of this._tabs.values()) this._sizes.observe(tab.box);
         }
@@ -445,10 +461,15 @@ export class AparteViews extends HTMLElement {
 
     private _go(id: string | null): void {
         if (id === this._conversation) return;
+        // Nothing was opened there since: its place goes with it, and what was kept is asked for again.
+        if (this._gone && this._pane.views.open.length === 0) this._panes.delete(this._conversation);
+        this._gone = false;
         this._conversation = id;
         this._stop = null;
         this._arrive();
     }
+    /** The conversation on screen was forgotten ({@link forget}). */
+    private _gone = false;
 
     /** A conversation is on screen: with what was open in it, on the side there is room for. */
     private _arrive(): void {
@@ -777,12 +798,17 @@ export class AparteViews extends HTMLElement {
                 box.dataset['view'] = view.id;
                 box.append(...boxes);
                 this._row.append(box);
-                this._sizes?.observe(box);
-                tab = { box, boxes, name: mountButton(boxes[0], name, { owner: this }), cross: mountButton(boxes[1], cross, { owner: this }) };
+                tab = { title: '', box, boxes, name: mountButton(boxes[0], name, { owner: this }), cross: mountButton(boxes[1], cross, { owner: this }) };
                 this._tabs.set(view.id, tab);
             } else {
                 tab.name.update(name);
                 tab.cross.update(cross);
+            }
+            // Measured again, which its size alone would not ask for: one long name may take the place of another.
+            if (tab.title !== title) {
+                tab.title = title;
+                this._sizes?.unobserve(tab.box);
+                this._sizes?.observe(tab.box);
             }
             tab.box.toggleAttribute('data-shown', shown);
             const mark = this._markOf(pane, view.id);
@@ -1090,10 +1116,14 @@ export class AparteViews extends HTMLElement {
         if (!chat) return;
         // The page's config hears every chat of the page: a chat with a config of its own tells it too.
         this._chatStops.push(aparteGlobalConfig.observeRunEvents((event, { messageId }) => {
+            // Told with every word: the reply is looked for in the whole thread, and only for what may change something.
+            const unnamed = !this._told && openConversationOf(chat) !== this._conversation;
+            if (!unnamed && !this._agent.heeds(event, messageId)) return;
             const here = !!chat.querySelector(`[message-id="${cssEscape(messageId)}"]`); // safe-attr: a selector, not markup — cssEscape() is the right escape here.
             if (here) this._sync(false);
             // A conversation that goes on out of sight opens nothing here; a call begun here ends wherever the chat is.
             if (here || this._agent.has(messageId)) this._agent.hear(event, messageId);
+            if (here) this._hearOut(chat);
         }));
         this._chatStops.push(resolveConfig(chat).observeElicitations(({ request, settled }) => {
             if (request.target && !chat.contains(request.target)) return;
@@ -1109,6 +1139,23 @@ export class AparteViews extends HTMLElement {
         // The first one it meets: what an app opened before that is that conversation's.
         this._sync(this._met);
         this._met = true;
+    }
+
+    private readonly _storesHeard = new Map<object, () => void>();
+    /**
+     * A run that fails may say no end of its own (a server that breaks off): its reply does, where it is written. The
+     * page hears nothing of it once the chat shows another conversation.
+     */
+    private _hearOut(chat: HTMLElement): void {
+        const store = chatStoreNear(chat);
+        if (!store || this._storesHeard.has(store)) return;
+        this._storesHeard.set(store, store.hear((type, detail) => {
+            if (type === 'aparte-message-error') this._agent.over(String(detail['messageId']));
+            if (!/^aparte-message-(?:done|aborted|error)$/.test(type)) return;
+            // Its reply is over, and the store may be that of a conversation nobody comes back to.
+            this._storesHeard.get(store)?.();
+            this._storesHeard.delete(store);
+        }));
     }
 
     /** The chat may come after its views, and another may take its place. */

@@ -102,11 +102,13 @@ test('a new message has its own height on its first frame, and the history is st
         // Once the send's glide has brought them in and they have been drawn.
         await new Promise((r) => setTimeout(r, 800));
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        return { first, settled: { q: height('q'), n: height('n') }, history: getComputedStyle(bubble('h0')).contentVisibility };
+        return { first, settled: { q: height('q'), n: height('n') } };
     });
     // One line each: nowhere near the 320px fallback.
     expect(result.settled.q).toBeLessThan(200);
     expect(result.settled.n).toBeLessThan(200);
     expect(result.first, 'first frame').toEqual(result.settled);
-    expect(result.history).toBe('auto');
+    // At rest, the thread draws the messages above a few a frame, to know their height, and lets each be skipped
+    // again: on a slow machine that is still going on here.
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.querySelector('aparte-chat-bubble[message-id="h0"]')!).contentVisibility)).toBe('auto');
 });

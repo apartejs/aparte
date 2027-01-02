@@ -139,6 +139,34 @@ function readable(message: AparteMessage): AparteMessage {
     return { ...message, segments: Object.values(segments as object).filter(isPart) as AparteSegment[] };
 }
 
+/**
+ * A saved message where no open call goes by the id of one before it. The loop gives each call an id of its own, so
+ * two under one id were written by somebody else: a yes is given to an id, and would run both, one of them never
+ * shown. The later one takes an id of its own, as the loop would have named it, and is closed as not run; in a reply an
+ * app is still writing it stays open, and is asked about by that id.
+ */
+function oneCallAnId(message: AparteMessage): AparteMessage {
+    const ids = new Set<string>();
+    const again = new Map<AparteSegment, AparteSegment>();
+    for (const segment of message.segments ?? []) {
+        const { type, toolCall, status, approved, abortCause } = segment as AparteToolCallSegment;
+        if (type !== 'tool_call' || !toolCall) continue;
+        let id = String(toolCall.id);
+        const open = status === 'pending' || status === 'awaiting-approval' || (approved === true && abortCause === 'page');
+        if (ids.has(id) && open) {
+            for (let n = 2; ids.has(id); n++) id = `${toolCall.id}_${n}`;
+            const { deferred: _ticket, queued: _turn, approved: _yes, mayHaveRun: _ran, ...rest } = segment as AparteToolCallSegment;
+            const writing = message.status === 'streaming' || message.status === 'pending';
+            again.set(segment, writing ? { ...segment, toolCall: { ...toolCall, id } } as AparteToolCallSegment
+                : { ...rest, toolCall: { ...toolCall, id }, status: 'aborted', abortCause: 'stopped' } as AparteToolCallSegment);
+        }
+        ids.add(id);
+    }
+    if (again.size === 0) return message;
+    console.warn('[aparte] A reply has several calls under one id: each later one was given its own.', message.id);
+    return { ...message, segments: message.segments!.map((segment) => again.get(segment) ?? segment) };
+}
+
 /** A copy of a message, for a caller whose object must stay its own. */
 export function copyOfMessage(message: AparteMessage): AparteMessage {
     const copy = { ...message };
@@ -462,7 +490,7 @@ export class ChatStore implements ChatWrites {
     }
 
     private _read(whole: AparteMessage, { historical }: { historical: boolean }): AparteMessage {
-        const given = readable(whole);
+        const given = historical ? oneCallAnId(readable(whole)) : readable(whole);
         const open = historical ? leftOpenOf(given) : [];
         if (open.length > 0) this.leftOpen.set(given.id, open);
         const message = withParsedSegments(given, this._config().getStreamBlocks());

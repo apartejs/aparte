@@ -48,7 +48,7 @@
         "storage",
         "conversations",
         "offline",
-        "local-first"
+        "browser"
     ],
     "license": "MIT",
     "repository": {

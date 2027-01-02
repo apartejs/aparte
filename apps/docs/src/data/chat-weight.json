@@ -1,11 +1,11 @@
 {
-    "measuredOn": "25 December 2026",
+    "measuredOn": "2 January 2027",
     "esbuild": "0.28.2",
-    "chat": 145350,
-    "bare": 139337,
-    "around": 27934,
-    "session": 43608,
-    "sheet": 35612,
-    "coreSheet": 27076,
+    "chat": 149101,
+    "bare": 142892,
+    "around": 38969,
+    "session": 44800,
+    "sheet": 36454,
+    "coreSheet": 27809,
     "beforeTheClick": 1208
 }

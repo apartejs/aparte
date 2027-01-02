@@ -76,6 +76,7 @@ class Entry {
     }
 }
 
+let made = 0;
 function part(tag: string, name: string, text = ''): HTMLElement {
     const el = document.createElement(tag);
     el.className = `aparte-shell-${name}`;
@@ -117,7 +118,9 @@ const ElementBase = (typeof HTMLElement === 'undefined' ? class {} : HTMLElement
  *
  *   const shell = document.querySelector('aparte-shell');
  *   shell.run = async (line, { write, signal, cwd }) => {
- *     const response = await fetch('/api/shell', { method: 'POST', body: JSON.stringify({ line, cwd }), signal });
+ *     const response = await fetch('/api/shell', {
+ *       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ line, cwd }), signal,
+ *     });
  *     for await (const text of response.body.pipeThrough(new TextDecoderStream())) write(text);
  *     return { exitCode: 0 };
  *   };
@@ -131,6 +134,7 @@ export class AparteShell extends ElementBase {
     private _log!: HTMLElement;
     private _prompt!: HTMLElement;
     private _input!: HTMLInputElement;
+    private _waiting!: HTMLElement;
     private _stop!: HTMLButtonElement;
     private _built = false;
     private _follow: Follow | null = null;
@@ -145,6 +149,8 @@ export class AparteShell extends ElementBase {
     /** Where the arrows are in the history; at its end, the line being written. */
     private _at = 0;
     private _draft = '';
+    /** The lines of a paste that wait behind the one in the prompt. */
+    private _pasted: string[] = [];
 
     // ─── Public API ───────────────────────────────────────────────────────
 
@@ -237,10 +243,16 @@ export class AparteShell extends ElementBase {
         this._stop = document.createElement('button');
         this._stop.type = 'button';
         this._stop.addEventListener('click', () => { this.stop(); this.focus(); });
-        this.append(this._log, this._stop, this._prompt);
+        this._waiting = part('div', 'waiting');
+        this._waiting.hidden = true;
+        this._waiting.id = `aparte-shell-waiting-${++made}`;
+        this._input.setAttribute('aria-describedby', this._waiting.id);
+        this.append(this._log, this._stop, this._prompt, this._waiting);
         this._follow = new Follow(this);
         this._input.addEventListener('keydown', this._onKey);
         this._input.addEventListener('paste', this._onPaste);
+        // Emptied by hand: what was pasted is given up, with the lines behind it.
+        this._input.addEventListener('input', () => { if (!this._input.value) this._wait([]); });
         this.addEventListener('click', this._onClick);
         // The keyboard stays in the shell while a command runs: Ctrl C is for it.
         this.addEventListener('keydown', (event) => { if (event.target !== this._input) this._onInterrupt(event); });
@@ -338,9 +350,13 @@ export class AparteShell extends ElementBase {
         else if (event.key === 'Enter') {
             event.preventDefault();
             // One at a time: what is typed while a command runs waits in the line.
-            if (this.busy) return;
+            if (this.busy || event.repeat) return;
             const line = input.value;
-            this._setLine('');
+            const [next = '', ...rest] = this._pasted;
+            // A line of before was sent over one of a paste: that one is next.
+            const over = this._pasted.length > 0 && this._at < this._history.length;
+            this._setLine(over ? this._draft : next);
+            if (!over) this._wait(rest);
             if (line.trim() && this._history[this._history.length - 1] !== line) this._history.push(line);
             this._at = this._history.length;
             void this.execute(line);
@@ -354,9 +370,16 @@ export class AparteShell extends ElementBase {
         }
     };
 
-    private _setLine(line: string): void {
+    private _setLine(line: string, caret = line.length): void {
         this._input.value = line;
-        this._input.setSelectionRange(line.length, line.length);
+        this._input.setSelectionRange(caret, caret);
+    }
+
+    /** The lines of a paste behind the one in the prompt, shown under it: nothing waits unseen. */
+    private _wait(lines: string[]): void {
+        this._pasted = lines;
+        this._waiting.textContent = lines.map((line) => showHidden(line)).join('\n');
+        this._waiting.hidden = lines.length === 0;
     }
 
     private readonly _onInterrupt = (event: KeyboardEvent): void => {
@@ -365,22 +388,30 @@ export class AparteShell extends ElementBase {
         const { selectionStart, selectionEnd } = this._input;
         if (selectionStart !== selectionEnd || String(this.ownerDocument.getSelection() ?? '')) return;
         event.preventDefault();
-        if (this.busy) { this.stop(); return; }
         const line = this._input.value;
-        this._setLine('');
+        if (this._pasted.length > 0 || !this.busy) this._setLine('');
+        this._wait([]);
+        if (this.busy) { this.stop(); return; }
         this._at = this._history.length;
         this._add(`${line}^C`);
         this._follow?.keep();
     };
 
-    /** Several lines: each runs in turn, and the last waits to be sent, as it would be in a terminal. */
+    /**
+     * Nothing runs on a paste: it may hold more than what was seen when it was copied, and a line with its end would
+     * send itself. Of several lines, each waits in the prompt, and its Enter brings the next.
+     */
     private readonly _onPaste = (event: ClipboardEvent): void => {
         const text = event.clipboardData?.getData('text/plain') ?? '';
         if (!/[\r\n]/.test(text)) return;
         event.preventDefault();
-        const lines = (this._input.value + text).split(/\r\n|\r|\n/);
-        this._setLine(lines.pop()!);
-        for (const line of lines) if (line.trim()) { this._history.push(line); void this.execute(line); }
+        const { value, selectionStart, selectionEnd } = this._input;
+        const from = selectionStart ?? value.length, before = value.slice(0, from), after = value.slice(selectionEnd ?? from);
+        const [first = '', ...rest] = text.split(/\r\n|\r|\n/).filter((line) => line.trim());
+        // What stood after the caret stays after what was pasted: at the end of its last line.
+        if (rest.length > 0) rest[rest.length - 1] += after;
+        this._wait([...rest, ...this._pasted]);
+        this._setLine(before + first + (rest.length > 0 ? '' : after), (before + first).length);
         this._at = this._history.length;
     };
 

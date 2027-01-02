@@ -17,7 +17,8 @@ If you are choosing a chat UI library for an LLM product, the libraries below ar
 will shortlist. This page says what each is good at and where aparté differs — including
 the cases where you should pick the other one. Claims about other projects were checked
 against their public docs and npm packages in **October 2026**; the weights below, the sub-agents
-row, and the AI Elements, assistant-ui, ChatKit and TanStack AI rows, were re-checked in **November 2026**.
+row, and the AI Elements, assistant-ui, ChatKit and TanStack AI rows, were re-checked in **November 2026**,
+and the frameworks of assistant-ui in **January 2027**.
 They move fast, so verify before deciding. One change to know before you read on:
 Vercel's AI Elements announced on its own site that it would be deprecated at the end of
 November 2026 ([details below](#vercel-ai-elements)).
@@ -53,7 +54,7 @@ row was not verified for that library, and we do not guess.
 
 | Criterion | aparté | assistant-ui | AI Elements | deep-chat | Loquix | kitn |
 |---|---|---|---|---|---|---|
-| Frameworks | Web Components + React, Vue, Svelte, Angular wrappers — tested with React {T.react}, Vue {T.vue}, Svelte {T.svelte}, Angular {T.angular[0]} and {T.angular[1]} | React (Vue bindings in early preview) | React | Web Component (+ React wrapper) | Web Components (Lit) | Web Components (+ React wrappers), built in SolidJS |
+| Frameworks | Web Components + React, Vue, Svelte, Angular wrappers — tested with React {T.react}, Vue {T.vue}, Svelte {T.svelte}, Angular {T.angular[0]} and {T.angular[1]} | React, React Native; Vue, Svelte and Solid in early versions (0.0.x) | React | Web Component (+ React wrapper) | Web Components (Lit) | Web Components (+ React wrappers), built in SolidJS |
 | Server-rendered page, hydrated with no error | **Tested in CI** with [Next {T.next} App Router, Nuxt {T.nuxt}, SvelteKit {T.sveltekit}, Angular {T.angularSsr[0]} and {T.angularSsr[1]} SSR](/frameworks/elements/#on-the-server) | not measured | not measured | not measured | not measured | not measured |
 | Your framework's components inside tool calls | **React, Vue, Svelte 5, Angular** — [rendered with your app's context](/guides/tool-ui/) | Yes, React (tool UI) | Yes, React | not measured | not measured | not measured |
 | Tool results as interactive cards (generative UI) | **Yes** — [eleven ready-made cards](/guides/cards/) (weather, products, places, orders…) and `defineCard` for your own, with buttons and controls that change a card in place | Yes, React: a generative UI guide in its docs | A Tool component shows a call's state, input and output; richer widgets are your own React | not measured | not measured | Typed cards: confirmations, choices, forms |
@@ -81,7 +82,8 @@ The rows read as *what aparté is for*: the runtime and the connection to your b
 the catalogue after. The catalogue is no longer the thin half: aparté draws {COMPONENTS.total}
 components, including eleven tool-result cards, charts, maths and diagrams. Where it is still behind is
 spoken conversation, the breadth of React integrations, and some of the code-oriented parts AI Elements built
-(sandbox, file tree, workflow graph).
+(sandbox, file tree, workflow graph). It has [tabs beside the chat](/components/views/), with a
+[terminal](/components/shell/), a [browser](/components/browser/) and the [changes](/components/diff/) of an agent.
 
 **What a wrapper is, and is not.** Each wrapper gives you the chat in your framework's own
 syntax — props or inputs, slots or snippets, callbacks or outputs, a bindable list of messages,
@@ -107,7 +109,8 @@ rendering. Pick one of those if the missing piece does not matter to you.
 
 ## assistant-ui
 
-**The React reference**, with Vue bindings in early preview since October 2026 (`@assistant-ui/vue`, 0.0.x). A composable primitives kit (thread, composer, message, action bar,
+**The React reference**, for the web, for phones (React Native) and for the terminal (Ink). Vue, Svelte and Solid have
+packages of their own, in early versions (0.0.x in January 2027). A composable primitives kit (thread, composer, message, action bar,
 branch picker, chain of thought, attachments) with the widest set of runtime integrations
 in the category — the Vercel AI SDK, LangGraph, LangChain, Mastra, AG-UI, A2A and more —
 plus realtime voice, Mermaid and KaTeX rendering, and an optional hosted cloud, Assistant Cloud
@@ -177,7 +180,7 @@ set of views to render its output.
 **Pick aparté when** you want the runtime too. aparté's core has no third-party dependency
 (Loquix carries Lit), and its [engine](/guides/engine/) runs the agent loop, the tool calls,
 the approval gate, the conversation compactor and [sub-agents](/guides/sub-agents/) — the parts
-a presentational kit leaves to you. Loquix's catalogue is about as large as aparté's, with search and parameter panels aparté does not draw; its roadmap points at provider
+a presentational kit leaves to you. It has search and parameter panels aparté does not draw; its roadmap points at provider
 integrations, which is the ground aparté already covers.
 
 ## kitn
@@ -239,7 +242,7 @@ aparté's [transport](/why/) is the seam that keeps it out.
 
 ## How to read this page
 
-aparté is at 2.x (every package released in lockstep, its public surface
+aparté is at 2.x (its packages released in lockstep, their public surface
 [frozen](/reference/stability/) until 3.0). The comparison is written against that
 version; the catalogue rows will change as components land, and the runtime rows are the
 ones that define the project. If a claim above is wrong or out of date,

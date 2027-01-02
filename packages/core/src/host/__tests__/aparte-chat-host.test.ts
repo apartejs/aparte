@@ -379,6 +379,59 @@ describe('AparteChatHost', () => {
             frames.raf.mockRestore();
         });
 
+        // How our own client writes a reply: the whole text of the segment, each time. It asked the framework
+        // for a render with every word.
+        it('a reply written by updateSegment is synced once a frame too, and its end at once', () => {
+            const frames = withFakeFrames();
+            const h = makeHarness();
+            h.ctl.appendMessage(msg('m1', 'assistant', { status: 'streaming', segments: [seg('s1')] }));
+            h.ctl.syncBubbles();
+            h.emitted.change.length = 0;
+            for (const content of ['a', 'ab', 'abc']) h.ctl.updateSegment('s1', { content });
+            expect(h.drawn('m1')).toBe('abc');
+            expect(h.emitted.change).toHaveLength(0);
+            frames.flush();
+            expect(h.emitted.change).toHaveLength(1);
+            h.ctl.updateSegment('s1', { content: 'abcd' });
+            h.ctl.updateSegment('s1', { content: 'abcd.', isStreaming: false } as never);
+            expect((h.emitted.change.at(-1)?.[0]?.segments?.[0] as { content: string }).content).toBe('abcd.');
+            expect(h.emitted.change).toHaveLength(2);
+            frames.raf.mockRestore();
+        });
+
+        it('a hidden tab is given no frame: the list follows all the same, until the chat goes', () => {
+            vi.useFakeTimers();
+            const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 1);
+            const h = makeHarness();
+            const unbind = h.ctl.bind();
+            h.ctl.appendMessage(msg('m1', 'assistant', { status: 'streaming', segments: [seg('s1')] }));
+            h.ctl.syncBubbles();
+            h.emitted.change.length = 0;
+            const text = (): string => (h.emitted.change.at(-1)?.[0]?.segments?.[0] as { content: string } | undefined)?.content ?? '';
+            for (let i = 1; i <= 50; i++) { h.ctl.updateSegment('s1', { content: 'x'.repeat(i) }); vi.advanceTimersByTime(20); }
+            expect(h.emitted.change).toHaveLength(3);
+            expect(text().length).toBeGreaterThan(30);
+            // The app shows another conversation by the time a frame would have come: it is not handed this list.
+            h.ctl.updateSegment('s1', { content: 'the last words' });
+            unbind();
+            h.emitted.change.length = 0;
+            vi.advanceTimersByTime(1000);
+            expect(h.emitted.change).toEqual([]);
+            raf.mockRestore();
+            vi.useRealTimers();
+        });
+
+        it('a text the app changes in a finished reply is synced at once', () => {
+            const frames = withFakeFrames();
+            const h = makeHarness();
+            h.ctl.appendMessage(msg('m1', 'assistant', { status: 'completed', segments: [seg('s1')] }));
+            h.ctl.syncBubbles();
+            h.emitted.change.length = 0;
+            h.ctl.updateSegment('s1', { content: 'corrected' });
+            expect(h.emitted.change).toHaveLength(1);
+            frames.raf.mockRestore();
+        });
+
         it('leaves the framework state equal to what the bubble received', () => {
             const frames = withFakeFrames();
             const h = harnessWithSegment();

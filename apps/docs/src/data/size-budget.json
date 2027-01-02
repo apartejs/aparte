@@ -4,7 +4,7 @@
         "css": 0
     },
     "@aparte/core": {
-        "js": 419840,
+        "js": 421888,
         "css": 28160
     },
     "@aparte/docs-mcp": {
@@ -100,7 +100,7 @@
         "css": 0
     },
     "@aparte/plugin-terminal": {
-        "js": 16128,
+        "js": 16896,
         "css": 0
     },
     "@aparte/plugin-titler": {

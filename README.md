@@ -21,7 +21,7 @@ support widget, a research assistant, a shopping assistant, a travel concierge �
 [![npm](https://img.shields.io/npm/v/@aparte/core?label=npm&color=d9a24b)](https://www.npmjs.com/package/@aparte/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-> 🚀 **2.0.** Every `@aparte/*` package ships **together at one version** —
+> 🚀 **2.0.** The `@aparte/*` packages ship **together at one version** —
 > `npm i @aparte/core` (the badge above is the live number). The declared surface
 > follows semver: a [frozen](https://apartejs.dev/reference/stability/) name keeps its
 > name, and what its documentation says it does, until 3.0. Coming from 1.x?
@@ -168,6 +168,9 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/core` | Vanilla web components — the chat engine, **zero third-party dependencies** |
 | `@aparte/engine` | Framework-agnostic agent loop (`runStreamAgent`) |
 | `@aparte/react` · `/vue` · `/svelte` · `/angular` | Thin, ergonomic framework wrappers (peer deps) |
+| `@aparte/kit` | aparté's own look: the buttons, fields and menus of the chat, its skins and palettes, and components for the rest of your app |
+| `@aparte/kit-material` | The chat drawn with Angular Material |
+| `@aparte/react-native` | The chat on a phone, in React Native (experimental) |
 | `@aparte/provider-openai-compat` | One adapter for every OpenAI-compatible endpoint (OpenAI, Mistral, OpenRouter, Groq, LM Studio, Ollama…) |
 | `@aparte/provider-ai-sdk` | Vercel AI SDK bridge (Anthropic, Google, 25+ vendors) |
 | `@aparte/provider-transformers` | In-browser inference via Transformers.js |
@@ -181,6 +184,7 @@ Runnable examples for every framework (plus vanilla) live in
 | `@aparte/plugin-a2ui` | An interface the model composes in A2UI (a form, a card with buttons), drawn with your own components, its fields and buttons wired back |
 | `@aparte/plugin-cards` | A tool's result drawn as a rich card — weather, products, places… — in variants, from your tool's own fields |
 | `@aparte/plugin-model-selector` · `-ask-user` · `-approval` · `-compaction` | A provider/model picker; a question-elicitation UI; approval modes (plan / ask / auto-edit / auto); conversation compaction |
+| `@aparte/plugin-triggers` | Slash commands, mentions, or any character of yours, in the composer |
 | `@aparte/plugin-artifacts` | A `create_artifact` tool the model calls, and the card that shows its result: the code, and a live preview |
 | `@aparte/plugin-subagents` | An agent's sub-agents, one line each — name, task, what it is doing now — with its conversation under the line or in a pane |
 | `@aparte/plugin-diff` | A file change as hunks with line numbers, in the reply or beside it, with comments on a line for a review |
@@ -217,8 +221,10 @@ Firefox, accessibility gated with axe-core) on top of the unit suite. The
 declared surface is frozen until 3.0; what comes next is on the
 [roadmap](https://apartejs.dev/roadmap/).
 
-Every `@aparte/*` package is released **together, at one version** — install any of
-them at the same number. What shipped when: **[CHANGELOG.md](./CHANGELOG.md)** (the
+The `@aparte/*` packages are released **together, at one version** — install any of
+them at the same number. Two have a number of their own, and say which
+`@aparte/core` they take: `@aparte/kit-material`, and `@aparte/react-native`, which is
+experimental. What shipped when: **[CHANGELOG.md](./CHANGELOG.md)** (the
 aggregate), or a package's own `CHANGELOG.md` for its detail.
 
 ## Contributing
