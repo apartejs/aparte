@@ -80,7 +80,7 @@ import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-com
 
 aparteGlobalConfig.registerAIProvider(createOpenAICompatProvider(presets.OPENAI));   // the id the route knows, no key
 aparteGlobalConfig.setTransport(new AparteBackendTransport({ endpoint: '/api/chat' }));
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1-mini' });
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-6-luna' });
 new AparteClient().start();
 ```
 

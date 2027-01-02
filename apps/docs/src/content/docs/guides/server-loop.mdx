@@ -26,7 +26,7 @@ import { createOpenAICompatProvider, presets } from '@aparte/provider-openai-com
 
 export const POST = createAparteAgentHandler({
   providers: { openai: createOpenAICompatProvider(presets.OPENAI) },
-  defaultModel: 'gpt-4.1-mini',               // when the page selects none
+  defaultModel: 'gpt-6-luna',                 // when the page selects none
   resolveKey: () => process.env.OPENAI_API_KEY,
   authorize: (req) => isSignedIn(req),         // required: this route spends your key
   secret: process.env.AGENT_SECRET!,           // required, 32+ characters
@@ -150,7 +150,7 @@ handler has several, the page names one by its key in `providers`:
 ```ts
 import { aparteGlobalConfig } from '@aparte/core';
 
-aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-4.1' });
+aparteGlobalConfig.setModelConfig({ defaultProvider: 'openai', defaultModel: 'gpt-6-luna' });
 ```
 
 A model the page selects with `setModelConfig` wins over `defaultModel`; `prepareRequest` runs
