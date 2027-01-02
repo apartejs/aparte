@@ -1,6 +1,6 @@
 import { aparteGlobalConfig, AparteConfig } from '../config/aparte-config.js';
 import { resolveConfig } from '../config/config-context.js';
-import { runStreamAgent } from '@aparte/engine';
+import { runStreamAgent, unansweredTail } from '@aparte/engine';
 import type { StreamApprovalResolver, StreamDeferral, StreamDeferredCall, StreamDeferredOutcome, StreamRefusalOrigin } from '@aparte/engine';
 
 import { registerDefaultRenderers, declineDefaultRenderers } from '../renderers/segment-renderers.js';
@@ -165,7 +165,7 @@ function ruledUntil<T>(ruling: T | Promise<T>, signal: AbortSignal): Promise<T> 
 
 /** A call as an approval remembers it: the call itself, not its id alone, which a later call may reuse. */
 const approvalKey = (call: { id: string; name: string; input: unknown }): string =>
-    JSON.stringify([call.id, call.name, call.input]);
+    JSON.stringify([call.id, call.name, call.input ?? {}]);
 
 /**
  * Configuration options for AparteClient
@@ -1211,7 +1211,7 @@ export class AparteClient {
                     targetElement, messageId, provider,
                     { ...baseRequest, messages },
                     authConfig, streamController, deferral,
-                    undefined, opts?.conversationId, opts?.userMessage,
+                    undefined, opts?.conversationId, opts?.userMessage, approvedNow,
                 );
             }
             const usage = result.usage;
@@ -2250,6 +2250,8 @@ export class AparteClient {
         conversationId?: string,
         // The person's message the turn answers, as it was sent.
         userMessage?: AparteStreamRunOptions['userMessage'],
+        // The calls this pause's answers said yes to ({@link approvalKey}).
+        allowed?: ReadonlySet<string>,
     ): Promise<AparteRunResult> {
         // Fetch-level abort: aborting this controller (via `abort()`) cuts the
         // in-flight vendor request, so a user "stop" halts server-side generation
@@ -2289,7 +2291,7 @@ export class AparteClient {
         // shapes, one per copy, invisible to a parity suite precisely because they
         // differed. One loop, one shape.
         const runner = this.options.streamRunner ?? runStreamAgent;
-        return this._runViaStreamRunner(runner, targetElement, messageId, provider, baseRequest, authConfig, streamController, deferral, files, conversationId, userMessage);
+        return this._runViaStreamRunner(runner, targetElement, messageId, provider, baseRequest, authConfig, streamController, deferral, files, conversationId, userMessage, allowed);
     }
 
     /**
@@ -2313,6 +2315,7 @@ export class AparteClient {
         files?: readonly File[],
         conversationId?: string,
         userMessage?: AparteStreamRunOptions['userMessage'],
+        allowed?: ReadonlySet<string>,
     ): Promise<AparteRunResult> {
         const signal = streamController.signal;
 
@@ -2414,6 +2417,15 @@ export class AparteClient {
         // the second answer used to decide, so a call the first one refused could run. Kept
         // with the call's input, the very object the channel is handed for that call.
         const ruled = new Map<string, { input: unknown; ruling: AparteApprovalRuling | Promise<AparteApprovalRuling> }>();
+        // Answers go by id. One that said yes to another call is no yes to this one, which nobody was shown.
+        const answeredForAnother = (call: AparteToolCall): boolean => {
+            const answer = deferral?.outcomes?.[call.id];
+            if (answer?.kind !== 'decision' || !answer.approved || allowed?.has(approvalKey(call))) return false;
+            ruled.set(call.id, { input: call.input, ruling: { verdict: 'deny', reason: 'Another call was answered under the id of this one, so it was not run.' } });
+            return true;
+        };
+        // A call a saved reply left open is asked about even where the rule of today allows, unless nothing gates its tool.
+        const unasked = (r: AparteApprovalRuling): AparteApprovalRuling => (r.verdict === 'allow' && !r.ungated ? { verdict: 'ask' } : r);
         const toolConfigLookup = (name: string) => {
             const tool = this._config.getTools().find(t => t.name === name);
             if (!tool) return undefined;
@@ -2422,11 +2434,13 @@ export class AparteClient {
                 parallel: tool.parallel,
                 timeoutMs: tool.timeoutMs,
                 needsApproval: hostOwnsDecision
-                    ? tool.needsApproval
+                    ? (deferral ? (call: AparteToolCall) => (answeredForAnother(call) ? 'deny' as const : tool.needsApproval ? 'ask' as const : false) : tool.needsApproval)
                     : (call: AparteToolCall) => {
+                        if (answeredForAnother(call)) return 'deny' as const;
                         // A policy that rules asynchronously hands a promise on: the loop waits for it,
                         // holding the calls after this one. A synchronous one stays synchronous.
-                        const ruling = this._config.ruleOnToolCallNow(call, turn);
+                        const today = this._config.ruleOnToolCallNow(call, turn);
+                        const ruling = !this._behind.has(`${messageId}:${call.id}`) ? today : today instanceof Promise ? today.then(unasked) : unasked(today);
                         ruled.set(call.id, { input: call.input, ruling });
                         const gate = (r: AparteApprovalRuling) => (r.verdict === 'allow' ? false : r.verdict);
                         return ruling instanceof Promise ? ruling.then(gate) : gate(ruling);
@@ -2563,7 +2577,11 @@ export class AparteClient {
     ): Promise<Record<string, StreamDeferredOutcome> | undefined> {
         const outcomes: Record<string, StreamDeferredOutcome> = {};
         const { messageId } = turn;
-        const resolver = this._approvalResolverFor(targetElement, turn, true, undefined, person.asked);
+        const resolver = (p: StreamDeferredCall): StreamApprovalResolver => this._approvalResolverFor(targetElement, turn, true, undefined, person.asked || this._behind.has(`${messageId}:${p.toolCallId}`));
+        // What a tool of the page gave, kept while the pause went on. Never a decision: nobody keeps one, so a yes
+        // found beside a saved call was written by somebody else, and would go to the server with no question.
+        const gaveBefore = (p: StreamDeferredCall & { outcome?: StreamDeferredOutcome }): StreamDeferredOutcome | undefined =>
+            (p.reason === 'external' && p.outcome?.kind !== 'decision' ? p.outcome : undefined);
         // A refusal ends the pause's later calls, as it ends the turn's in the page's own
         // loop: nobody is asked about them and none of them runs — but each is ANSWERED, as
         // not run. Left without an answer, a server pauses on it again and an AG-UI agent
@@ -2571,14 +2589,14 @@ export class AparteClient {
         const refuseTheRest = (after: number): void => {
             for (const rest of pending.slice(after + 1)) {
                 // One that ran before the conversation was opened again is answered with what it gave.
-                outcomes[rest.toolCallId] = (rest as StreamDeferredCall & { outcome?: StreamDeferredOutcome }).outcome
+                outcomes[rest.toolCallId] = gaveBefore(rest)
                     ?? { kind: 'decision', approved: false, reason: NOT_RUN_AFTER_A_REFUSAL, by: 'earlier-refusal' };
             }
         };
         for (const [index, p] of pending.entries()) {
             if (signal.aborted) break;
             // It ran before the conversation was opened again.
-            const given = (p as StreamDeferredCall & { outcome?: StreamDeferredOutcome }).outcome;
+            const given = gaveBefore(p);
             if (given) {
                 outcomes[p.toolCallId] = given;
                 continue;
@@ -2590,7 +2608,7 @@ export class AparteClient {
             if (p.reason === 'approval') {
                 let decision: Awaited<ReturnType<StreamApprovalResolver>> | undefined;
                 try {
-                    decision = await resolver(asked, signal);
+                    decision = await resolver(p)(asked, signal);
                 } catch (error: unknown) {
                     // Resuming without the answer only paused the same call again. The
                     // turn's error exit closes the calls.
@@ -2608,7 +2626,7 @@ export class AparteClient {
                 const key = approvalKey(call);
                 if (!approvedBefore.has(key) && !approvedNow.has(key)) {
                     try {
-                        gate = await this._gateBrowserTool(asked, signal, targetElement, turn, rowEvents, person.asked);
+                        gate = await this._gateBrowserTool(asked, signal, targetElement, turn, rowEvents, person.asked || this._behind.has(`${messageId}:${p.toolCallId}`));
                         if (gate?.approved) person.yes = true;
                     } catch (error: unknown) {
                         if (!signal.aborted && (error as { name?: string } | undefined)?.name !== 'AbortError') throw error;
@@ -2901,6 +2919,7 @@ export class AparteClient {
         // before the first await — see `_handleSend`.
         const conversationId = openConversationOf(targetElement) ?? undefined;
         this._resuming.add(last.id);
+        const behind: string[] = [];
         try {
             const authConfig = provider.id ? await this._resolveAuth(provider.id) : undefined;
             const pending: StreamDeferredCall[] = [
@@ -2916,6 +2935,10 @@ export class AparteClient {
             ];
             const agentNames = new Map(kept.flatMap((c) => (c.agentId !== undefined && c.agentName ? [[c.agentId, c.agentName] as const] : [])));
             const base = this._resumeBase(messages, messages.indexOf(last));
+            // Whatever a saved reply says of a call it left open (that it waits its turn, that a server will run it,
+            // nothing at all), the person is asked before this page runs it.
+            behind.push(...unansweredTail(this._resumeMessages(targetElement, last.id, [])).map((call) => `${last.id}:${call.id}`));
+            for (const id of behind) this._behind.add(id);
             await this._streamTurn(targetElement, last.id, provider, base, recorded?.modelId ?? config.defaultModel ?? '', authConfig, {
                 resume: { pending, ticket },
                 rebuild: async () => {
@@ -2930,9 +2953,13 @@ export class AparteClient {
             });
         } finally {
             this._resuming.delete(last.id);
+            for (const id of behind) this._behind.delete(id);
         }
         return true;
     }
+
+    /** The calls a saved reply left open, by reply and id, while the turn that goes on from it runs: one client serves several chats. */
+    private readonly _behind = new Set<string>();
 
     /** Replies being resumed, so a second load of the same conversation does not ask twice. */
     private readonly _resuming = new Set<string>();

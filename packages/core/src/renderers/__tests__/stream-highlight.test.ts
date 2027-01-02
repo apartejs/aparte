@@ -102,6 +102,26 @@ describe('streamHighlight', () => {
         expect(calls).toHaveLength(2);
     });
 
+    it('waits longer when a pass costs more: a long block must not take the whole page', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(10_000);
+        aparteGlobalConfig.setHighlightProvider(((code: string) => {
+            calls.push(code);
+            vi.setSystemTime(Date.now() + 500); // what it costs, on the page's own thread
+            return `<pre class="shiki"><code>${code}</code></pre>`;
+        }) as never);
+        const pass = async (content: string): Promise<void> => { streamHighlight(host, '.pane', content, 'ts', 'long'); await settle(); await settle(); };
+        await pass('a\n');
+        expect(calls).toHaveLength(1);
+        vi.setSystemTime(10_000 + 1_900);
+        await pass('a\nb\n');
+        expect(calls, 'less than four times what the last one took').toHaveLength(1);
+        vi.setSystemTime(10_000 + 2_000);
+        await pass('a\nb\nc\n');
+        expect(calls).toHaveLength(2);
+        vi.useRealTimers();
+    });
+
     it('will not let a slow earlier highlight rewind the pane', async () => {
         // Two in flight, resolving out of order: the FIRST carries the shorter prefix,
         // so landing it last would visibly delete text the reader already saw.
