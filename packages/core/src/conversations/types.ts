@@ -122,7 +122,8 @@ export interface AparteStorageAdapter {
      * Read a conversation, let `change` say what it becomes and write that, as ONE step nothing else
      * gets between: an IndexedDB transaction, a row lock, an `If-Match`. With it core writes through
      * it, and two tabs on one conversation keep each other's words; without it {@link save} replaces
-     * the record, and the last tab to save wins. Core never reads before a {@link save}.
+     * the record, and the last tab to save wins. Core never reads before a {@link save}, but to try again,
+     * once its conversation was left, one that this store refused: it writes then only if nobody else has.
      *
      * `change` gets the conversation as stored (its attachments may come without their files), or
      * `null` when the store has it no more: it was deleted elsewhere. Its own `null` means: write

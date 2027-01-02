@@ -148,6 +148,9 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
     };
 }
 
+/** What there is of them, a blank line between. */
+const paragraphs = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join('\n\n');
+
 /**
  * Connects an `AparteChatBinding` to a `AparteConversationManager`.
  *
@@ -168,9 +171,6 @@ function savedCopy(message: AparteMessage, interrupted: boolean): AparteMessage 
  * stop();
  * ```
  */
-/** What there is of them, a blank line between. */
-const paragraphs = (...parts: Array<string | undefined>): string => parts.filter(Boolean).join('\n\n');
-
 export class AparteConversationController {
     private _binding: AparteChatBinding;
     private _options: AparteConversationControllerOptions;
@@ -854,8 +854,13 @@ export class AparteConversationController {
 
     /** A message was sent: what it was drafted from must not come back, in this tab or the next. */
     private _forgetDraft(): void {
-        // Sent before the draft of its conversation came: that one is still to come back.
-        if (!this._options.keepDrafts || this._draftDue !== null) return;
+        if (!this._options.keepDrafts) return;
+        if (this._draftDue !== null) {
+            // Sent before the draft of its conversation came: that one is still to come back.
+            if (!this._stopHydrationRetry || this._openId() !== null) return;
+            // The list was still awaited: this message opens a conversation of its own, and what is typed next is that one's.
+            this._draftDue = null;
+        }
         const key = this._activeId ?? '';
         this._drafts.delete(key);
         this._saveDraft(key, '');
@@ -1014,10 +1019,15 @@ export class AparteConversationController {
                         // Hydration finished without the id — that id is truly
                         // unknown (deleted conv, stale URL). Clear now.
                         console.warn('[ConversationController] id still unknown after hydration — clearing. id:', id);
-                        this._draftDue = null;
                         manager.clearActive();
                         this._binding.clearMessages();
                         this._showWait(false);
+                        // Home again, where the field was put away for it.
+                        if (this._draftDue !== null) {
+                            this._draftDue = '';
+                            this._giveFilesBack();
+                            void this._restoreDraft(this._draftCalls);
+                        }
                     }
                 });
                 this._stopHydrationRetry = stop;

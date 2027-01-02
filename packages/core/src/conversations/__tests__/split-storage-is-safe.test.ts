@@ -516,9 +516,6 @@ describe('persisting around a fetch', () => {
         expect(controller.activeId).not.toBeNull();
         b.host.dispatchEvent(new CustomEvent('aparte-send', { detail: { content: 'second', targetId: 'h' } }));
         await tick(); await tick(); await tick();
-        // Refused once, so the store is asked what it holds before it is written.
-        store.answer(controller.activeId!);
-        await tick(); await tick(); await tick();
         const saved = store.rows.get(controller.activeId!);
         expect(saved?.messages.map((m) => m.content)).toEqual(['first', 'second']);
         warn.mockRestore();

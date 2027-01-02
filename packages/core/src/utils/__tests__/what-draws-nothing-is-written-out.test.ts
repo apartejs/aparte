@@ -51,6 +51,7 @@ describe('showHidden, in the app\'s own words', () => {
         ['an amount in Hebrew', `Pay ${new Intl.NumberFormat('he', { style: 'currency', currency: 'ILS' }).format(-1200)} now`],
         ['an amount in Arabic', new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(1200)],
         ['a value a translation library set apart', 'Open \u2068notes.md\u2069?'],
+        ['a value set apart in a sentence set apart', 'Open \u2068the file \u2068notes.md\u2069\u2069 or \u2068\u2068notes.md\u2069\u2069?'],
         ['a number, a Hebrew name and an empty one set apart', '\u206842\u2069 \u2068 (קובץ) \u200f\u2069 \u2068\u2069'],
     ])('leaves %s as it is', (_, text) => {
         expect(showHidden(text, true)).toBe(text);

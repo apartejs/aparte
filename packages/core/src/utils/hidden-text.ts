@@ -70,10 +70,18 @@ const RIGHT_TO_LEFT = /^[\p{scx=Arab}\p{scx=Hebr}\p{scx=Syrc}\p{scx=Thaa}\p{scx=
 const VARIANT = /^(?:\p{Ideographic}[\u{E0100}-\u{E01EF}]|\p{scx=Mong}[\u180B-\u180D\u180F])$/u;
 
 /**
- * What an isolate holds when a mark nobody sees gives it its direction, the first letter in it being too late:
- * or another isolate, whose letters do not count and could stand before the mark.
+ * Whether a mark nobody sees gives an isolate its direction: `held` is what follows its opening, and the first
+ * letter or mark in it decides. What another isolate holds does not count, as for the browser.
  */
-const TURNED_BY_A_MARK = /^[^\p{L}\u200E\u2069]*[\u200F\u061C\u2066-\u2068]/u;
+function turnedByAMark(held: string): boolean {
+    let inside = 0;
+    for (const c of held) {
+        if (/[\u2066-\u2068]/.test(c)) inside++;
+        else if (c === '\u2069') { if (inside-- === 0) return false; }
+        else if (inside === 0 && /[\p{L}\u200E\u200F\u061C]/u.test(c)) return c === '\u200F' || c === '\u061C';
+    }
+    return false;
+}
 
 /** Whether an invisible character stays as it is, `words` being the app's own and not the model's. */
 function stays(text: string, at: number, found: string, words: boolean): boolean {
@@ -84,7 +92,7 @@ function stays(text: string, at: number, found: string, words: boolean): boolean
     if (/^[\u200E\u200F\u061C]$/.test(found)) return words || RIGHT_TO_LEFT.test(prev) || RIGHT_TO_LEFT.test(next);
     // An isolate that takes the direction of what it holds, and its end. Held by a mark, it would turn around.
     if (words && found === '\u2069') return !/^[\u200F\u061C]$/.test(next);
-    if (words && found === '\u2068') return !TURNED_BY_A_MARK.test(text.slice(at + 1));
+    if (words && found === '\u2068') return !turnedByAMark(text.slice(at + 1));
     return VARIANT.test(prev + found);
 }
 

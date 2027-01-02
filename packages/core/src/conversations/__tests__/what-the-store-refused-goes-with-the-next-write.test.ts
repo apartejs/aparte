@@ -80,10 +80,16 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         elsewhere(disk, a.id, (c) => { c.title = 'Named there'; c.autoTitle = false; c.messages.push(asked('theirs1'), asked('theirs2')); });
         await manager.updateMessages(b.id, [asked('b1')]);
         await settle(5);
-        expect(disk.kept(a.id)).toEqual(expect.arrayContaining(['q0', 'theirs1', 'theirs2', 'mine']));
+        const here = manager.conversations.find((c) => c.id === a.id)!.messages.map((m) => m.content);
         expect(disk.read(a.id).title).toBe('Named there');
-        // And the page has what is in the store.
-        expect(manager.conversations.find((c) => c.id === a.id)!.messages.map((m) => m.content)).toEqual(expect.arrayContaining(['theirs1', 'mine']));
+        if (update) {
+            expect(disk.kept(a.id)).toEqual(expect.arrayContaining(['q0', 'theirs1', 'theirs2', 'mine']));
+            expect(here, 'and the page has what is in the store').toEqual(expect.arrayContaining(['theirs1', 'mine']));
+        } else {
+            // It cannot put the two together: what is there is left alone, and this page keeps what it holds.
+            expect(disk.kept(a.id)).toEqual(['q0', 'theirs1', 'theirs2']);
+            expect(here).toEqual(['q0', 'mine']);
+        }
     });
 
     it('one deleted on another device does not come back', async () => {
@@ -96,7 +102,8 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         await manager.updateMessages(b.id, [asked('b1')]);
         await settle(5);
         expect([...disk.rows.keys()]).toEqual([b.id]);
-        expect(manager.conversations.map((c) => c.id)).toEqual([b.id]);
+        // With no `update`, a store that answers nothing may be one that is down: nothing leaves the screen for that.
+        expect(manager.conversations.map((c) => c.id)).toEqual(update ? [b.id] : [b.id, a.id]);
     });
 
     it('one refused as it was made is kept by a store that answers an unknown conversation with an error', async () => {
@@ -108,6 +115,22 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         refused.clear();
         await manager.updateMessages(a.id, [asked('a1')]);
         expect(disk.kept(a.id)).toEqual(['a1']);
+    });
+
+    it('a store that gives messages ids of its own does not get them twice', async () => {
+        const { disk, manager, refused } = await managed(update);
+        const [a, b] = [await manager.createNew('a'), await manager.createNew('b')];
+        await manager.updateMessages(a.id, [asked('q0'), asked('q1')]);
+        refused.add('a');
+        await expect(manager.updateMessages(a.id, [asked('q0'), asked('q1'), asked('q2')])).rejects.toThrow('out of reach');
+        refused.clear();
+        if (update) return; // `update` is handed the stored record, whose ids are the contract
+        elsewhere(disk, a.id, (c) => { c.messages = c.messages.map((m, i) => ({ ...m, id: `row-${i}` })); });
+        await manager.updateMessages(b.id, [asked('b1')]);
+        await settle(5);
+        expect(disk.kept(a.id)).toEqual(['q0', 'q1']);
+        await manager.updateMessages(a.id, [asked('q0'), asked('q1'), asked('q2'), asked('q3')]);
+        expect(disk.kept(a.id)).toEqual(['q0', 'q1', 'q2', 'q3']);
     });
 
     it('one the store took without being able to say so is not written over', async () => {
@@ -169,6 +192,29 @@ describe.each([['a store with update', true], ['a store without', false]])('%s',
         disk.full = false;
         await exchange(page.chat, 'b1', 'told', vi.waitFor);
         await vi.waitFor(() => expect(disk.kept('a')).toEqual(['q0', 'q1', 'the reply']));
+        page.close();
+    });
+
+    it.skipIf(update)('a server that is down and answers nothing takes nothing off the screen', async () => {
+        const disk = new Disk(conversation('a', asked('q0')));
+        const adapter = disk.adapter({ update: false }), { loadFull, loadAll } = adapter;
+        // `r.ok ? r.json() : null`, as most are written: a 503, or a session that has expired.
+        adapter.loadFull = async (id) => (disk.full ? null : loadFull!.call(adapter, id));
+        adapter.loadAll = async () => (disk.full ? [] : loadAll.call(adapter));
+        const page = await openPage(disk, { adapter });
+        await page.chat.open('a');
+        disk.full = true;
+        await exchange(page.chat, 'q1', 'r1', vi.waitFor);
+        await settle(20);
+        window.dispatchEvent(new Event('pagehide'));
+        page.chat.type('q2');
+        await vi.waitFor(() => expect(page.chat.replies).toHaveLength(2));
+        expect(page.chat.shown().slice(0, 4)).toEqual(['q0', 'q1', 'r1', 'q2']);
+        expect(page.manager.conversations.map((c) => c.id)).toEqual(['a']);
+        disk.full = false;
+        page.chat.replies[1]!.say('r2');
+        page.chat.replies[1]!.end();
+        await vi.waitFor(() => expect(disk.kept('a')).toEqual(['q0', 'q1', 'r1', 'q2', 'r2']));
         page.close();
     });
 

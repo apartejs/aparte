@@ -6,7 +6,7 @@ import { uuid } from '../utils/uuid.js';
 import { adoptMessageSegments } from '../utils/segments.js';
 import { ownCopy } from '../utils/own-copy.js';
 import { stableStringify, withoutDerived } from './content.js';
-import { mergeRecords } from './merge.js';
+import { mergeRecords, mergeTranscripts } from './merge.js';
 
 /** What {@link AparteConversationManager.subscribe} calls with the list, on every change. */
 export type AparteConversationsListener = (conversations: AparteConversation[]) => void;
@@ -182,6 +182,9 @@ function treeContentOf(tree: ExportedMessageRepository): string {
     const byId = [...tree.messages].sort((a, b) => (a.message.id < b.message.id ? -1 : a.message.id > b.message.id ? 1 : 0));
     return stableStringify(byId.map((entry) => ({ parentId: entry.parentId, message: asContent(entry.message) })));
 }
+
+/** A record the store took after all, as it stood before anyone wrote in it: every word of both sides counts as new, and the names as they are. */
+const emptied = ({ tree: _tree, ...named }: AparteConversation): AparteConversation => ({ ...named, messages: [] });
 
 /**
  * The message a conversation's title is read from: the first `user` message a person
@@ -520,8 +523,8 @@ export class AparteConversationManager {
         return this._inOrder(id, async () => {
             const owed = this._owed.has(id), from = owed ? this._owed.get(id)! : base;
             try {
-                // After a refusal the store may have moved on, or have taken it without saying so: read first.
-                await (owed || (from && this._adapter.update) ? this._writeAmongTabs(next, from) : this._adapter.save(next));
+                // `null`, and owed: the store never said it took this one, and may have.
+                await (this._adapter.update && (from || owed) ? this._writeAmongTabs(next, from) : this._adapter.save(next));
                 this._owed.delete(id);
             } catch (err) {
                 this._owed.set(id, from);
@@ -543,34 +546,49 @@ export class AparteConversationManager {
 
     /**
      * An owed write, long after it was made: another tab or another device may have gone on in that conversation, or
-     * deleted it. So the store is read first, one with no `update` too, and what was refused goes on what it holds.
+     * deleted it, and nobody here is looking.
      */
     private async _writeLate(id: string): Promise<void> {
         const row = this._find(id), base = this._owed.get(id);
         if (!row || base === undefined) return;
-        await this._writeAmongTabs(row, base);
+        if (this._adapter.update) await this._writeAmongTabs(row, base);
+        else if (!await this._writeAlone(row, base)) return;
         this._owed.delete(id);
     }
 
-    /** `base` is `null` for a conversation the store never said it took. */
+    /**
+     * For a store with no `update`, which cannot put two versions together: written only on what this page knew to
+     * be there. Somebody else's words are left alone, and so is a store that answers nothing, which may be one
+     * that is down (`r.ok ? r.json() : null`): `false`, and it is still owed, and still on screen.
+     */
+    private async _writeAlone(row: AparteConversation, base: AparteConversation | null): Promise<boolean> {
+        const stored = await this._stored(row.id, base);
+        if (!stored && base) return false;
+        const was = base ?? (stored && emptied(stored));
+        if (was && mergeTranscripts(was, row, stored!) !== row) return false;
+        await this._adapter.save(was ? mergeRecords(was, row, stored!) : row);
+        return true;
+    }
+
+    /** What the store holds of it, read once more. */
+    private async _stored(id: string, base: AparteConversation | null): Promise<AparteConversation | null> {
+        const read = async (): Promise<AparteConversation | null | undefined> =>
+            (this._adapter.loadFull ? this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id));
+        // One it never said it took is most often not there, which a store may say by an error (a 404).
+        const stored = base ? await read() : await read().catch(() => null);
+        return stored ? { ...stored, messages: stored.messages ?? [] } : null;
+    }
+
+    /** For a store with `update`. `base` is `null` for a conversation it never said it took. */
     private async _writeAmongTabs(next: AparteConversation, base: AparteConversation | null): Promise<void> {
         const { id } = next;
         const written: { record: AparteConversation | null } = { record: null };
         const change = (stored: AparteConversation | null): AparteConversation | null => {
             if (!stored) return (written.record = base ? null : next);
-            // Taken after all, and nothing says from what: every word of both stays, and its name is the one here.
-            const { tree: _tree, ...named } = stored;
-            return (written.record = mergeRecords(base ?? { ...named, messages: [] }, next, stored));
+            return (written.record = mergeRecords(base ?? emptied(stored), next, stored));
         };
-        if (this._adapter.update && base) await this._adapter.update(id, change);
-        else {
-            const read = async (): Promise<AparteConversation | null | undefined> =>
-                (this._adapter.loadFull ? this._adapter.loadFull(id) : (await this._adapter.loadAll()).find((c) => c.id === id));
-            // One it never said it took is most often not there, which a store may say by an error (a 404).
-            const stored = base ? await read() : await read().catch(() => null);
-            const record = change(stored ? { ...stored, messages: stored.messages ?? [] } : null);
-            if (record) await this._adapter.save(record);
-        }
+        if (base) await this._adapter.update!(id, change);
+        else await this._adapter.save(change(await this._stored(id, base))!);
         if (!written.record) {
             // Deleted in another tab. Saved, it would come back; kept here, the chat would go on
             // writing in a conversation nobody keeps. It leaves the list, and the chat, as on a delete here.

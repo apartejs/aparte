@@ -110,6 +110,65 @@ it('typed for a conversation asked for before the list was read: it is there onc
     expect([chat.composer.value, chat.composer.attachments.map((f) => f.name)]).toEqual(['for a', ['a.txt']]);
 });
 
+/** A list that takes its time, and a chat with something in its field when a conversation is opened by its address. */
+async function beforeTheList(...seed: Parameters<typeof conversation>[0][]) {
+    const disk = new Disk(...seed.map((id) => conversation(id, asked(`${id}0`))));
+    const manager = new AparteConversationManager(disk.adapter(), { saveWhileStreaming: false });
+    const { chat } = await openPage(disk, { using: manager, keepDrafts: true });
+    chat.composer.setValue('in the field');
+    chat.composer.addAttachments([file('home.txt')]);
+    return { disk, manager, chat, field: () => [chat.composer.value, chat.composer.attachments.map((f) => f.name)] };
+}
+
+it('an address nobody knows gives the field back once the list says so', async () => {
+    const { manager, chat, field } = await beforeTheList('b');
+    await chat.open('gone');
+    chat.composer.setValue('typed since');
+    await manager.init();
+    await settle(5);
+    expect(field()).toEqual(['in the field\n\ntyped since', ['home.txt']]);
+    await chat.open('b');
+    expect(field()).toEqual(['', []]);
+    await chat.open(null);
+    expect(field()).toEqual(['in the field\n\ntyped since', ['home.txt']]);
+});
+
+it('a message sent before the list came opens a conversation of its own: what is typed next is its draft', async () => {
+    const { manager, chat, field } = await beforeTheList('b');
+    await chat.open('b');
+    chat.type('hello');
+    await vi.waitFor(() => expect(chat.replies).toHaveLength(1));
+    chat.composer.setValue('more for the first');
+    chat.composer.addAttachments([file('more.txt')]);
+    const listed = manager.init();
+    await chat.open(null);
+    chat.replies[0]!.end();
+    await listed;
+    await settle(10);
+    await chat.open('b');
+    expect(field(), 'not the draft of the address').toEqual(['', []]);
+    const first = manager.conversations.find((c) => c.id !== 'b')!;
+    await chat.open(first.id);
+    expect(field()).toEqual(['more for the first', ['more.txt']]);
+});
+
+it('a list that never comes does not keep the drafts of the conversations made since', async () => {
+    const { manager, chat, field } = await beforeTheList();
+    manager.adapter.loadMeta = async () => { throw new Error('down'); };
+    await chat.open('b');
+    await manager.init().catch(() => {});
+    chat.type('hello');
+    await vi.waitFor(() => expect(chat.replies).toHaveLength(1));
+    chat.replies[0]!.end();
+    await settle(5);
+    const made = manager.activeId!;
+    chat.composer.setValue('draft of it');
+    chat.composer.addAttachments([file('it.txt')]);
+    await chat.open(null);
+    await chat.open(made);
+    expect(field()).toEqual(['draft of it', ['it.txt']]);
+});
+
 it('written while the first message is still creating its conversation, it is a draft of that one', async () => {
     const disk = new Disk(conversation('b', asked('b0')));
     disk.slow = 15;

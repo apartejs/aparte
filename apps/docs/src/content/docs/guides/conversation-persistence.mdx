@@ -484,7 +484,8 @@ const manager = new AparteConversationManager(adapter, { saveWhileStreaming: 10_
   other, so a store that answers out of order, such as a server behind `fetch`, still keeps the
   latest, and a deletion is not undone by a save still on its way.
 - **A save your store refuses is tried again**: with the next write that lands, whichever conversation that one
-  is of, and when the page is hidden or closes.
+  is of, and when the page is hidden or closes. A store with no `update` is read first, and written only if
+  nobody else has been in that conversation since.
 - **Two chats on one conversation, on the same page**, both keep what they wrote: a save writes
   what its own chat changed, on the conversation as it stands. For two tabs, see
   [below](#two-tabs-on-one-conversation).
@@ -529,7 +530,7 @@ async function update(id: string, change: Change): Promise<void> {
 
 `change` may be called again, as here. It gets `null` when the conversation is no longer in the
 store, and answers `null` when there is nothing to write. Without `update`, core calls `save` with
-the whole conversation and never reads first: the last tab to save wins. A tab does not show what
+the whole conversation without reading first: the last tab to save wins. A tab does not show what
 the other one wrote until the page is reloaded, or it writes there itself.
 
 ## What comes back after a reload
