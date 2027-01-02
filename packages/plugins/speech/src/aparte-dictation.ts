@@ -321,9 +321,11 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
 
     private readonly _onSend = (event: CustomEvent<AparteSendEventDetail>): void => {
         const run = this._run;
+        // Nothing of ours in the message: it is not read, which core takes for an answer.
+        if (!run) return;
         const { content } = event.detail;
         // A message that waited in the queue goes by here too; the draft is still being written.
-        if (!run || !content || content !== this._composer?.value.trim()) return;
+        if (!content || content !== this._composer?.value.trim()) return;
         run.sent = true;
         setTimeout(() => { run.opening = this._opening(); });
         // Words on screen went with the message. A recording, or one kept for another try, has not.
@@ -431,6 +433,8 @@ export class AparteDictation extends HTMLElement implements AparteConfigAware {
         }
         const failed = state === 'failed';
         const busy = !failed && state !== 'idle';
+        // On our box, since the button in it is the kit's; not on the element, where a screen reader would hold back the status line.
+        this._box!.setAttribute('aria-busy', String(state === 'starting' || state === 'transcribing'));
         this._disabled = this._composer?.disabled ?? false;
         const ask: RoleAsk<HTMLElement>['button'] = {
             label: word(config, LABELS[state]), icon: this._icon(config), iconOnly: true, size: 'md', disabled: this._disabled,

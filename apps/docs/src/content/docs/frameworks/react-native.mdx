@@ -179,7 +179,8 @@ export function Chat({ session }: { session: AparteChatSession }) {
   that waits for a yes is always ours.
 - **`markdown`** — the text. It is given one block at a time (a paragraph, a list, a code block), so what
   is being read stays in place while the rest arrives. Ours draws headings, lists, tables as lines, quotes,
-  code, bold, italic, and links to the web or to an e-mail address.
+  code, bold, italic, and links to the web or to an e-mail address, each followed by where it goes
+  unless its words say it: `the docs (apartejs.dev)`.
 - **`theme`** — ten colours, over the light or the dark palette (`aparteLightTheme`, `aparteDarkTheme`).
 - **`empty`**, **`placeholder`** — an empty thread, and an empty message box.
 

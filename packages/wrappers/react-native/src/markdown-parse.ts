@@ -176,6 +176,17 @@ export function spansOf(text: string, depth = 0): readonly Span[] {
 const words = (spans: readonly Span[]): string =>
     spans.map((span) => (typeof span === 'string' ? span : 'of' in span ? words(span.of) : span.text)).join('');
 
+/**
+ * Where a link goes, to write after its words: a phone shows no address under a finger, and the words are the model's.
+ * The site alone, or the address of an e-mail. `null` when the words are the address already.
+ */
+export function placeOf({ url, of }: Extract<Span, { kind: 'link' }>): string | null {
+    const bare = (address: string): string => address.replace(/^(https?:\/\/|mailto:)/i, '').replace(/\/$/, '').toLowerCase();
+    // What precedes an `@` is a name to log in with, and a browser reads a backslash as `/`. No `URL`: a phone's knows little.
+    const place = /^mailto:/i.test(url) ? url.slice(7).split('?')[0]! : url.replace(/^https?:\/\//i, '').split(/[/\\?#]/)[0]!.split('@').pop()!;
+    return bare(words(of)) === bare(url) && bare(url).startsWith(place.toLowerCase()) ? null : place;
+}
+
 /** The text a voice reads: no marks, and no more than somebody would listen to. */
 export const spoken = (text: string): string =>
     words(spansOf(text.slice(0, 2000))).replace(/[*#`>|~]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 400);

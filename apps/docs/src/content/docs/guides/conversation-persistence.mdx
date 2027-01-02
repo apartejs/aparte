@@ -160,7 +160,8 @@ keep them anywhere else — your API, SQLite, `localStorage` — and give it to 
 
 Its options: `name`, the database name (`'aparte'`; two chats on one origin that must not share
 their conversations take two), `indexedDB` (a test passes `fake-indexeddb`'s) and `objectUrl`, which
-turns a stored file back into a URL (`URL.createObjectURL`). `close()` lets go of the database; the
+turns a stored file back into a URL (`URL.createObjectURL`, revoked when the conversation is deleted;
+a URL of your own is yours to revoke). `close()` lets go of the database; the
 next call opens it again. The adapter returned, `IdbStorage`, has every method below; the options
 are `IdbStorageOptions`.
 
