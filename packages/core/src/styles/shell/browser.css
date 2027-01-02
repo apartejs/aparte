@@ -10,6 +10,7 @@ aparte-browser {
 }
 
 aparte-browser[hidden],
+.aparte-browser__stage[hidden],
 .aparte-browser__none[hidden] {
   display: none;
 }
@@ -28,11 +29,18 @@ aparte-browser[hidden],
   min-inline-size: 0;
 }
 
+.aparte-browser__stage {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: clip;
+}
+
 /* The page's own ground: white until it says otherwise, as in any browser. */
 .aparte-browser__page {
-  flex: 1 1 0;
+  display: block;
   inline-size: 100%;
-  min-block-size: 0;
+  block-size: 100%;
   border: 0;
   background: #fff;
 }
@@ -60,4 +68,50 @@ aparte-browser[hidden],
 .aparte-browser__none > div > * {
   justify-content: flex-start;
   text-align: start;
+}
+
+/* The agent's mouse. Black and white, as a mouse is: the page under it is not the theme's. Its tip is
+   the top left of this box, a little out of it for the glyph's own margin. */
+.aparte-browser__pointer {
+  position: absolute;
+  top: -3px;
+  left: -5px;
+  display: flex;
+  align-items: flex-start;
+  color: #111;
+  pointer-events: none;
+  --aparte-icon-size: 1.5rem;
+}
+
+.aparte-browser__pointer > svg {
+  flex: none;
+  stroke: #fff;
+  paint-order: stroke;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4));
+}
+
+.aparte-browser__pointer > span {
+  margin-block-start: 1.125rem;
+  margin-inline-start: -0.25rem;
+  padding: 0.125rem var(--aparte-space-2);
+  border-radius: var(--aparte-radius-full);
+  background: #111;
+  color: #fff;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.aparte-browser__pointer > span:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aparte-browser__pointer {
+    animation: aparte-fade-in var(--aparte-duration-base) var(--aparte-ease);
+    transition: translate var(--aparte-duration-slower) var(--aparte-ease);
+  }
+
+  .aparte-browser__pointer[data-press] > svg {
+    animation: aparte-settle var(--aparte-duration-slow) var(--aparte-ease);
+  }
 }

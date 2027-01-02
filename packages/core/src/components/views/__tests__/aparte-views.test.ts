@@ -520,7 +520,7 @@ describe('the agent at work beside a chat', () => {
         expect(views.visible).toBe(false);
         expect(button.dataset['mark']).toBe('working');
         const words = button.querySelector('[data-aparte-views-mark]')!;
-        expect(words.textContent).toBe('Agent: Log');
+        expect(words.textContent).toBe('New: Log');
         expect((words as HTMLElement).hidden).toBe(false);
         say({ type: 'tool-resolved', toolCallId: 't1', result: '' });
         expect(button.dataset['mark']).toBe('new');
@@ -614,6 +614,55 @@ describe('the agent at work beside a chat', () => {
         say({ type: 'run-aborted' });
         views.conversation = 'one';
         expect(button.dataset['mark']).toBe('new');
+    });
+});
+
+describe('what the conversation has to open', () => {
+    const papers: Record<string, { id: string; label: string; data: unknown }[]> = {
+        one: [{ id: 'paper:a', label: 'Pull request', data: { paper: 'a' } }, { id: 'paper:b', label: 'Notes', data: { paper: 'b' } }],
+    };
+    const items = vi.fn((conversation: string | null) => papers[conversation ?? ''] ?? []);
+    const menu = async (): Promise<string[]> => {
+        views.querySelector<HTMLButtonElement>('.aparte-views__add button')!.click();
+        await tick();
+        return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((el) => el.textContent!.trim());
+    };
+    const none = (): string[] => [...views.querySelectorAll<HTMLElement>('.aparte-views__none > :not([hidden])')].map((el) => el.textContent!.trim());
+    beforeEach(() => { views.registerView(kind('paper', { listed: false, icon: 'file', items })); views.conversation = 'one'; });
+
+    it('is listed after the kinds, under a heading, and opens on what it is', async () => {
+        views.visible = true;
+        expect(none().slice(-3)).toEqual(['In this conversation', 'Pull request', 'Notes']);
+        views.open('terminal');
+        expect((await menu()).slice(-2)).toEqual(['Pull request', 'Notes']);
+        expect(document.querySelector('[role="menu"]')!.textContent).toContain('In this conversation');
+        [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].at(-1)!.click();
+        expect(row()).toEqual(['Terminal', 'Notes']);
+        expect(views.state.open.at(-1)).toEqual({ id: 'paper:b', type: 'paper', label: 'Notes', data: { paper: 'b' } });
+        // Again: one tab for each thing.
+        await menu();
+        [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].at(-1)!.click();
+        expect(row()).toEqual(['Terminal', 'Notes']);
+    });
+
+    it('is asked for each conversation, again as the list opens and as the agent answers', async () => {
+        views.conversation = 'two';
+        views.visible = true;
+        expect(none()).not.toContain('In this conversation');
+        expect(items).toHaveBeenLastCalledWith('two');
+        papers['two'] = [{ id: 'paper:c', label: 'Plan', data: null }];
+        say({ type: 'tool-resolved', toolCallId: 'x', result: '' });
+        await tick();
+        expect(none().slice(-2)).toEqual(['In this conversation', 'Plan']);
+        papers['two'] = [];
+        views.open('terminal');
+        expect(await menu()).not.toContain('Plan');
+        // The reply ends under an open list: it stays open, with what is new.
+        papers['two'] = [{ id: 'paper:c', label: 'Plan', data: null }];
+        say({ type: 'run-done' });
+        await tick();
+        expect([...document.querySelectorAll('[role="menuitem"]')].map((el) => el.textContent!.trim())).toContain('Plan');
+        delete papers['two'];
     });
 });
 

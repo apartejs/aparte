@@ -24,6 +24,7 @@
     hint,
     follows,
     opens,
+    items,
     config,
     children,
   }: Omit<AparteViewType<D>, 'id' | 'mount'> & {
@@ -39,11 +40,13 @@
   const context = getAllContexts();
   const follow = $derived(follows?.join(' ') ?? '');
   const tools = $derived(Object.keys(opens ?? {}).join(' '));
+  const has = $derived(items !== undefined);
   let back: (() => void) | null = null;
 
   $effect(() => {
     const kind = { id: type, label, icon, keys, unique, listed, hint, follows: follow ? follow.split(' ') : [] };
     const names = tools ? tools.split(' ') : [];
+    const lists = has;
     const target = config;
     untrack(() => {
       const before = back;
@@ -52,6 +55,7 @@
         ...kind,
         // Read when a line is drawn or pressed: a function written in a template is the last one.
         ...(names.length ? { opens: Object.fromEntries(names.map((tool) => [tool, (call) => opens?.[tool]?.(call)])) } : {}),
+        ...(lists ? { items: (conversation) => items?.(conversation) ?? [] } : {}),
         mount: (host, view) => mountSnippet(host, () => children, view, context),
       }, target);
       before?.();

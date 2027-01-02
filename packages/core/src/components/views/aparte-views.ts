@@ -8,6 +8,7 @@ import type { AparteConversationManager } from '../../conversations/conversation
 import { mountButton, mountMenu, releaseRoles, type RoleHandle } from '../../roles/index.js';
 import { FOCUSABLE, focusIn } from '../../roles/focus.js';
 import { order } from '../../roles/native-dom.js';
+import type { IconName } from '../../roles/contract.js';
 import { chevronLeftIcon, plusIcon } from '../../icons/extended.js';
 import { cssEscape } from '../../utils/css-escape.js';
 import { activeElementIn, eventOrigin, rootOf } from '../../utils/event-target.js';
@@ -79,6 +80,9 @@ const TOGGLE = 'data-aparte-views-toggle';
 const MARK = 'data-aparte-views-mark';
 
 let made = 0;
+/** One line of the list of what can be opened. */
+interface Offer { key: string; type: string; init: AparteViewInit; label: string; icon: IconName | null; keys: string | null }
+
 /** A pane of the page, as another one sees it. */
 interface Neighbour {
     /** One of its kinds has this shortcut. */
@@ -178,6 +182,7 @@ export class AparteViews extends HTMLElement {
     private readonly _tabs = new Map<string, Tab>();
     private readonly _buttons = new Map<Element, RoleHandle<'button'>>();
     private _menu: RoleHandle<'menu'> | null = null;
+    private _itemsDue = false;
     private _barConfig: AparteConfig | null = null;
     /** Whose tabs the row has. */
     private _drawn: Pane | null = null;
@@ -737,8 +742,9 @@ export class AparteViews extends HTMLElement {
 
         this._drawBoxes();
         this._drawTabs(pane, current);
-        this._drawAdd();
-        this._drawNone(current === null);
+        const offers = this._offers();
+        this._drawAdd(offers);
+        this._drawNone(current === null, offers);
         this._drawAround();
         this._drawToggles();
     }
@@ -805,15 +811,38 @@ export class AparteViews extends HTMLElement {
         tab.box.remove();
     }
 
-    private _drawAdd(): void {
-        const listed = this._listed();
-        this._add.hidden = listed.length === 0;
+    /** What can be opened: a kind, one more each time; and what this conversation has, by name. */
+    private _offers(): { kinds: Offer[]; has: Offer[] } {
+        return {
+            kinds: this._listed().map((type) => ({ key: type.id, type: type.id, init: {}, label: nameOf(type), icon: type.icon ?? null, keys: type.keys ? shortcutText(type.keys) : null })),
+            has: [...this._types.values()].flatMap((type) => (type.items?.(this._conversation) ?? []).map((item) => {
+                const { id, label, icon, data } = item;
+                return { key: `${type.id} ${id}`, type: type.id, init: { id, label, icon, data }, label, icon: icon ?? type.icon ?? null, keys: null };
+            })),
+        };
+    }
+
+    private _take(offer: Offer): void {
+        this._openOne(offer.type, offer.init, 'person', true);
+    }
+
+    private _drawAdd({ kinds, has } = this._offers()): void {
+        this._add.hidden = kinds.length + has.length === 0;
         if (this._add.hidden) return;
+        const entry = ({ key, label, icon, keys }: Offer) => ({ id: key, label, icon, keys });
         const ask = {
             label: this._word('viewOpen'),
             trigger: { label: this._word('viewOpen'), icon: plusIcon, iconOnly: true, size: 'sm' as const },
-            entries: listed.map((type) => ({ id: type.id, label: nameOf(type), icon: type.icon ?? null, keys: type.keys ? shortcutText(type.keys) : null })),
-            onAct: (type: string) => { this._openOne(type, {}, 'person', true); },
+            entries: [
+                ...kinds.map(entry),
+                ...(has.length > 0 ? [{ kind: 'separator' as const }, { kind: 'group' as const, label: this._word('viewsInConversation'), entries: has.map(entry) }] : []),
+            ],
+            // What the conversation has may have changed since.
+            onOpenChange: (open: boolean) => { if (open) this._drawAdd(); },
+            onAct: (key: string) => {
+                const offer = [...kinds, ...has].find((one) => one.key === key);
+                if (offer) this._take(offer);
+            },
         };
         if (this._menu) this._menu.update(ask);
         else this._menu = mountMenu(this._add, ask, { owner: this });
@@ -824,35 +853,42 @@ export class AparteViews extends HTMLElement {
     }
 
     /** Nothing open: what can be, a button each. */
-    private _drawNone(on: boolean): void {
+    private _drawNone(on: boolean, { kinds, has }: { kinds: Offer[]; has: Offer[] }): void {
         const none = this._none;
         none.hidden = !on;
         if (!on) return;
-        const heading = none.querySelector('p') ?? none.appendChild(this.ownerDocument.createElement('p'));
-        heading.className = 'aparte-views__title';
-        heading.textContent = this._word('viewsEmpty');
-        const listed = this._listed();
+        const heading = (name: string, text: string): HTMLElement => {
+            let el = none.querySelector<HTMLElement>(`:scope > .aparte-views__${name}`);
+            if (!el) {
+                el = this.ownerDocument.createElement('p');
+                el.className = `aparte-views__${name}`;
+            }
+            if (el.textContent !== text) el.textContent = text;
+            return el;
+        };
+        const offers = [...kinds, ...has];
         const boxes = new Map([...none.querySelectorAll<HTMLElement>(':scope > [data-opens]')].map((box) => [box.dataset['opens']!, box]));
         for (const [id, box] of boxes) {
-            if (listed.some((type) => type.id === id)) continue;
+            if (offers.some((offer) => offer.key === id)) continue;
             this._buttons.get(box)?.destroy();
             this._buttons.delete(box);
             box.remove();
         }
-        for (const type of listed) {
-            if (boxes.has(type.id)) continue;
+        for (const { key } of offers) {
+            if (boxes.has(key)) continue;
             const box = this.ownerDocument.createElement('div');
             box.className = 'aparte-views__kind';
-            box.dataset['opens'] = type.id;
-            boxes.set(type.id, box);
+            box.dataset['opens'] = key;
+            boxes.set(key, box);
         }
+        const over = heading('group', this._word('viewsInConversation'));
+        over.hidden = has.length === 0;
         // Only what is out of place moves: a button that is moved loses the focus, and the click on it.
-        order(none, [heading, ...listed.map((type) => boxes.get(type.id)!)]);
-        for (const type of listed) {
-            this._button(boxes.get(type.id)!, {
-                label: nameOf(type), icon: type.icon ?? null, shape: 'block', emphasis: 'quiet', keys: type.keys ? shortcutText(type.keys) : null,
-                onAct: () => { this._openOne(type.id, {}, 'person', true); },
-            });
+        const boxOf = (offer: Offer): HTMLElement => boxes.get(offer.key)!;
+        order(none, [heading('title', this._word('viewsEmpty')), ...kinds.map(boxOf), over, ...has.map(boxOf)]);
+        for (const offer of offers) {
+            const { label, icon, keys } = offer;
+            this._button(boxOf(offer), { label, icon, keys, shape: 'block', emphasis: 'quiet', onAct: () => this._take(offer) });
         }
     }
 
@@ -986,7 +1022,7 @@ export class AparteViews extends HTMLElement {
         const working = views.visible ? null : [...this._pane.working].filter(([, calls]) => calls.size > 0).pop()?.[0] ?? null;
         const id = views.visible ? null : working ?? [...this._pane.unseen].pop() ?? null;
         const view = views.find(id);
-        const said = view ? this._word('viewsAgentIn', views.titleOf(view)) : '';
+        const said = view ? this._word('viewsNew', views.titleOf(view)) : '';
         for (const button of this._toggles()) {
             button.setAttribute('aria-expanded', String(views.visible));
             button.setAttribute('aria-controls', this.id);
@@ -1094,6 +1130,8 @@ export class AparteViews extends HTMLElement {
             if (here) this._sync(false);
             // A conversation that goes on out of sight opens nothing here; a call begun here ends wherever the chat is.
             if (here || this._agent.has(messageId)) this._agent.hear(event, messageId);
+            // It may have left something to open: a document, a sub-agent's work.
+            if (here && (event.type === 'tool-resolved' || event.type === 'run-done') && [...this._types.values()].some((type) => type.items)) this._readItems();
         }));
         this._chatStops.push(resolveConfig(chat).observeElicitations(({ request, settled }) => {
             if (request.target && !chat.contains(request.target)) return;
@@ -1179,6 +1217,16 @@ export class AparteViews extends HTMLElement {
         });
     }
 
+    /** Once what the chat keeps of the answer is written. */
+    private _readItems(): void {
+        if (this._itemsDue) return;
+        this._itemsDue = true;
+        setTimeout(() => {
+            this._itemsDue = false;
+            this._draw();
+        }, 0);
+    }
+
     private _markOf(pane: Pane, id: string): 'working' | 'new' | null {
         return pane.working.get(id)?.size ? 'working' : pane.unseen.has(id) ? 'new' : null;
     }
@@ -1193,7 +1241,7 @@ export class AparteViews extends HTMLElement {
         pane.working.set(view.id, (pane.working.get(view.id) ?? new Set()).add(call));
         if (!this._isOnScreen(pane, view.id)) {
             pane.unseen.add(view.id);
-            if (pane === this._pane) this._status.textContent = this._word('viewsAgentIn', pane.views.titleOf(view));
+            if (pane === this._pane) this._status.textContent = this._word('viewsNew', pane.views.titleOf(view));
         }
         this._draw();
         if (pane.views.open.length !== had) this._announce('agent', pane);

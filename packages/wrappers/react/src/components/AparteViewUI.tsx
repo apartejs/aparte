@@ -31,22 +31,24 @@ export interface AparteViewUIProps<D = unknown> extends Omit<AparteViewType<D>, 
  */
 export function AparteViewUI<D = unknown>({ type, config, children, ...kind }: AparteViewUIProps<D>) {
     const [views] = useState(() => new MountedViews<AparteView>());
-    const { label, icon, keys, unique, listed, hint, follows, opens } = kind;
-    // Read when a line of the chat is drawn or pressed: a function written in a render is the last one.
-    const latest = useRef(opens);
-    useEffect(() => { latest.current = opens; });
+    const { label, icon, keys, unique, listed, hint, follows, opens, items } = kind;
+    // Read when a line of the chat is drawn or pressed, or the list opens: a function written in a render is the last one.
+    const latest = useRef({ opens, items });
+    useEffect(() => { latest.current = { opens, items }; });
     const follow = follows?.join(' ') ?? '';
     const tools = Object.keys(opens ?? {}).join(' ');
+    const has = items !== undefined;
     const back = useRef<(() => void) | null>(null);
     // Told again when a word of it changes: the views open on it stay.
     useEffect(() => {
         back.current = registerView({
             id: type, label, icon, keys, unique, listed, hint,
             follows: follow ? follow.split(' ') : [],
-            ...(tools ? { opens: Object.fromEntries(tools.split(' ').map((tool) => [tool, (call) => latest.current?.[tool]?.(call)])) } : {}),
+            ...(tools ? { opens: Object.fromEntries(tools.split(' ').map((tool) => [tool, (call) => latest.current.opens?.[tool]?.(call)])) } : {}),
+            ...(has ? { items: (conversation) => latest.current.items?.(conversation) ?? [] } : {}),
             mount: views.mount,
         }, config);
-    }, [type, config, label, icon, keys, unique, listed, hint, follow, tools, views]);
+    }, [type, config, label, icon, keys, unique, listed, hint, follow, tools, has, views]);
     // Taken back when the declaration goes, or is another one.
     useEffect(() => () => { back.current?.(); back.current = null; }, [type, config]);
     return useMounted(views, children as (view: AparteView) => React.ReactNode);

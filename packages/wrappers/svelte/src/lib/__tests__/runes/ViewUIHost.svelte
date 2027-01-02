@@ -9,7 +9,7 @@
 </script>
 
 {#if on}
-  <AparteViewUI type="map" {label}>
+  <AparteViewUI type="map" {label} items={(conversation) => [{ id: 'map:lyon', label: `Lyon, ${conversation}`, data: { city: 'Lyon' } }]}>
     {#snippet children(view)}<ViewUICity view={view as never} />{/snippet}
   </AparteViewUI>
 {/if}

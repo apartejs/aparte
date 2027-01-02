@@ -174,6 +174,58 @@ describe('<aparte-browser>', () => {
         expect(document.activeElement).toBe(frame());
     });
 
+    it('shows where the agent is on the page, and says when it got there', async () => {
+        const pointer = (): HTMLElement | null => browser.querySelector('.aparte-browser__pointer');
+        browser.resolve = () => ({ srcdoc: '<button>Add</button>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        expect(pointer()).toBeNull();
+        await browser.point({ x: 40, y: 12.5, label: 'Add' });
+        expect(pointer()!.style.translate).toBe('40px 12.5px');
+        expect(pointer()!.textContent).toBe('Add');
+        // It is the line of the chat that says it: this is a picture.
+        expect(pointer()!.getAttribute('aria-hidden')).toBe('true');
+
+        // It glides to the next one: whoever acts on the page waits for it, and for the press.
+        let there!: () => void;
+        const glide = new Promise<void>((done) => { there = done; });
+        pointer()!.getAnimations = () => [{ finished: glide } as unknown as Animation];
+        const arrived = vi.fn();
+        const moved = browser.point({ x: 90, y: 30, press: true }).then(arrived);
+        await tick();
+        expect(arrived).not.toHaveBeenCalled();
+        expect(pointer()!.hasAttribute('data-press')).toBe(false);
+        there();
+        await moved;
+        expect(pointer()!.hasAttribute('data-press')).toBe(true);
+        expect(pointer()!.textContent).toBe('');
+
+        await browser.point(null);
+        expect(pointer()).toBeNull();
+    });
+
+    it('keeps the agent’s last place when it is sent elsewhere on its way', async () => {
+        browser.resolve = () => ({ srcdoc: '<button>Add</button>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        await browser.point({ x: 1, y: 1 });
+        const pointer = browser.querySelector<HTMLElement>('.aparte-browser__pointer')!;
+        pointer.getAnimations = () => [{ finished: Promise.reject(new DOMException('', 'AbortError')) } as unknown as Animation];
+        const first = browser.point({ x: 50, y: 50, press: true });
+        const second = browser.point({ x: 60, y: 60 });
+        await Promise.all([first, second]);
+        expect(pointer.style.translate).toBe('60px 60px');
+        expect(pointer.hasAttribute('data-press')).toBe(false);
+    });
+
+    it('gives the window of its page, to speak to it', async () => {
+        expect(browser.contentWindow).toBeNull();
+        browser.resolve = () => ({ srcdoc: '<p>Hi</p>' });
+        browser.url = 'localhost:5173';
+        await tick();
+        expect(browser.contentWindow).toBe(frame()!.contentWindow);
+    });
+
     it('takes its address from the page', async () => {
         document.body.innerHTML = '<aparte-browser url="https://example.com/a"></aparte-browser>';
         await tick();

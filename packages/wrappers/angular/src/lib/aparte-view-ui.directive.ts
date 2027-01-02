@@ -52,6 +52,8 @@ export class AparteViewUIDirective {
     readonly follows = input<readonly string[]>([]);
     /** The tools whose lines in the chat open it, by name. */
     readonly opens = input<AparteViewType['opens']>(undefined);
+    /** What a conversation has of this kind, listed by name at the end of the `+`. */
+    readonly items = input<AparteViewType['items']>(undefined);
     /** The config to declare it on. Defaults to the global one. */
     readonly config = input<AparteConfig | undefined>(undefined, { alias: 'aparteViewUIConfig' });
 
@@ -64,7 +66,7 @@ export class AparteViewUIDirective {
         effect(() => {
             const kind = {
                 id: this.type(), label: this.label(), icon: this.icon(), keys: this.keys(), unique: this.unique(), listed: this.listed(),
-                hint: this.hint(), follows: this.follows(), opens: this.opens(),
+                hint: this.hint(), follows: this.follows(), opens: this.opens(), items: this.items(),
             };
             const config = this.config();
             if (!browser) return;

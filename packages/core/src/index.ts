@@ -293,8 +293,8 @@ export type { AparteSidebarToggleDetail } from './components/index.js';
 export { AparteSplit } from './components/index.js';
 export type { AparteSplitResizeDetail } from './components/index.js';
 export { AparteBrowser, AparteViews, registerView } from './components/index.js';
-export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
-export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserStart } from './components/index.js';
+export type { AparteOpenView, AparteView, AparteViewChange, AparteViewCloseDetail, AparteViewInit, AparteViewItem, AparteViewMounted, AparteViewOpen, AparteViewsCause, AparteViewsChangeDetail, AparteViewsState, AparteViewType } from './components/index.js';
+export type { AparteBrowserNavigateDetail, AparteBrowserPage, AparteBrowserPoint, AparteBrowserStart } from './components/index.js';
 export { AparteLauncher } from './components/index.js';
 export type { AparteLauncherToggleDetail } from './components/index.js';
 

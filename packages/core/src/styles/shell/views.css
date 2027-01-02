@@ -158,6 +158,13 @@ aparte-views {
   text-align: center;
 }
 
+.aparte-views__group {
+  margin: var(--aparte-space-6) 0 var(--aparte-space-2);
+  padding-inline: var(--aparte-space-3);
+  color: var(--aparte-text-muted);
+  font-size: var(--aparte-font-size-sm);
+}
+
 .aparte-views__kind + .aparte-views__kind {
   margin-block-start: var(--aparte-space-2);
 }

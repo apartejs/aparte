@@ -197,8 +197,10 @@ export type AparteLocale = {
     viewClose?: string;
     /** What the pane says while no view is open, above the ones there are (default: "What goes beside the chat?") */
     viewsEmpty?: string;
-    /** Said while the agent works in a view that is out of sight; `{view}` is its tab (default: "Agent: {view}") */
-    viewsAgentIn?: string;
+    /** Said when the agent has worked in a view that is out of sight; `{view}` is its tab (default: "New: {view}") */
+    viewsNew?: string;
+    /** Over what the conversation has to open beside it: its documents, its sub-agents (default: "In this conversation") */
+    viewsInConversation?: string;
     /** The button that goes back to the chat, where one side shows at a time (default: "Back to the chat") */
     viewsBack?: string;
     /** The line where `<aparte-browser>` takes an address (default: "Address of the page") */
@@ -908,7 +910,8 @@ export const APARTE_DEFAULT_LOCALE: AparteLocale = {
     viewOpenIn: "Open in {view}",
     viewClose: "Close {view}",
     viewsEmpty: "What goes beside the chat?",
-    viewsAgentIn: "Agent: {view}",
+    viewsNew: "New: {view}",
+    viewsInConversation: "In this conversation",
     viewsBack: "Back to the chat",
     browserAddress: "Address of the page",
     browserBack: "Back",
