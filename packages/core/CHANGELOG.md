@@ -8,9 +8,9 @@
 
   Each pass colours the block again from its first line, every 400 ms. The next one now waits four times what the last one took. At 400 lines the page was taken four fifths of the time, and is now a third.
 
-- e882fbb: A call left open in a saved conversation is always shown to the person before it runs, whatever is written beside it and whatever your rule allows.
+- e882fbb: A call left open in a saved conversation is shown to the person before it runs, whatever is written beside it and whatever your approval policy allows.
 
-  Under a rule that allows everything, a call saved as waiting its turn ran as soon as the conversation was opened. It took a conversation that somebody else can write, such as one on a shared server; the words of a model alone could not do it. A tool nothing gates still goes on by itself. A yes is for the call it was given to, and no longer for its id, and one found written in the conversation is nobody's: it is not sent to your server any more.
+  Under a rule that allows everything, a call saved as waiting its turn ran as soon as the conversation was opened. It took a conversation that somebody else can write, such as one on a shared server; the words of a model alone could not do it. A tool nothing gates still goes on by itself. A yes is for the call it was given to, and no longer for its id, and one found written in the conversation is nobody's: it is not sent to your server any more. An app with an `approvalResolver` of its own still decides in the person's place.
   - @aparte/engine@1.22.1
 
 ## 1.22.0
