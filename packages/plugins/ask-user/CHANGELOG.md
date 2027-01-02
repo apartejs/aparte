@@ -1,5 +1,7 @@
 # @aparte/plugin-ask-question
 
+## 1.22.0
+
 ## 1.21.1
 
 ## 1.21.0
